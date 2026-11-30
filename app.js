@@ -4573,8 +4573,8 @@ function promoBlock() {
   if (!pimg) return ""; const plink = promo && /^https:\/\//.test(promo.link || "") ? promo.link : "";
   return plink ? `<a class="promo" href="${esc(plink)}" target="_blank" rel="noopener"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></a>` : `<div class="promo"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></div>`;
 }
-const NEW_GAMES = ["bal", "who"]; // «جديد» على لعبتين بس
-const gMax = id => id === "uno" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
+const NEW_GAMES = ["qad", "bal"]; // «جديد» على لعبتين بس
+const gMax = id => id === "uno" || id === "qad" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
 // لعبة اليوم: تتغير كل يوم
 const featGame = () => { const on = CATALOG.filter(g => g.online); return on[Math.floor(Date.parse(dayKey(Date.now())) / 864e5) % on.length]; };
 VIEWS.home = () => {
