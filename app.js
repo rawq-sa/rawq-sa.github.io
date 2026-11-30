@@ -3561,7 +3561,8 @@ VIEWS.admin = () => {
     if (!/^\d{2}:\d{2}$/.test(hm)) return toast("اختر الساعة");
     if ((adm.sp?.items || []).length >= 12) return toast("الحد ١٢ إشعار، احذف واحد أول");
     const it = { id: Date.now().toString(36), title: t.slice(0, 60), body: bd.slice(0, 160), dow: Number.isInteger(d.d) ? d.d : 4, hm, repeat: d.r !== false, on: true, at: Date.now() };
-    adm.spDraft = null; spSave([...(adm.sp?.items || []), it], "انجدول ✅");
+    adm.spDraft = null; ["spTitle", "spBody"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
+    spSave([...(adm.sp?.items || []), it], "انجدول ✅");
   });
   onAll("[data-sptog]", b => spSave(adm.sp.items.map(x => x.id === b.dataset.sptog ? { ...x, on: !x.on, at: Date.now() } : x)));
   onAll("[data-spdel]", b => { if (!confirmTap(b, "متأكد؟")) return; spSave(adm.sp.items.filter(x => x.id !== b.dataset.spdel), "انحذف"); });
