@@ -9,7 +9,13 @@ const ORIGINS = [SITE];
 
 export default {
   // كل دقيقتين: يشيك على الإشعارات المجدولة من لوحة المالك ويرسل اللي جا وقتها
-  async scheduled(ev, env, ctx) { ctx.waitUntil(schedRun(env).catch(e => console.error(e))); },
+  async scheduled(ev, env, ctx) {
+    // حد Cloudflare المجاني ٥٠ طلب لكل مرة: هدية الرجوع تشتغل بس إذا ما فيه إشعار مجدول ينرسل
+    ctx.waitUntil((async () => {
+      const busy = await schedRun(env).catch(e => { console.error(e); return true; });
+      if (!busy) await comebackRun(env).catch(e => console.error(e));
+    })());
+  },
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
     const cors = {
@@ -348,16 +354,16 @@ function pickDue(items, fired, now) {
   return null;
 }
 async function schedRun(env) {
-  if (!env.SA_JSON) return;
+  if (!env.SA_JSON) return true;
   const at = await accessToken(env);
   const d = await fsGet(at, "config/schedPush");
-  if (!d) return;
+  if (!d) return false;
   const F = fromFs({ mapValue: { fields: d.fields || {} } }) || {};
   const fired = F.fired && typeof F.fired === "object" ? F.fired : {};
   let run = F.run && F.run.id ? F.run : null;
   if (!run) {
     run = pickDue(F.items, fired, Date.now());
-    if (!run) return;
+    if (!run) return false;
     fired[run.id] = run.key; // نعلّمه قبل الإرسال عشان ما ينرسل مرتين
   }
   const page = await (await fetch(FS + "pushTokens?pageSize=8" + (run.cursor ? "&pageToken=" + encodeURIComponent(run.cursor) : ""), { headers: { Authorization: "Bearer " + at } })).json();
@@ -377,6 +383,7 @@ async function schedRun(env) {
   let mask = "updateMask.fieldPaths=fired&updateMask.fieldPaths=run";
   if (!run.cursor) { fields.lastRun = toFs({ id: run.id, sent: run.sent, at: Date.now() }); mask += "&updateMask.fieldPaths=lastRun"; }
   await fetch(FS + "config/schedPush?" + mask, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ fields }) });
+  return true;
 }
 function fromFs(v) {
   if (!v || typeof v !== "object") return null;
@@ -397,4 +404,47 @@ function toFs(x) {
   if (Array.isArray(x)) return { arrayValue: { values: x.map(toFs) } };
   const f = {}; for (const [k, v] of Object.entries(x)) f[k] = toFs(v);
   return { mapValue: { fields: f } };
+}
+
+/* ---------- هدية الرجوع ---------- */
+// كل ليلة من ٨ لـ ١٢ بتوقيت السعودية: اللي غاب ٣ أيام (وأقل من ٣٠) وعنده إشعارات
+// ياخذ عضوية مميزة ٢٤ ساعة + إشعار. مرة كل ١٤ يوم بالكثير. ٥ لاعبين كل دقيقتين.
+async function comebackRun(env) {
+  if (!env.SA_JSON) return;
+  const now = Date.now(), k = new Date(now + RIYADH);
+  if (k.getUTCHours() < 20) return;
+  const day = k.toISOString().slice(0, 10);
+  const at = await accessToken(env);
+  const c = fromFs({ mapValue: { fields: (await fsGet(at, "config/comeback"))?.fields || {} } }) || {};
+  if (c.day === day && c.done) return;
+  let cursor = c.day === day ? c.cursor || "" : "", sent = c.day === day ? c.sent || 0 : 0, total = c.total || 0;
+  const page = await (await fetch(FS + "pushTokens?pageSize=5" + (cursor ? "&pageToken=" + encodeURIComponent(cursor) : ""), { headers: { Authorization: "Bearer " + at } })).json();
+  const title = "اشتقنا لك 💛", body = "عطيناك عضوية مميزة يوم كامل ببلاش 👑 تنتهي بعد ٢٤ ساعة";
+  for (const doc of page.documents || []) {
+    const uid = doc.name.split("/").pop();
+    const tokens = (doc.fields?.tokens?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean).slice(0, 5);
+    if (!tokens.length) continue;
+    const u = fromFs({ mapValue: { fields: (await fsGet(at, "users/" + uid))?.fields || {} } }) || {};
+    const seen = Number(u.lastSeen) || 0;
+    if (!seen || now - seen < 3 * 864e5 || now - seen > 30 * 864e5) continue;
+    if ((Number(u.comebackAt) || 0) > now - 14 * 864e5) continue;
+    const vip = Math.max(Number(u.vipUntil) || 0, now + 24 * 3600e3);
+    const r = await fetch(FS + `users/${uid}?updateMask.fieldPaths=vipUntil&updateMask.fieldPaths=comebackAt&currentDocument.exists=true`, {
+      method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+      body: JSON.stringify({ fields: { vipUntil: toFs(vip), comebackAt: toFs(now) } })
+    });
+    if (!r.ok) continue;
+    sent++; total++;
+    for (const t of tokens) {
+      await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
+        method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { token: t, data: { title, body, link: SITE + "/", tag: "comeback" }, webpush: { headers: { Urgency: "normal", TTL: "86400" } }, apns: { headers: { "apns-priority": "5" }, payload: { aps: { alert: { title, body }, sound: "default" } } } } })
+      }).catch(() => null);
+    }
+  }
+  cursor = page.nextPageToken || "";
+  await fetch(FS + "config/comeback", {
+    method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+    body: JSON.stringify({ fields: { day: toFs(day), cursor: toFs(cursor), done: toFs(!cursor), sent: toFs(sent), total: toFs(total) } })
+  });
 }
