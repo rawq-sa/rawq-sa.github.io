@@ -13,7 +13,8 @@ import {
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=31";
-import { ICONS } from "./icons.js?v=33";
+import { ICONS } from "./icons.js?v=34";
+import { QCASES } from "./qadiya.js?v=3";
 import { DECO, fxLayer } from "./deco.js?v=1";
 import { UCOLORS, buildDeck, canPlay, cardName, cardSVG, tableSVG, TABLES, BACKS, seatSpots, isWild, cColor, cVal } from "./uno.js?v=41";
 import { jDeck, jMoves, jApply, jWinner, jTeamOf, jRank, jHelp, jKey, jCtrl, jBoard, jCardSVG, jHomeCount, JCOL, jSeats, TRACK, jSpot } from "./jakaro.js?v=23";
@@ -187,7 +188,7 @@ function avatar(name, photo, size = 40, label) {
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ONLINE_MS = 420000; // ٧ دقايق (النبضة كل ٣ دقايق عشان نوفر في Firebase)
 const INVITE_MS = 15 * 60 * 1000;
-const GAMES = { kal: "كمّل الكلمة", draw: "ارسم وخمّن", who: "مين قالها؟", tf: "صح ولا خطأ", uno: "أونو", imp: "الدخيل", most: "مين أكثر واحد", hhnj: "إنسان حيوان نبات جماد", jak: "جكارو", bal: "بلوت" };
+const GAMES = { kal: "كمّل الكلمة", draw: "ارسم وخمّن", who: "مين قالها؟", tf: "صح ولا خطأ", uno: "أونو", imp: "الدخيل", most: "مين أكثر واحد", hhnj: "إنسان حيوان نبات جماد", jak: "جكارو", bal: "بلوت", qad: "قضية" };
 // كل ألعاب روق: وين تنلعب (أونلاين، بجوال واحد)
 const CATALOG = [
   { id: "kal", icon: "kal", title: "كمّل الكلمة", desc: "فريقين أحمر وأزرق. كلمة ناقصة حروف، وكل دور واحد يحط حرف أو يخمّن الكلمة كاملة قبل يخلص وقته.", online: true, local: "l-kal", min: 2, hot: true },
@@ -197,6 +198,7 @@ const CATALOG = [
   { id: "uno", icon: "uno", title: "أونو روق", desc: "الأونو اللي تعرفه، بأوراق وطاولة روق. من ٢ إلى ٨ لاعبين، كل واحد من جواله.", online: true, local: null, min: 2 },
   { id: "jak", icon: "jak", title: "جكارو", desc: "لعبة الكور والأوراق الشعبية. ٤ لاعبين فريقين (أو ٢ ضد بعض)، دخّل كوراتك الأربع الدار قبلهم، واضرب كوراتهم ورجّعها البيت!", online: true, local: null, min: 2, hot: true },
   { id: "bal", icon: "baloot", title: "بلوت", desc: "البلوت السعودي: ٤ لاعبين فريقين، صن وحكم ومشاريع، وأول فريق يوصل ١٥٢ يفوز.", online: true, min: 4 },
+  { id: "qad", icon: "qad", title: "قضية", desc: "جريمة غامضة، وكل واحد معه شخصية وأسرار على جواله. واحد منكم هو المذنب ويكذب، والأدلة تطلع وحدة وحدة. اكشفوه قبل ما يهرب!", online: true, local: null, min: 4, hot: true },
   { id: "imp", icon: "imp", title: "الدخيل", desc: "الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.", online: true, local: "l-imp", min: 3 },
   { id: "most", icon: "most", title: "مين أكثر واحد؟", desc: "سؤال، وكل واحد يصوّت على واحد من الشلة.", online: true, local: "l-most", min: 2 },
   { id: "hhnj", icon: "hhnj", title: "إنسان حيوان نبات جماد", desc: "حرف عشوائي، واكتب أربع كلمات تبدأ فيه قبل يخلص الوقت.", online: true, local: "l-hhnj", min: 2 },
@@ -1021,6 +1023,43 @@ async function impGuessed() {
   const scores = { ...(room.scores || {}) };
   room.result.imps.forEach(u => scores[u] = (scores[u] || 0) + 1);
   await setRoom({ scores, "result.guessed": true, "result.wordShown": true });
+}
+// ---- قضية أونلاين (المضيف) ----
+const qCase = id => QCASES.find(c => c.id === id) || QCASES[0];
+const qFill = (tpl, t) => tpl.replace(/\{(\d)\}/g, (_, i) => t[+i]);
+const qVals = (c, ch) => [c.areas?.[ch?.t?.[0]] || "", ch?.t?.[0] || "", ch?.t?.[2] || ""];
+async function startQad() {
+  const ps = order();
+  if (ps.length < 4) return toast("تحتاجون ٤ لاعبين على الأقل");
+  if (ps.length > 8) return toast("قضية تنلعب لين ٨ لاعبين بس");
+  const c = qCase(fresh("qad", QCASES.map(x => x.id)));
+  const idx = shuffle(c.chars.map((_, i) => i)).slice(0, ps.length);
+  const killer = pick(ps);
+  const qChars = {}; ps.forEach((u, i) => qChars[u] = idx[i]);
+  const kt = qVals(c, c.chars[qChars[killer]]);
+  const round = (room.round || 0) + 1;
+  const names = {}; ps.forEach(u => names[u] = pname(u));
+  const b = writeBatch(db);
+  ps.forEach(u => b.set(doc(db, "rooms", roomCode, "secrets", u), { round, role: u === killer ? "bad" : "good", qc: c.id, ch: qChars[u] }));
+  b.set(doc(db, "rooms", roomCode, "hidden", "answer"), { round, killer });
+  b.update(roomRef(), { game: "qad", phase: "qstory", round, roundPlayers: ps, names, qc: c.id, qChars, qClues: c.clues.map(t => qFill(t, kt)), qVals: kt, qClue: 0, qAt: 0, result: null });
+  try { await b.commit(); } catch (e) { console.error(e); toast("ما قدرنا نبدأ القضية"); }
+}
+async function revealQad() {
+  if (room.phase !== "qvote" || !doOnce("qad")) return;
+  try {
+    const ans = (await getDoc(doc(db, "rooms", roomCode, "hidden", "answer"))).data();
+    const ps = roundPlayers(), tally = {};
+    Object.entries(votes).forEach(([voter, v]) => { if (v.round === room.round && ps.includes(voter) && ps.includes(v.target)) tally[v.target] = (tally[v.target] || 0) + 1; });
+    const max = Math.max(0, ...Object.values(tally));
+    const tops = Object.keys(tally).filter(u => tally[u] === max);
+    const caught = max > 0 && tops.length === 1 && tops[0] === ans.killer;
+    const scores = { ...(room.scores || {}) };
+    if (caught) ps.filter(u => u !== ans.killer).forEach(u => scores[u] = (scores[u] || 0) + 1);
+    else scores[ans.killer] = (scores[ans.killer] || 0) + 3;
+    const c = qCase(room.qc);
+    await setRoom({ phase: "qres", result: { killer: ans.killer, tally, caught, title: c.title, bad: c.bad }, scores });
+  } catch (e) { console.error(e); ui.once = null; toast("ما قدرنا نكشف النتيجة"); }
 }
 // ---- مين أكثر واحد أونلاين (المضيف) ----
 async function startMost() {
@@ -1948,7 +1987,7 @@ function jakTimerStart() {
   }, 500);
 }
 // نقاط الخبرة: كل ما تخلص جولة لعبت فيها
-const END_PHASES = { balend: "bal", jakend: "jak", kend: "kal", result: "imp", hres: "hhnj", unoend: "uno", mresult: "most", wres: "who", tres: "tf", dres: "draw" };
+const END_PHASES = { balend: "bal", jakend: "jak", kend: "kal", result: "imp", hres: "hhnj", unoend: "uno", mresult: "most", wres: "who", tres: "tf", dres: "draw", qres: "qad" };
 /* ================= ملخص الجلسة ================= */
 function trackSession() {
   if (!room || !roomCode) return;
@@ -1981,10 +2020,11 @@ function sessHighlight(s) {
   else if (ph === "jakend" && room.jak?.winner != null) h = { w: 2, t: `🎲 ${jakTeamName(room.jak, room.jak.winner)} فازوا بالجكارو` };
   else if (ph === "unoend" && room.uno?.winner) h = { w: 2, t: `🃏 ${nm(room.uno.winner)} قهركم بالأونو` };
   else if (ph === "mresult" && room.prompt) { const top = topOf(r.tally || {}, roundPlayers()); if (top.length === 1) h = { w: 2, t: `👀 ${nm(top[0])} أكثر واحد ${room.prompt}` }; }
+  else if (ph === "qres" && r.killer) h = r.caught ? { w: 2, t: `🕵️ انكشف ${nm(r.killer)} في قضية «${r.title}»` } : { w: 3, t: `😈 ${nm(r.killer)} كان ${r.bad} ونجا منكم` };
   else if (ph === "kend" && r.win) h = { w: 1, t: `🔤 فاز الفريق ${kTeamName(r.win)} في كمّل الكلمة` };
   if (h) s.hl.push({ ...h, i: s.hl.length });
 }
-const GAME_OF = { bal: "bal", jak: "jak", imp: "imp", hhnj: "hhnj", uno: "uno", most: "most", who: "who", tf: "tf", draw: "draw" };
+const GAME_OF = { bal: "bal", jak: "jak", imp: "imp", hhnj: "hhnj", uno: "uno", most: "most", who: "who", tf: "tf", draw: "draw", qad: "qad" };
 function sessionData(s = ui.sess) {
   if (!s || !s.rounds.size) return null;
   const rows = Object.entries(s.names).map(([u, n]) => ({ u, n, p: s.scores[u] || 0 })).sort((x, y) => y.p - x.p);
@@ -4534,8 +4574,8 @@ function promoBlock() {
   if (!pimg) return ""; const plink = promo && /^https:\/\//.test(promo.link || "") ? promo.link : "";
   return plink ? `<a class="promo" href="${esc(plink)}" target="_blank" rel="noopener"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></a>` : `<div class="promo"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></div>`;
 }
-const NEW_GAMES = ["bal", "who"]; // «جديد» على لعبتين بس
-const gMax = id => id === "uno" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
+const NEW_GAMES = ["qad", "bal"]; // «جديد» على لعبتين بس
+const gMax = id => id === "uno" || id === "qad" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
 // لعبة اليوم: تتغير كل يوم
 const featGame = () => { const on = CATALOG.filter(g => g.online); return on[Math.floor(Date.parse(dayKey(Date.now())) / 864e5) % on.length]; };
 VIEWS.home = () => {
@@ -5063,6 +5103,12 @@ let sayKey = null, AC = null;
 function sfx(kind) {
   if (!sndOn()) return;
   if (kind === "sweep") return; // سحب اللمة صامت، والفايز يبان بالشاشة
+  if (kind === "clue" || kind === "drum") { try {
+    const c = getAC(), t = c.currentTime, out = c.createGain(); out.connect(c.destination); out.gain.value = .5;
+    const hit = (at, fq, len, vol) => { const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(fq, t + at); o.frequency.exponentialRampToValueAtTime(fq * .5, t + at + len); g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + .01); g.gain.exponentialRampToValueAtTime(.001, t + at + len); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + len + .05); };
+    if (kind === "clue") { hit(0, 110, .7, .9); hit(.18, 82, .9, .7); }
+    else { for (let i = 0; i < 14; i++) hit(i * .1, 140 + (i % 2) * 20, .12, .25 + i * .03); hit(1.45, 70, 1.1, 1); }
+  } catch (e) {} return; }
   if (kind === "card") { sndBuf("card").then(buf => { if (!buf || !sndOn()) return; try { const c = getAC(), s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = .9; s.connect(g); g.connect(c.destination); s.start(); } catch (e) {} }); return; }
   try {
     getAC();
@@ -5182,14 +5228,36 @@ function drawParts() {
   }
 }
 
+// قضية: كرت الشخصية السرية، وقائمة مين لابس أي شخصية
+function qMyCard(c, mine, shown, inline) {
+  if (!mine) return `<div class="card"><span class="eyebrow">لحظة</span><span class="mid">نجهز شخصيتك…</span></div>`;
+  if (!shown) return `<div class="card tap" id="secretCard" role="button" tabindex="0"><span class="eyebrow">شخصيتك السرية</span><span class="big">🔒</span><span class="hint">تأكد ما أحد يشوف شاشتك، واضغط</span></div>`;
+  const ch = c.chars[mine.ch] || {}, bad = mine.role === "bad";
+  return `<div class="card qme ${bad ? "imposter" : "word"} ${inline ? "" : "pop tap"}" ${inline ? "" : `id="secretCard" role="button" tabindex="0"`}>
+    <span class="eyebrow">شخصيتك</span><span class="big">${ch.ic || ""} ${esc(ch.n || "")}</span>
+    <span class="qbadge ${bad ? "bad" : "good"}">${bad ? `أنت ${esc(c.bad)}، لا تنكشف` : "أنت بريء"}</span>
+    <div class="qbox"><b>قصتك اللي تقولها</b><span>${esc(ch.alibi || "")}</span></div>
+    <div class="qbox"><b>${bad ? "دافعك (لا تقوله)" : "سرّك (يخليك مشكوك فيك)"}</b><span>${esc(bad ? ch.mot : ch.sec)}</span></div>
+    <div class="qbox"><b>معلومات عنك</b><span>${(c.dims || []).map((d, i) => `${esc(d)}: <b>${esc(ch.t?.[i] || "")}</b>`).join(" · ")}</span></div>
+    ${bad ? `<span class="hint">الأدلة بتطلع عليك، فاكذب بذكاء ورمِ الشك على غيرك.</span>` : `<span class="hint">قارن الأدلة بالكلام، واكشف مين يكذب.</span>`}
+    ${inline ? "" : `<span class="hint">اضغط عشان تخبيها</span>`}</div>`;
+}
+function qTick() {
+  const el = document.getElementById("qTime");
+  if (!el || room?.phase !== "qinv") { clearInterval(ui.qTimer); ui.qTimer = null; return; }
+  const left = 120 - Math.floor((Date.now() - (room.qAt || Date.now())) / 1000);
+  el.textContent = left > 0 ? `⏱️ وقت النقاش ${ar(Math.floor(left / 60))}:${ar(String(left % 60).padStart(2, "0"))}` : "⏰ خلص وقت النقاش، المضيف يطلّع الدليل الجاي";
+  el.classList.toggle("over", left <= 0);
+}
+const qCast = c => `<div class="field"><span class="label">الشخصيات</span><div class="qcast">${roundPlayers().map(u => { const ch = c.chars[room.qChars?.[u]] || {}; return `<div class="qc"><span>${ch.ic || "❔"}</span><b>${esc(ch.n || "")}</b><i dir="ltr">${at(pname(u))}</i></div>`; }).join("")}</div></div>`;
 const ROOM_VIEWS = {
   lobby() {
     const ps = order(), host = isHost(), n = ps.length;
     const onlineFriends = [...friends.entries()].filter(([u, f]) => isOnline(f) && !room.players[u]);
     const hasScores = ps.some(u => room.scores?.[u]);
-    const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "bal" && n > 4));
+    const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "bal" && n > 4) || (k === "qad" && n > 8));
     const gStep = d => { let i = gks.indexOf(room.game); for (let t = 0; t < gks.length; t++) { i = (i + d + gks.length) % gks.length; if (gOk(gks[i])) return gks[i]; } return room.game; };
-    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : CATALOG.find(c => c.id === room.game)?.desc || "";
+    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : CATALOG.find(c => c.id === room.game)?.desc || "";
     const gameSettings = room.game === "kal" ? (() => { const tm = kTeamsNow(); return `
         <div class="field"><span class="label">عدد الكلمات</span><div class="chips">${[10, 15, 20].map(v => `<button class="chip" data-kw="${v}" aria-pressed="${(room.kWords || 10) === v}">${ar(v)}</button>`).join("")}</div></div>
         <div class="field"><span class="label">وقت كل دور</span><div class="chips">${[10, 15, 20, 30].map(v => `<button class="chip" data-ks="${v}" aria-pressed="${(room.kSecs || 15) === v}">${ar(v)} ثانية</button>`).join("")}</div></div>
@@ -5243,7 +5311,7 @@ const ROOM_VIEWS = {
     onAll("[data-ks]", b => setRoom({ kSecs: Number(b.dataset.ks) }));
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
     onAll("[data-imps]", b => setRoom({ imps: Number(b.dataset.imps) }));
-    on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal }[room.game] || startImp)());
+    on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)());
   },
 
   reveal() {
@@ -5301,6 +5369,63 @@ const ROOM_VIEWS = {
     on("guessed", "click", impGuessed);
     on("notGuessed", "click", () => setRoom({ "result.wordShown": true }));
     on("again", "click", startImp);
+    on("lobby", "click", () => setRoom({ phase: "lobby" }));
+  },
+
+  qstory() {
+    const c = qCase(room.qc), mine = secret && secret.round === room.round && secret.qc ? secret : null;
+    const shown = ui.shownRound === room.round;
+    V.innerHTML = `<section>${statusBar()}
+      <div class="card qcase pop"><span class="eyebrow">🕵️ قضية</span><span class="big">${esc(c.title)}</span><span class="hint qstory">${esc(c.story)}</span></div>
+      ${qMyCard(c, mine, shown)}
+      ${qCast(c)}
+      <div class="foot">${isHost() ? `<button class="btn" id="next">الكل شاف شخصيته؟ ابدأوا التحقيق</button>` : `<p class="hint center">شف شخصيتك واحفظ قصتك، وانتظر المضيف.</p>`}${leaveBtn()}</div></section>`;
+    const toggle = () => { ui.shownRound = ui.shownRound === room.round ? 0 : room.round; render(false); };
+    on("secretCard", "click", toggle);
+    on("secretCard", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    on("next", "click", () => { ui.shownRound = 0; setRoom({ phase: "qinv", qClue: 1, qAt: Date.now() }); });
+  },
+
+  qinv() {
+    const c = qCase(room.qc), mine = secret && secret.round === room.round && secret.qc ? secret : null, k = room.qClue || 1;
+    V.innerHTML = `<section>${statusBar()}
+      <div><h2>التحقيق: ${esc(c.title)}</h2><p class="lead">الدليل ${ar(k)} من ${ar(3)}. كل واحد يدافع عن نفسه ويتّهم غيره.</p></div>
+      <div class="qtime" id="qTime" aria-live="off"></div>
+      <div class="qclues">${(room.qClues || []).slice(0, k).map((t, i) => { const hit = mine && qVals(c, c.chars[mine.ch])[i] === room.qVals?.[i]; return `<div class="qclue ${i === k - 1 ? "pop new" : ""} ${hit ? "hit" : ""}"><b>دليل ${ar(i + 1)}${hit ? ` <span class="qhit">⚠️ ينطبق عليك</span>` : ""}</b><span>${esc(t)}</span></div>`; }).join("")}</div>
+      ${mine ? `<button class="btn ghost" id="peek">${ui.peek ? "خبّ شخصيتي" : "شف شخصيتي مرة ثانية"}</button>${ui.peek ? qMyCard(c, mine, true, true) : ""}` : ""}
+      ${qCast(c)}
+      <div class="foot">${isHost() ? (k < 3 ? `<button class="btn" id="nextClue">الدليل الجاي 🔎</button>` : `<button class="btn danger" id="toVote">ابدأوا التصويت</button>`) : `<p class="hint center">المضيف يطلّع الدليل الجاي لما تخلصون نقاش.</p>`}${leaveBtn()}</div></section>`;
+    on("peek", "click", () => { ui.peek = !ui.peek; render(false); });
+    on("nextClue", "click", () => setRoom({ qClue: Math.min(3, k + 1), qAt: Date.now() }));
+    const ck = room.round + ":" + k; if (ui.qClueSeen !== ck) { ui.qClueSeen = ck; sfx("clue"); try { navigator.vibrate?.(60); } catch (e) {} }
+    qTick(); clearInterval(ui.qTimer); ui.qTimer = setInterval(qTick, 1000);
+    on("toVote", "click", () => { ui.peek = false; setRoom({ phase: "qvote" }); });
+  },
+
+  qvote() {
+    const c = qCase(room.qc), ps = roundPlayers(), mine = votes[me.uid]?.round === room.round ? votes[me.uid].target : null;
+    const inRound = ps.includes(me.uid);
+    V.innerHTML = `<section>${statusBar()}
+      <div><h2>مين ${esc(c.bad)}؟</h2><p class="lead">صوّتوا ${ar(votedCount())} من ${ar(ps.length)}</p></div>
+      ${inRound ? voteList(ps.filter(u => u !== me.uid), mine) : `<p class="hint">دخلت بعد بداية القضية، انتظر الجولة الجاية.</p>`}
+      <div class="foot">${isHost() ? `<button class="btn danger" id="reveal">اكشف ${esc(c.bad)}</button>` : ""}${leaveBtn()}</div></section>`;
+    on("reveal", "click", e => { if (votedCount() < ps.length && !confirmTap(e.currentTarget, "باقي ناس ما صوتوا، اكشف؟")) return; revealQad(); });
+  },
+
+  qres() {
+    const c = qCase(room.qc), r = room.result || {}, ps = roundPlayers(), ch = c.chars[room.qChars?.[r.killer]] || {};
+    const rk = roomCode + ":" + room.round;
+    if (ui.qRev !== rk) { ui.qRev = rk; ui.qRevAt = Date.now(); sfx("drum"); setTimeout(() => { if (room?.phase === "qres") { render(false); const good = r.caught ? r.killer !== me.uid : r.killer === me.uid; if (good) sfx("win"); } }, 2300); }
+    if (Date.now() - ui.qRevAt < 2200) { V.innerHTML = `<section>${statusBar()}<div class="card qdrum pop"><span class="eyebrow">${esc(c.title)}</span><span class="big">🥁</span><span class="mid">نكشف ${esc(c.bad)}…</span></div></section>`; return; }
+    V.innerHTML = `<section>${statusBar()}
+      <div class="card ${r.caught ? "safe" : "imposter"} pop">
+        <span class="eyebrow">${r.caught ? `مسكتوا ${esc(c.bad)}! 🚓` : `${esc(c.bad)} هرب منكم! 😈`}</span>
+        <span class="big" dir="ltr">${at(pname(r.killer))}</span>
+        <span class="hint">كان ${esc(ch.n || "")} ${ch.ic || ""}. الدافع: ${esc(ch.mot || "")}</span></div>
+      <div class="field"><span class="label">الأصوات</span>${tallyList(r.tally || {}, ps)}</div>
+      <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
+      <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">قضية جديدة</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ القضية الجاية.</p>`}${leaveBtn()}</div></section>`;
+    on("again", "click", startQad);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
 
