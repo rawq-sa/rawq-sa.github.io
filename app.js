@@ -127,9 +127,9 @@ SHOP.splice(1, 0,
   { id: "bk_najdi", name: "ورق البلوت النجدي ☕", desc: "ورق بلوت أخضر وذهبي: الشايب بالبشت والبنت بالدلة والولد بالخنجر", price: 21, grants: ["bk_najdi"], days: 0 },
   ...Object.entries(PLATES).map(([k, n]) => ({ id: k, name: "لوحة " + n, desc: "تطلع خلف اسمك في قائمة اللاعبين", price: 21, grants: [k], days: 0 })));
 const FRAMES = { f_gold: "ذهبي", f_fire: "ناري", f_sadu: "سدو", ...Object.fromEntries(Object.entries(FXF).map(([k, f]) => [k, f.n])) };
-// ستايل الاسم: تفتح بالمستوى، وقوس قزح للـ VIP
-const NSTYLES = { gold: { name: "ذهبي", lvl: 3 }, sea: { name: "بحري", lvl: 6 }, fire: { name: "ناري", lvl: 10 }, neon: { name: "نيون", lvl: 15 }, rainbow: { name: "قوس قزح", shop: "ns_rainbow" } };
-const DECO_NAMES = { bk_najdi: "ورق البلوت النجدي", ns_rainbow: "ستايل قوس قزح", ...Object.fromEntries(Object.entries(PLATES).map(([k, n]) => [k, "لوحة " + n])), ...Object.fromEntries(Object.entries(DECO).flatMap(([k, d]) => [["th_" + k, "ثيم " + d.name], ["np_" + k, "لوحة " + d.name]])) };
+// ستايل الاسم: تفتح بالمستوى، والشفق للـ VIP
+const NSTYLES = { gold: { name: "ذهبي", lvl: 3 }, sea: { name: "بحري", lvl: 6 }, fire: { name: "ناري", lvl: 10 }, neon: { name: "نيون", lvl: 15 }, rainbow: { name: "الشفق", shop: "ns_rainbow" } };
+const DECO_NAMES = { bk_najdi: "ورق البلوت النجدي", ns_rainbow: "ستايل الشفق", ...Object.fromEntries(Object.entries(PLATES).map(([k, n]) => [k, "لوحة " + n])), ...Object.fromEntries(Object.entries(DECO).flatMap(([k, d]) => [["th_" + k, "ثيم " + d.name], ["np_" + k, "لوحة " + d.name]])) };
 let shopCfg = null; // روابط المنتجات في متجر روق
 const vipOn = p => (p?.vipUntil || 0) > Date.now();
 const owns = (p, id) => STAFF(p?.username) || (p?.owned || []).includes(id) || (!NEWC.has(id) && vipOn(p));
@@ -765,7 +765,8 @@ function startGlobal() {
   sub("me", onSnapshot(doc(db, "users", me.uid), snap => {
     if (!snap.exists() || !me?.uid) return;
     const d = snap.data(), was = JSON.stringify([me.owned, me.vipUntil]);
-    Object.assign(me, { owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null });
+    Object.assign(me, { owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null, comebackAt: d.comebackAt || 0 });
+    cbCheck();
     if (JSON.stringify([me.owned, me.vipUntil]) !== was) refresh();
   }));
 
@@ -2971,7 +2972,7 @@ async function loadStats() {
       getCountFromServer(query(collection(db, "users"), where("lastSeen", ">=", Timestamp.fromDate(start)))).catch(() => null),
       getCountFromServer(collection(db, "codes")).catch(() => null),
       getCountFromServer(query(collection(db, "codes"), where("by", "!=", null))).catch(() => null),
-      getDocs(query(collection(db, "users"), limit(3000))).then(q => { const all = {}; q.forEach(d => { const st = d.data().stats || {}; Object.keys(GAMES).forEach(g => all[g] = (all[g] || 0) + (st["g_" + g] || 0)); }); return { data: () => all }; }).catch(e => { console.error(e); return null; })
+      getDocs(query(collection(db, "users"), limit(3000))).then(q => { const all = {}; const cb = { g: 0, r: 0 }, m30 = Date.now() - 30 * 864e5; q.forEach(d => { const u = d.data(), st = u.stats || {}; Object.keys(GAMES).forEach(g => all[g] = (all[g] || 0) + (st["g_" + g] || 0)); if ((u.comebackAt || 0) > m30) { cb.g++; if ((u.lastSeen?.toMillis?.() || 0) > u.comebackAt + 60e3) cb.r++; } }); adm.cb = cb; return { data: () => all }; }).catch(e => { console.error(e); return null; })
     ]);
     Object.assign(adm.stats, {
       played: played ? played.data().count - sk(x => x.l >= st0) : null,
@@ -3429,6 +3430,10 @@ VIEWS.admin = () => {
       <div class="agrp"><span class="ag-h">💰 الأكواد (المبيعات)</span><div class="stats">
         ${tile(st?.cUsed ?? "—", "أكواد انشحنت", "good", "ناس اشتروا واستخدموها")}
         ${tile(st?.cLeft ?? "—", "أكواد باقية", "", "جاهزة للبيع")}
+      </div></div>
+      <div class="agrp"><span class="ag-h">👑 هدية الرجوع (آخر ٣٠ يوم)</span><div class="stats">
+        ${tile(adm.cb?.g ?? "—", "وصلتهم الهدية", "", "غابوا ٣ أيام وأكثر")}
+        ${tile(adm.cb?.r ?? "—", "رجعوا", "good", "فتحوا روق بعد الهدية")}
       </div></div>
       ${st?.games ? (() => { const rg = adm.gRange || "day", list = rg === "day" ? adm.gDay : rg === "week" ? adm.gWeek : st.games;
         const mx = Math.max(1, ...(list || []).map(x => x.n)), tot = (list || []).reduce((a, x) => a + x.n, 0);
@@ -4081,6 +4086,28 @@ function botSheet(title, body) {
   document.body.appendChild(el);
   el.querySelector("#botOk").addEventListener("click", () => el.remove());
   el.querySelector("#botOk").focus({ preventScroll: true });
+}
+/* ---------- هدية الرجوع (السيرفر يعطي اللي غاب ٣ أيام عضوية مميزة يوم) ---------- */
+function cbCheck() {
+  const t = me?.comebackAt || 0, left = (me?.vipUntil || 0) - Date.now();
+  if (!t || Date.now() - t > 24 * 3600e3 || left <= 0 || store.get("cbSeen", 0) === t) return;
+  store.set("cbSeen", t);
+  setTimeout(() => cbSheet(left), 1200);
+}
+function cbSheet(left) {
+  document.getElementById("cbSheet")?.remove();
+  const h = Math.floor(left / 3600e3), m = Math.floor(left % 3600e3 / 60e3);
+  const el = document.createElement("div");
+  el.id = "cbSheet"; el.className = "sheet-bg"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "هدية الرجوع");
+  el.innerHTML = `<div class="sheet bot-sheet cb-sheet"><span class="bot-av" aria-hidden="true">👑</span><b class="pf-name">رجعت! وهذي هديتك</b>
+    <p class="pf-bio">عضوية مميزة يوم كامل ببلاش</p>
+    <ul class="cb-list"><li>✨ كل الإطارات والطاولات مفتوحة</li><li>🚪 دخلة ملكية لما تدخل الغرفة</li><li>🎴 ظهر الورق الملكي</li></ul>
+    <p class="cb-left">باقي ${ar(h)} ساعة و${ar(m)} دقيقة</p>
+    <button class="btn" id="cbOk">يلا نلعب</button></div>`;
+  document.body.appendChild(el);
+  el.querySelector("#cbOk").addEventListener("click", () => el.remove());
+  el.addEventListener("click", e => { if (e.target === el) el.remove(); });
+  el.querySelector("#cbOk").focus({ preventScroll: true });
 }
 async function botWarn(text) {
   if (me?.guest) { botSheet("رسالتك ما انرسلت ⚠️", "ممنوع القذف والكلام البذيء في روق."); return; }
