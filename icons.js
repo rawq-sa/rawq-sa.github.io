@@ -142,6 +142,14 @@ export const ICONS = {
     <path d="M40 42 l-4 2 2 4" stroke="#fff8ec" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
 
   // الدخيل: وجه بقناع
+  // قضية: عدسة مكبّرة فوق بصمة، بألوان روق
+  qad: wrap(bg("gQad", "#4b2a86", "#170d2b") + shine + `
+    <g fill="none" stroke="#f2b632" stroke-width="2" stroke-linecap="round" opacity=".55">
+      <path d="M14 40 q0 -14 12 -16"/><path d="M18 44 q-1 -14 10 -15 q9 -1 10 9"/><path d="M23 47 q-2 -12 6 -13 q6 0 6 8"/></g>
+    <circle cx="36" cy="28" r="12" fill="#fff8ec" fill-opacity=".18" stroke="#fff8ec" stroke-width="4"/>
+    <path d="M44.5 36.5 L54 46" stroke="#f2b632" stroke-width="6" stroke-linecap="round"/>
+    <path d="M31 24 q3 -4 8 -2" stroke="#fff8ec" stroke-width="2" fill="none" stroke-linecap="round" opacity=".8"/>
+    <rect x="9" y="50" width="22" height="5" rx="2.5" fill="#c0392b"/>`),
   imp: wrap(bg("gImp", "#ff8a80", "#b8324a") + shine + `
     <circle cx="32" cy="34" r="17" fill="#fff8ec"/>
     <path d="M13 31 q19 -10 38 0 q-2 10 -10 9 q-5 -1 -9 -4 q-4 3 -9 4 q-8 1 -10 -9z" fill="#1c1530"/>
