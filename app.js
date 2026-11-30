@@ -3135,6 +3135,40 @@ async function broadcastPush(title, body) {
   render(false);
 }
 
+/* ---------- إشعارات مجدولة (السيرفر يرسلها في وقتها) ---------- */
+const SP_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "كل يوم"];
+const spTime = hm => { const [h, m] = String(hm || "0:0").split(":").map(Number); return `${ar(((h + 11) % 12) + 1)}:${m < 10 ? "٠" : ""}${ar(m)} ${h >= 12 ? "م" : "ص"}`; };
+async function spLoad() {
+  adm.spLoading = true;
+  try { const s = await getDoc(doc(db, "config", "schedPush")); const d = s.exists() ? s.data() : {}; adm.sp = { items: d.items || [], fired: d.fired || {}, lastRun: d.lastRun || null }; }
+  catch (e) { console.error(e); adm.sp = { items: [], fired: {}, err: 1 }; }
+  adm.spLoading = false; if (screen === "admin") render(false);
+}
+async function spSave(items, msg) {
+  try { await setDoc(doc(db, "config", "schedPush"), { items }, { merge: true }); adm.sp.items = items; toast(msg || "انحفظ ✅"); }
+  catch (e) { console.error(e); toast("ما انحفظ، جرّب مرة ثانية"); }
+  render(false);
+}
+function spView() {
+  if (!adm.sp) return `<p class="hint">يحمّل…</p>`;
+  const dr = adm.spDraft || {};
+  const list = adm.sp.items.map(it => {
+    const done = !it.repeat && adm.sp.fired?.[it.id];
+    const live = it.on && !done;
+    const when = (it.repeat ? (it.dow == 7 ? "كل يوم" : "كل " + SP_DAYS[it.dow]) : "مرة وحدة · " + SP_DAYS[it.dow]) + " · " + spTime(it.hm);
+    return `<div class="spi ${live ? "" : "off"}"><div class="spt"><b>${esc(it.title)}</b><span>${esc(it.body)}</span><em>${esc(when)}${done ? " · انرسل ✅" : !it.on ? " · موقّف" : ""}</em></div>
+      <div class="spa">${done ? "" : `<button class="btn small ${it.on ? "ghost" : "good"}" data-sptog="${esc(it.id)}">${it.on ? "أوقفه" : "شغّله"}</button>`}<button class="btn small ghost" data-spdel="${esc(it.id)}">احذف</button></div></div>`;
+  }).join("");
+  const lr = adm.sp.lastRun;
+  return `<div class="splist">${list || `<p class="hint">ما فيه إشعارات مجدولة للحين.</p>`}</div>
+    <input class="txt" id="spTitle" maxlength="60" placeholder="العنوان: الشلة جاهزة؟" value="${esc(dr.t || "")}">
+    <textarea class="txt" id="spBody" rows="2" maxlength="160" placeholder="الكلام: افتحوا روق وجيبوا ربعكم 🔥">${esc(dr.b || "")}</textarea>
+    <div class="row sprow"><select class="txt" id="spDow" aria-label="اليوم">${SP_DAYS.map((d, i) => `<option value="${i}" ${(dr.d ?? 4) == i ? "selected" : ""}>${d}</option>`).join("")}</select><input class="txt" id="spHm" type="time" aria-label="الساعة" value="${esc(dr.h || "21:00")}"></div>
+    <div class="row sprep"><button class="btn small ${dr.r === false ? "ghost" : "good"}" data-sprep="1">كل أسبوع</button><button class="btn small ${dr.r === false ? "good" : "ghost"}" data-sprep="0">مرة وحدة</button></div>
+    <button class="btn" id="spAdd">جدول الإشعار</button>
+    <p class="hint">بتوقيت السعودية، وينرسل خلال دقايق من الوقت. لا تكثر منها عشان ما يقفلون الإشعارات.${lr?.at ? ` آخر واحد انرسل لـ ${ar(lr.sent || 0)} جهاز.` : ""}</p>`;
+}
+
 async function saveAnnounce(text) {
   try {
     if (!text.trim()) { await deleteDoc(doc(db, "config", "announce")); toast("انشال الإعلان"); return; }
@@ -3435,6 +3469,10 @@ VIEWS.admin = () => {
       <p class="hint" id="bcProg">${adm.bc?.busy ? `انرسل لـ ${ar(adm.bc.sent)} جهاز…` : adm.bc?.done != null ? `آخر إشعار وصل لـ ${ar(adm.bc.done)} جهاز.` : "يوصل لجوال كل اللي فعّلوا الإشعارات. لا تكثر منه عشان ما يقفلونها 😅"}</p>
     </div>
 
+    <div class="field" data-at="ann"><span class="label">⏰ إشعارات مجدولة</span>
+      ${spView()}
+    </div>
+
     <div class="field" data-at="ann"><span class="label">📢 إعلان مكتوب فوق الصفحة</span>
       <textarea class="txt" id="annText" rows="3" maxlength="200" placeholder="مثال: نزلت لعبة جديدة الليلة 🔥">${esc(announce?.text || "")}</textarea>
       <div class="row"><button class="btn" id="annSend">انشر الإعلان</button>${announce?.text ? `<button class="btn ghost" id="annDel">شيل الإعلان</button>` : ""}</div>
@@ -3512,6 +3550,21 @@ VIEWS.admin = () => {
     if (!confirmTap(e.currentTarget, "بيوصل لكل اللاعبين، أرسل؟")) return;
     broadcastPush(t, b);
   });
+  if (adm.tab === "ann" && !adm.sp && !adm.spLoading) spLoad();
+  const spDr = () => { const g = id => document.getElementById(id); if (!g("spTitle")) return; adm.spDraft = { ...(adm.spDraft || {}), t: g("spTitle").value, b: g("spBody").value, d: +g("spDow").value, h: g("spHm").value }; };
+  ["spTitle", "spBody", "spDow", "spHm"].forEach(id => { on(id, "input", spDr); on(id, "change", spDr); });
+  onAll("[data-sprep]", b => { spDr(); adm.spDraft = { ...(adm.spDraft || {}), r: b.dataset.sprep === "1" }; render(false); });
+  on("spAdd", "click", () => {
+    spDr(); const d = adm.spDraft || {};
+    const t = (d.t || "").trim(), bd = (d.b || "").trim(), hm = d.h || "21:00";
+    if (!t || !bd) return toast("اكتب العنوان والكلام");
+    if (!/^\d{2}:\d{2}$/.test(hm)) return toast("اختر الساعة");
+    if ((adm.sp?.items || []).length >= 12) return toast("الحد ١٢ إشعار، احذف واحد أول");
+    const it = { id: Date.now().toString(36), title: t.slice(0, 60), body: bd.slice(0, 160), dow: Number.isInteger(d.d) ? d.d : 4, hm, repeat: d.r !== false, on: true, at: Date.now() };
+    adm.spDraft = null; spSave([...(adm.sp?.items || []), it], "انجدول ✅");
+  });
+  onAll("[data-sptog]", b => spSave(adm.sp.items.map(x => x.id === b.dataset.sptog ? { ...x, on: !x.on, at: Date.now() } : x)));
+  onAll("[data-spdel]", b => { if (!confirmTap(b, "متأكد؟")) return; spSave(adm.sp.items.filter(x => x.id !== b.dataset.spdel), "انحذف"); });
   if (!adm.repLoaded && !adm.repLoading) loadReports();
   on("repLoad", "click", loadReports);
   onAll("[data-repdel]", b => delReport(b.dataset.repdel));

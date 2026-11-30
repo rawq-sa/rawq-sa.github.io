@@ -8,6 +8,8 @@ const SITE = "https://rawq-sa.github.io";
 const ORIGINS = [SITE];
 
 export default {
+  // كل دقيقتين: يشيك على الإشعارات المجدولة من لوحة المالك ويرسل اللي جا وقتها
+  async scheduled(ev, env, ctx) { ctx.waitUntil(schedRun(env).catch(e => console.error(e))); },
   async fetch(req, env) {
     const origin = req.headers.get("Origin") || "";
     const cors = {
@@ -319,3 +321,80 @@ async function certSignedBy(child, parent) {
 function b64url(bytes) { let s = ""; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
 function b64urlBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
 function b64urlText(s) { return new TextDecoder().decode(b64urlBytes(s)); }
+
+/* ---------- الإشعارات المجدولة ---------- */
+// المالك يحفظها في config/schedPush (items). السيرفر يكتب بس fired و run و lastRun.
+// كل مرة يرسل دفعة وحدة (حد Cloudflare المجاني ٥٠ طلب) ويكمل الباقي في المرة الجاية.
+const RIYADH = 3 * 3600e3;
+function lastOcc(now, dow, hm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hm || ""));
+  if (!m || !(dow >= 0 && dow <= 7)) return null;
+  const t = new Date(now + RIYADH);
+  let occ = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), +m[1], +m[2]) - RIYADH;
+  if (dow === 7) return occ > now ? occ - 864e5 : occ;
+  occ -= ((t.getUTCDay() - dow + 7) % 7) * 864e5;
+  return occ > now ? occ - 7 * 864e5 : occ;
+}
+function pickDue(items, fired, now) {
+  for (const it of items || []) {
+    if (!it || !it.on || !it.id || !it.title || !it.body) continue;
+    if (!it.repeat && fired[it.id]) continue;
+    const occ = lastOcc(now, Number(it.dow), it.hm);
+    if (occ == null || now - occ > 6 * 3600e3 || occ < (Number(it.at) || 0)) continue;
+    const key = String(occ);
+    if (fired[it.id] === key) continue;
+    return { id: String(it.id), key, title: String(it.title).slice(0, 60), body: String(it.body).slice(0, 160), cursor: "", sent: 0 };
+  }
+  return null;
+}
+async function schedRun(env) {
+  if (!env.SA_JSON) return;
+  const at = await accessToken(env);
+  const d = await fsGet(at, "config/schedPush");
+  if (!d) return;
+  const F = fromFs({ mapValue: { fields: d.fields || {} } }) || {};
+  const fired = F.fired && typeof F.fired === "object" ? F.fired : {};
+  let run = F.run && F.run.id ? F.run : null;
+  if (!run) {
+    run = pickDue(F.items, fired, Date.now());
+    if (!run) return;
+    fired[run.id] = run.key; // نعلّمه قبل الإرسال عشان ما ينرسل مرتين
+  }
+  const page = await (await fetch(FS + "pushTokens?pageSize=8" + (run.cursor ? "&pageToken=" + encodeURIComponent(run.cursor) : ""), { headers: { Authorization: "Bearer " + at } })).json();
+  for (const doc of page.documents || []) {
+    const tokens = (doc.fields?.tokens?.arrayValue?.values || []).map(v => v.stringValue).filter(Boolean).slice(0, 5);
+    for (const t of tokens) {
+      const r = await fetch(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: { token: t, data: { title: run.title, body: run.body, link: SITE + "/", tag: "sched" }, webpush: { headers: { Urgency: "normal", TTL: "86400" } }, apns: { headers: { "apns-priority": "5" }, payload: { aps: { alert: { title: run.title, body: run.body }, sound: "default" } } } } })
+      }).catch(() => null);
+      if (r?.ok) run.sent++;
+    }
+  }
+  run.cursor = page.nextPageToken || "";
+  const fields = { fired: toFs(fired), run: run.cursor ? toFs(run) : { nullValue: null } };
+  let mask = "updateMask.fieldPaths=fired&updateMask.fieldPaths=run";
+  if (!run.cursor) { fields.lastRun = toFs({ id: run.id, sent: run.sent, at: Date.now() }); mask += "&updateMask.fieldPaths=lastRun"; }
+  await fetch(FS + "config/schedPush?" + mask, { method: "PATCH", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ fields }) });
+}
+function fromFs(v) {
+  if (!v || typeof v !== "object") return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return v.doubleValue;
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("timestampValue" in v) return Date.parse(v.timestampValue);
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(fromFs);
+  if ("mapValue" in v) { const o = {}; for (const [k, x] of Object.entries(v.mapValue.fields || {})) o[k] = fromFs(x); return o; }
+  return null;
+}
+function toFs(x) {
+  if (x === null || x === undefined) return { nullValue: null };
+  if (typeof x === "string") return { stringValue: x };
+  if (typeof x === "boolean") return { booleanValue: x };
+  if (typeof x === "number") return Number.isInteger(x) ? { integerValue: String(x) } : { doubleValue: x };
+  if (Array.isArray(x)) return { arrayValue: { values: x.map(toFs) } };
+  const f = {}; for (const [k, v] of Object.entries(x)) f[k] = toFs(v);
+  return { mapValue: { fields: f } };
+}
