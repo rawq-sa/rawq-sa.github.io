@@ -37,7 +37,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="modulepreload" href="./app.js?v=233">
+<link rel="modulepreload" href="./app.js?v=234">
 <link rel="modulepreload" href="./content.js?v=31">
 <link rel="modulepreload" href="./icons.js?v=35">
 <link rel="modulepreload" href="./uno.js?v=41">
@@ -1351,7 +1351,7 @@ video.share-img{background:#000}
 .atabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:0 -2px}
 .atab{flex:none;font:inherit;font-size:14px;font-weight:700;border-radius:99px;padding:8px 14px;background:var(--surface);border:1.5px solid var(--line);color:var(--ink);cursor:pointer}
 .atab.on{background:var(--saffron);border-color:var(--saffron);color:#1c1530}
-.adm[data-tab="stats"] [data-at]:not([data-at="stats"]),.adm[data-tab="players"] [data-at]:not([data-at="players"]),.adm[data-tab="ann"] [data-at]:not([data-at="ann"]),.adm[data-tab="shop"] [data-at]:not([data-at="shop"]),.adm[data-tab="safe"] [data-at]:not([data-at="safe"]){display:none}
+.adm[data-tab="stats"] [data-at]:not([data-at="stats"]),.adm[data-tab="players"] [data-at]:not([data-at="players"]),.adm[data-tab="ann"] [data-at]:not([data-at="ann"]),.adm[data-tab="shop"] [data-at]:not([data-at="shop"]),.adm[data-tab="safe"] [data-at]:not([data-at="safe"]),.adm[data-tab="rooms"] [data-at]:not([data-at="rooms"]){display:none}
 .agrp{display:flex;flex-direction:column;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px}
 .ag-h{font-weight:800;font-size:14px}
 .apc .nlvl{width:96px;flex:none}.apc .grow{flex:1}
@@ -1466,6 +1466,9 @@ video.share-img{background:#000}
 .qclue.hit{border-color:#e74c3c;background:rgba(231,76,60,.14)}.qhit{color:#ff8a80;font-size:12px;margin-inline-start:6px}
 .qtime{text-align:center;font-size:15px;font-weight:700;color:#f2b632;margin-top:6px}.qtime.over{color:#ff8a80}
 .qdrum .big{font-size:56px;animation:qdr .25s ease-in-out infinite alternate}@keyframes qdr{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.12) rotate(6deg)}}
+.arooms{display:flex;flex-direction:column;gap:8px}.aroom{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ar-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ar-top b{font-size:16px;letter-spacing:1px;color:#f2b632}.ar-g{font-size:13px}.ar-ph,.ar-pub{font-size:11px;border-radius:8px;padding:2px 8px;background:rgba(255,255,255,.08)}.ar-ph.on{background:#1f9d6b;color:#fff}
+.ar-ps{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;opacity:.9}.ar-ps span{background:rgba(0,0,0,.2);border-radius:8px;padding:2px 7px}.ar-bot{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
 <body>
@@ -1479,6 +1482,6 @@ video.share-img{background:#000}
   <main id="view"><div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan"><i class="bt-c a"><img src="img/gi/imp.webp" alt=""></i><i class="bt-c c"><img src="img/gi/draw.webp" alt=""></i><i class="bt-c b"><img src="img/gi/uno.webp" alt=""></i></div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">نجهّز الجلسة…</span></div></main>
 </div>
 <noscript><section style="padding:24px"><h1>روق: ألعاب الجلسات مع أصحابك</h1><p>ألعاب الجلسات مع الشلة من جوالك: ارسم وخمّن، الدخيل، أونو، مين قالها، صح ولا خطأ، ومين أكثر واحد. أونلاين أو بجوال واحد، ومجانية.</p><p>شغّل الجافاسكربت عشان تلعب.</p></section></noscript>
-<script type="module" src="./app.js?v=233"></script>
+<script type="module" src="./app.js?v=234"></script>
 </body>
 </html>

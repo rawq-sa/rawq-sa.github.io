@@ -2890,6 +2890,35 @@ const shareBtn = () => `<button class="btn ghost share" data-share>📸 شارك
 
 /* ================= views ================= */
 /* ================= owner tools ================= */
+// لقطة يومية لمجموع جولات كل لعبة: نطرح منها عشان نطلع اليوم والأسبوع
+async function gSnap(cur) {
+  const key = dayKey(Date.now());
+  let snaps = {};
+  try { const d = await getDoc(doc(db, "config", "gsnap")); snaps = d.exists() ? d.data().d || {} : {}; } catch (e) { snaps = store.get("gsnap", {}) || {}; }
+  if (!snaps[key]) {
+    snaps[key] = cur;
+    const keep = Object.keys(snaps).sort().slice(-15); snaps = Object.fromEntries(keep.map(k => [k, snaps[k]]));
+    try { await setDoc(doc(db, "config", "gsnap"), { d: snaps }); } catch (e) { store.set("gsnap", snaps); }
+  }
+  const wk = dayKey(Date.now() - 7 * 864e5), keys = Object.keys(snaps).sort();
+  const base = k => k ? snaps[k] : null, wBase = base(keys.find(k => k >= wk) || null), dBase = base(key);
+  const diff = b => b ? Object.keys(GAMES).map(g => ({ g, n: Math.max(0, (cur[g] || 0) - (b[g] || 0)) })).sort((a, b2) => b2.n - a.n) : null;
+  adm.gDay = diff(dBase); adm.gWeek = diff(wBase);
+  adm.gSince = { day: dBase ? key : null, week: keys.find(k => k >= wk) || null };
+}
+// الغرف الشغالة الحين (آخر ١٢ ساعة وفيها لاعبين)
+async function loadRooms() {
+  adm.roomsLoading = true; render(false);
+  try {
+    const q = await getDocs(query(collection(db, "rooms"), where("createdAt", ">=", Timestamp.fromDate(new Date(Date.now() - 12 * 3600e3))), orderBy("createdAt", "desc"), limit(80)));
+    adm.rooms = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => Object.keys(r.players || {}).length);
+  } catch (e) { console.error(e); toast("ما قدرنا نجيب الغرف"); adm.rooms = adm.rooms || []; }
+  adm.roomsLoading = false; adm.roomsAt = Date.now(); render(false);
+}
+async function closeRoomAdm(code) {
+  try { await deleteDoc(doc(db, "rooms", code)); adm.rooms = (adm.rooms || []).filter(r => r.id !== code); toast(`انقفلت الغرفة ${code}`); render(false); }
+  catch (e) { console.error(e); toast("ما قدرنا نقفلها (صلاحيات)"); }
+}
 const adm = { stats: null, loading: false, banned: [], bannedLoaded: false, reports: [], repLoaded: false, repLoading: false };
 async function loadReports() {
   adm.repLoading = true;
@@ -2950,6 +2979,7 @@ async function loadStats() {
       cLeft: cAll && cUsed ? cAll.data().count - cUsed.data().count : null,
       games: gsum ? Object.keys(GAMES).map(g => ({ g, n: gsum.data()[g] || 0 })).sort((a, b) => b.n - a.n) : null
     });
+    if (adm.stats.games) await gSnap(Object.fromEntries(adm.stats.games.map(x => [x.g, x.n])));
   } catch (e) { console.error(e); toast("ما قدرنا نجيب الأرقام"); }
   adm.loading = false; render(false);
   loadRetention();
@@ -3334,8 +3364,16 @@ VIEWS.admin = () => {
   const tile = (n, label, tone, hint) => `<div class="stat ${tone || ""}"><span class="n">${st ? ar(n) : "…"}</span><span class="l">${label}</span>${hint ? `<span class="h">${hint}</span>` : ""}</div>`;
   V.innerHTML = `<section class="adm" data-tab="${adm.tab || "stats"}">
     <div><h2>لوحة المالك 👑</h2><p class="lead">تشوفها أنت بس.</p></div>
-    <div class="atabs" role="tablist">${[["stats", "📊 الأرقام"], ["players", "👤 اللاعبين"], ["ann", "📣 الإعلانات"], ["shop", "🛍️ المتجر"], ["safe", `🛡️ الحماية${adm.reports?.length ? ` (${ar(adm.reports.length)})` : ""}`]].map(([k, t]) => `<button class="atab ${(adm.tab || "stats") === k ? "on" : ""}" data-atab="${k}" role="tab" aria-selected="${(adm.tab || "stats") === k}">${t}</button>`).join("")}</div>
+    <div class="atabs" role="tablist">${[["stats", "📊 الأرقام"], ["players", "👤 اللاعبين"], ["ann", "📣 الإعلانات"], ["rooms", `🟢 الغرف${adm.rooms?.length ? ` (${ar(adm.rooms.length)})` : ""}`], ["shop", "🛍️ المتجر"], ["safe", `🛡️ الحماية${adm.reports?.length ? ` (${ar(adm.reports.length)})` : ""}`]].map(([k, t]) => `<button class="atab ${(adm.tab || "stats") === k ? "on" : ""}" data-atab="${k}" role="tab" aria-selected="${(adm.tab || "stats") === k}">${t}</button>`).join("")}</div>
 
+    <div class="field" data-at="rooms"><div class="row-h"><span class="label">🟢 الغرف الشغالة الحين</span>
+      <button class="link" id="roomsReload">${adm.roomsLoading ? "يحدّث…" : "تحديث"}</button></div>
+      ${!adm.rooms ? `<p class="hint">نجيب الغرف…</p>` : !adm.rooms.length ? `<p class="hint">ما فيه غرف مفتوحة الحين.</p>` : `<p class="hint">${ar(adm.rooms.length)} غرفة فيها ${ar(adm.rooms.reduce((a, r) => a + Object.keys(r.players).length, 0))} لاعب · آخر ١٢ ساعة</p>
+      <div class="arooms">${adm.rooms.map(r => { const ps = Object.values(r.players || {}), mins = r.createdAt?.toMillis ? Math.round((Date.now() - r.createdAt.toMillis()) / 60000) : null;
+        return `<div class="aroom"><div class="ar-top"><b dir="ltr">${esc(r.id)}</b><span class="ar-g">${esc(GAMES[r.game] || r.game || "")}</span><span class="ar-ph ${r.phase === "lobby" ? "" : "on"}">${r.phase === "lobby" ? "⏳ ينتظرون" : "🎮 يلعبون"}</span>${r.public ? `<span class="ar-pub">🌍 عامة</span>` : ""}</div>
+        <div class="ar-ps">${ps.map(p => `<span dir="ltr">${at(p.name || "؟")}${p.bot ? " 🤖" : ""}</span>`).join("")}</div>
+        <div class="ar-bot"><span class="hint">${ar(ps.length)} لاعب${mins != null ? ` · من ${mins < 60 ? ar(mins) + " دقيقة" : ar(Math.round(mins / 60)) + " ساعة"}` : ""}</span><button class="btn small danger" data-rclose="${esc(r.id)}">اقفلها</button></div></div>`; }).join("")}</div>`}
+    </div>
     <div class="field" data-at="stats"><div class="row-h"><span class="label">📊 الأرقام</span>
       <button class="link" id="reload">${adm.loading ? "يحدّث…" : "تحديث"}</button></div>
       ${st ? `<div class="asum"><b>باختصار:</b> اليوم دخل روق <b>${ar(st.played ?? 0)}</b> لاعب بحساب${st.gToday ? `، وجرّبه <b>${ar(st.gToday)}</b> زائر جديد بدون حساب` : ""}. سجّل اليوم <b>${ar(st.today)}</b> حساب جديد، وصار عندك <b>${ar(st.total)}</b> لاعب من البداية.</div>` : ""}
@@ -3358,8 +3396,14 @@ VIEWS.admin = () => {
         ${tile(st?.cUsed ?? "—", "أكواد انشحنت", "good", "ناس اشتروا واستخدموها")}
         ${tile(st?.cLeft ?? "—", "أكواد باقية", "", "جاهزة للبيع")}
       </div></div>
-      ${st?.games ? (() => { const mx = Math.max(1, ...st.games.map(x => x.n)); return `<div class="agrp"><span class="ag-h">🎮 أكثر الألعاب لعبًا (عدد الجولات)</span><div class="gbars">${st.games.map(x =>
-        `<div class="gbar"><span>${esc(GAMES[x.g])}</span><i style="--w:${Math.round(x.n / mx * 100)}%"></i><b>${ar(x.n)}</b></div>`).join("")}</div></div>`; })() : ""}
+      ${st?.games ? (() => { const rg = adm.gRange || "day", list = rg === "day" ? adm.gDay : rg === "week" ? adm.gWeek : st.games;
+        const mx = Math.max(1, ...(list || []).map(x => x.n)), tot = (list || []).reduce((a, x) => a + x.n, 0);
+        const since = rg === "day" ? adm.gSince?.day : rg === "week" ? adm.gSince?.week : null;
+        return `<div class="agrp"><span class="ag-h">🎮 أكثر الألعاب لعبًا</span>
+        <div class="chips">${[["day", "اليوم"], ["week", "هالأسبوع"], ["all", "من البداية"]].map(([k, t]) => `<button class="chip" data-grange="${k}" aria-pressed="${rg === k}">${t}</button>`).join("")}</div>
+        ${list ? `<p class="hint">المجموع: <b>${ar(tot)}</b> مرة لعب${since && rg === "week" ? ` · من ${esc(since)}` : ""}</p><div class="gbars">${list.map(x =>
+        `<div class="gbar"><span>${esc(GAMES[x.g])}</span><i style="--w:${Math.round(x.n / mx * 100)}%"></i><b>${ar(x.n)}</b></div>`).join("")}</div>` : `<p class="hint">نجهّز الأرقام…</p>`}
+        <p class="hint">كل لاعب في الجولة ينحسب مرة. اليوم والأسبوع ينحسبون من أول مرة تفتح فيها اللوحة، فأول يوم بيكون ناقص.</p></div>`; })() : ""}
       ${st ? `<p class="hint">ما تنحسب فيها حساباتك أنت (المالك والرسمي وحساب التجربة). آخر تحديث ${esc(st.at.toLocaleTimeString("ar-SA", { hour: "numeric", minute: "2-digit" }))}</p>` : ""}
     </div>
 
@@ -3443,6 +3487,10 @@ VIEWS.admin = () => {
     </div>
   </section>`;
   on("reload", "click", loadStats);
+  onAll("[data-grange]", b => { adm.gRange = b.dataset.grange; render(false); });
+  on("roomsReload", "click", loadRooms);
+  onAll("[data-rclose]", b => { if (!confirmTap(b, "متأكد؟ اضغط مرة ثانية")) return; closeRoomAdm(b.dataset.rclose); });
+  if (adm.tab === "rooms" && !adm.rooms && !adm.roomsLoading) loadRooms();
   on("pFindF", "submit", e => { e.preventDefault(); findPlayer(document.getElementById("pFind").value); });
   on("pGiveB", "click", e => { if (confirmTap(e.currentTarget, "متأكد؟")) giveItem(document.getElementById("pGive").value); });
   on("pLvlB", "click", e => { if (confirmTap(e.currentTarget, "متأكد؟")) setLevel(document.getElementById("pLvl").value); });
