@@ -2971,7 +2971,9 @@ async function loadStats() {
       getCountFromServer(query(collection(db, "users"), where("lastSeen", ">=", Timestamp.fromDate(start)))).catch(() => null),
       getCountFromServer(collection(db, "codes")).catch(() => null),
       getCountFromServer(query(collection(db, "codes"), where("by", "!=", null))).catch(() => null),
-      getAggregateFromServer(collection(db, "users"), Object.fromEntries(Object.keys(GAMES).map(g => [g, sum("stats.g_" + g)]))).catch(() => null)
+      (async () => { const gk = Object.keys(GAMES), parts = []; for (let i = 0; i < gk.length; i += 5) parts.push(gk.slice(i, i + 5));
+        const rs = await Promise.all(parts.map(p => getAggregateFromServer(collection(db, "users"), Object.fromEntries(p.map(g => [g, sum("stats.g_" + g)])))));
+        const all = Object.assign({}, ...rs.map(r => r.data())); return { data: () => all }; })().catch(e => { console.error(e); return null; })
     ]);
     Object.assign(adm.stats, {
       played: played ? played.data().count - sk(x => x.l >= st0) : null,
