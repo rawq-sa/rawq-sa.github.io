@@ -14,7 +14,7 @@ import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29"
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=31";
 import { ICONS } from "./icons.js?v=34";
-import { QCASES } from "./qadiya.js?v=1";
+import { QCASES } from "./qadiya.js?v=3";
 import { DECO, fxLayer } from "./deco.js?v=1";
 import { UCOLORS, buildDeck, canPlay, cardName, cardSVG, tableSVG, TABLES, BACKS, seatSpots, isWild, cColor, cVal } from "./uno.js?v=41";
 import { jDeck, jMoves, jApply, jWinner, jTeamOf, jRank, jHelp, jKey, jCtrl, jBoard, jCardSVG, jHomeCount, JCOL, jSeats, TRACK, jSpot } from "./jakaro.js?v=23";
@@ -1027,6 +1027,7 @@ async function impGuessed() {
 // ---- قضية أونلاين (المضيف) ----
 const qCase = id => QCASES.find(c => c.id === id) || QCASES[0];
 const qFill = (tpl, t) => tpl.replace(/\{(\d)\}/g, (_, i) => t[+i]);
+const qVals = (c, ch) => [c.areas?.[ch?.t?.[0]] || "", ch?.t?.[0] || "", ch?.t?.[2] || ""];
 async function startQad() {
   const ps = order();
   if (ps.length < 4) return toast("تحتاجون ٤ لاعبين على الأقل");
@@ -1035,13 +1036,13 @@ async function startQad() {
   const idx = shuffle(c.chars.map((_, i) => i)).slice(0, ps.length);
   const killer = pick(ps);
   const qChars = {}; ps.forEach((u, i) => qChars[u] = idx[i]);
-  const kt = c.chars[qChars[killer]].t;
+  const kt = qVals(c, c.chars[qChars[killer]]);
   const round = (room.round || 0) + 1;
   const names = {}; ps.forEach(u => names[u] = pname(u));
   const b = writeBatch(db);
   ps.forEach(u => b.set(doc(db, "rooms", roomCode, "secrets", u), { round, role: u === killer ? "bad" : "good", qc: c.id, ch: qChars[u] }));
   b.set(doc(db, "rooms", roomCode, "hidden", "answer"), { round, killer });
-  b.update(roomRef(), { game: "qad", phase: "qstory", round, roundPlayers: ps, names, qc: c.id, qChars, qClues: c.clues.map(t => qFill(t, kt)), qClue: 0, result: null });
+  b.update(roomRef(), { game: "qad", phase: "qstory", round, roundPlayers: ps, names, qc: c.id, qChars, qClues: c.clues.map(t => qFill(t, kt)), qVals: kt, qClue: 0, qAt: 0, result: null });
   try { await b.commit(); } catch (e) { console.error(e); toast("ما قدرنا نبدأ القضية"); }
 }
 async function revealQad() {
@@ -5102,6 +5103,12 @@ let sayKey = null, AC = null;
 function sfx(kind) {
   if (!sndOn()) return;
   if (kind === "sweep") return; // سحب اللمة صامت، والفايز يبان بالشاشة
+  if (kind === "clue" || kind === "drum") { try {
+    const c = getAC(), t = c.currentTime, out = c.createGain(); out.connect(c.destination); out.gain.value = .5;
+    const hit = (at, fq, len, vol) => { const o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(fq, t + at); o.frequency.exponentialRampToValueAtTime(fq * .5, t + at + len); g.gain.setValueAtTime(0, t + at); g.gain.linearRampToValueAtTime(vol, t + at + .01); g.gain.exponentialRampToValueAtTime(.001, t + at + len); o.connect(g); g.connect(out); o.start(t + at); o.stop(t + at + len + .05); };
+    if (kind === "clue") { hit(0, 110, .7, .9); hit(.18, 82, .9, .7); }
+    else { for (let i = 0; i < 14; i++) hit(i * .1, 140 + (i % 2) * 20, .12, .25 + i * .03); hit(1.45, 70, 1.1, 1); }
+  } catch (e) {} return; }
   if (kind === "card") { sndBuf("card").then(buf => { if (!buf || !sndOn()) return; try { const c = getAC(), s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = .9; s.connect(g); g.connect(c.destination); s.start(); } catch (e) {} }); return; }
   try {
     getAC();
@@ -5234,6 +5241,13 @@ function qMyCard(c, mine, shown, inline) {
     <div class="qbox"><b>معلومات عنك</b><span>${(c.dims || []).map((d, i) => `${esc(d)}: <b>${esc(ch.t?.[i] || "")}</b>`).join(" · ")}</span></div>
     ${bad ? `<span class="hint">الأدلة بتطلع عليك، فاكذب بذكاء ورمِ الشك على غيرك.</span>` : `<span class="hint">قارن الأدلة بالكلام، واكشف مين يكذب.</span>`}
     ${inline ? "" : `<span class="hint">اضغط عشان تخبيها</span>`}</div>`;
+}
+function qTick() {
+  const el = document.getElementById("qTime");
+  if (!el || room?.phase !== "qinv") { clearInterval(ui.qTimer); ui.qTimer = null; return; }
+  const left = 120 - Math.floor((Date.now() - (room.qAt || Date.now())) / 1000);
+  el.textContent = left > 0 ? `⏱️ وقت النقاش ${ar(Math.floor(left / 60))}:${ar(String(left % 60).padStart(2, "0"))}` : "⏰ خلص وقت النقاش، المضيف يطلّع الدليل الجاي";
+  el.classList.toggle("over", left <= 0);
 }
 const qCast = c => `<div class="field"><span class="label">الشخصيات</span><div class="qcast">${roundPlayers().map(u => { const ch = c.chars[room.qChars?.[u]] || {}; return `<div class="qc"><span>${ch.ic || "❔"}</span><b>${esc(ch.n || "")}</b><i dir="ltr">${at(pname(u))}</i></div>`; }).join("")}</div></div>`;
 const ROOM_VIEWS = {
@@ -5369,19 +5383,22 @@ const ROOM_VIEWS = {
     const toggle = () => { ui.shownRound = ui.shownRound === room.round ? 0 : room.round; render(false); };
     on("secretCard", "click", toggle);
     on("secretCard", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
-    on("next", "click", () => { ui.shownRound = 0; setRoom({ phase: "qinv", qClue: 1 }); });
+    on("next", "click", () => { ui.shownRound = 0; setRoom({ phase: "qinv", qClue: 1, qAt: Date.now() }); });
   },
 
   qinv() {
     const c = qCase(room.qc), mine = secret && secret.round === room.round && secret.qc ? secret : null, k = room.qClue || 1;
     V.innerHTML = `<section>${statusBar()}
       <div><h2>التحقيق: ${esc(c.title)}</h2><p class="lead">الدليل ${ar(k)} من ${ar(3)}. كل واحد يدافع عن نفسه ويتّهم غيره.</p></div>
-      <div class="qclues">${(room.qClues || []).slice(0, k).map((t, i) => `<div class="qclue ${i === k - 1 ? "pop new" : ""}"><b>دليل ${ar(i + 1)}</b><span>${esc(t)}</span></div>`).join("")}</div>
+      <div class="qtime" id="qTime" aria-live="off"></div>
+      <div class="qclues">${(room.qClues || []).slice(0, k).map((t, i) => { const hit = mine && qVals(c, c.chars[mine.ch])[i] === room.qVals?.[i]; return `<div class="qclue ${i === k - 1 ? "pop new" : ""} ${hit ? "hit" : ""}"><b>دليل ${ar(i + 1)}${hit ? ` <span class="qhit">⚠️ ينطبق عليك</span>` : ""}</b><span>${esc(t)}</span></div>`; }).join("")}</div>
       ${mine ? `<button class="btn ghost" id="peek">${ui.peek ? "خبّ شخصيتي" : "شف شخصيتي مرة ثانية"}</button>${ui.peek ? qMyCard(c, mine, true, true) : ""}` : ""}
       ${qCast(c)}
       <div class="foot">${isHost() ? (k < 3 ? `<button class="btn" id="nextClue">الدليل الجاي 🔎</button>` : `<button class="btn danger" id="toVote">ابدأوا التصويت</button>`) : `<p class="hint center">المضيف يطلّع الدليل الجاي لما تخلصون نقاش.</p>`}${leaveBtn()}</div></section>`;
     on("peek", "click", () => { ui.peek = !ui.peek; render(false); });
-    on("nextClue", "click", () => setRoom({ qClue: Math.min(3, k + 1) }));
+    on("nextClue", "click", () => setRoom({ qClue: Math.min(3, k + 1), qAt: Date.now() }));
+    const ck = room.round + ":" + k; if (ui.qClueSeen !== ck) { ui.qClueSeen = ck; sfx("clue"); try { navigator.vibrate?.(60); } catch (e) {} }
+    qTick(); clearInterval(ui.qTimer); ui.qTimer = setInterval(qTick, 1000);
     on("toVote", "click", () => { ui.peek = false; setRoom({ phase: "qvote" }); });
   },
 
@@ -5397,6 +5414,9 @@ const ROOM_VIEWS = {
 
   qres() {
     const c = qCase(room.qc), r = room.result || {}, ps = roundPlayers(), ch = c.chars[room.qChars?.[r.killer]] || {};
+    const rk = roomCode + ":" + room.round;
+    if (ui.qRev !== rk) { ui.qRev = rk; ui.qRevAt = Date.now(); sfx("drum"); setTimeout(() => { if (room?.phase === "qres") { render(false); const good = r.caught ? r.killer !== me.uid : r.killer === me.uid; if (good) sfx("win"); } }, 2300); }
+    if (Date.now() - ui.qRevAt < 2200) { V.innerHTML = `<section>${statusBar()}<div class="card qdrum pop"><span class="eyebrow">${esc(c.title)}</span><span class="big">🥁</span><span class="mid">نكشف ${esc(c.bad)}…</span></div></section>`; return; }
     V.innerHTML = `<section>${statusBar()}
       <div class="card ${r.caught ? "safe" : "imposter"} pop">
         <span class="eyebrow">${r.caught ? `مسكتوا ${esc(c.bad)}! 🚓` : `${esc(c.bad)} هرب منكم! 😈`}</span>
