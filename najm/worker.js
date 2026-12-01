@@ -79,7 +79,7 @@ export default {
     const now = new Date(Date.now() + 3 * 3600e3).toISOString().replace("T", " ").slice(0, 16);
     const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 500, system: SYSTEM.replace("{NOW}", now) + GOOGLE_PROMPT, messages: [...msgs, { role: "user", content: text }] });
     if (res.error) { console.error(res.error, res.detail); return say(res.error === 401 ? "المفتاح فيه مشكلة، شيك عليه." : res.error === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
-    return say(res.text || "تمام.", res.sent);
+    return say(res.text || (res.sent && res.sent.length ? "أبشر، أرسلتها." : "ما طلع عندي رد، عيد كلامك مرة ثانية."), res.sent);
   }
 };
 // X-Najm-Sent: يقول للتطبيق إذا الطلب انرسل فعلاً (pc / pc-offline / claude)، عشان تطلع علامة التأكيد

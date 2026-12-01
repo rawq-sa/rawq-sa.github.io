@@ -245,7 +245,7 @@ export async function claudeWithTools(env, body) {
   body = { ...body, system: body.system + PERMISSIONS + (ms ? MS_PROMPT : "") + memoryPrompt(await getMemory(env)) };
   const tools = [...MEMORY_TOOLS, ...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : []), ...(ms ? MS_TOOLS : [])];
   const messages = [...body.messages];
-  const sent = []; let nudged = false;
+  const sent = []; let nudged = false, before = "";
   for (let i = 0; i < 6; i++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -259,12 +259,13 @@ export async function claudeWithTools(env, body) {
       const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim();
       // حارس: إذا قال إنه أرسل أو بيسوي شي على الكمبيوتر وهو ما استدعى أداة الإرسال، نرجعه يستدعيها
       if (!sent.length && !nudged && SEND_CLAIM.test(text)) {
-        nudged = true;
+        nudged = true; before = text;
         messages.push({ role: "assistant", content: text || "..." });
         messages.push({ role: "user", content: "تنبيه من النظام (مو من باسل): قلت إنك أرسلت أو بتسوي شي على الكمبيوتر، بس ما استدعيت pc_task_add، يعني ما انرسل شي. إذا باسل طلب شي يحتاج كمبيوتر استدعِ الأداة الحين، وبعدها رد عليه من جديد. وإذا ما طلب، صحح ردك وما تقول إنك أرسلت." });
         continue;
       }
-      return { text, sent };
+      // إذا التنبيه طلع غلط والنموذج سكت، نرجع رده الأصلي بدل "تمام"
+      return { text: text || before, sent };
     }
     messages.push({ role: "assistant", content: d.content });
     const results = [];
@@ -277,7 +278,8 @@ export async function claudeWithTools(env, body) {
   }
   return { text: sent.length ? "أرسلت الطلب، بس طولت شوي في الرد." : "طولت شوي، جرب تسألني بطريقة أبسط.", sent };
 }
-const SEND_CLAIM = /(أرسلت|ارسلت|رسلت|انرسل|ارسلته|أرسلته|حطيته|حطيتها|بيفتح|بيشغل|بيسوي|بيدور|بيرسل|نجم كمبيوتر|الكمبيوتر بي|على الكمبيوتر)/;
+// بس الكلام اللي يدّعي إنه أرسل فعلاً، مو أي ذكر للكمبيوتر
+const SEND_CLAIM = /(أرسلت|ارسلت|رسلت|انرسل|ارسلته|أرسلته|أرسلتها|ارسلتها|حطيته|حطيتها|بيفتح لك|بيشغل لك|بيشغلها|بيفتحها)/;
 
 export const GOOGLE_PROMPT = `
 عندك وصول لحساب قوقل حق باسل (Gmail والتقويم وDrive) عن طريق الأدوات إذا كانت متاحة:
