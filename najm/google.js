@@ -159,6 +159,16 @@ export async function pcRoutes(req, env) {
     t.status = "running"; await env.NAJM_KV.put("pc_tasks", JSON.stringify(list));
     return J(t);
   }
+  if (u.pathname === "/pc/claude" && req.method === "POST") {
+    // نجم كمبيوتر يفكّر عن طريق مفتاح نجم، فما يحتاج باسل مفتاح خاص
+    const b = await req.json().catch(() => ({}));
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: b.model || "claude-haiku-5-5", max_tokens: b.max_tokens || 1024, system: b.system, tools: b.tools, messages: b.messages })
+    });
+    return new Response(r.body, { status: r.status, headers: { "Content-Type": "application/json; charset=utf-8" } });
+  }
   if (u.pathname === "/pc/memory") return J({ memory: await getMemory(env) });
   if (u.pathname === "/pc/get") return J(list.find(x => x.id === u.searchParams.get("id")) || {});
   if (u.pathname === "/pc/update" && req.method === "POST") {
