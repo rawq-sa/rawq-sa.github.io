@@ -118,8 +118,6 @@ const ACT = `{SYSTEM}
 - "reminder": تذكير. الحقول: "title" (نص التذكير)، "when" (الوقت بصيغة YYYY-MM-DD HH:mm، أو "" إذا ما حدد وقت).
 - "alarm": منبه. الحقول: "when" (YYYY-MM-DD HH:mm)، "title" (اسم المنبه).
 - "event": موعد في التقويم. الحقول: "title"، "when" (البداية YYYY-MM-DD HH:mm)، "end" (النهاية، افتراضياً بعد ساعة).
-- "message": رسالة واتساب. الحقول: "to" (اسم الشخص زي ما قاله باسل بالضبط)، "text" (نص الرسالة بأسلوب باسل، سعودي طبيعي). الاختصار بيفتح الواتساب وباسل يضغط إرسال بنفسه.
-- "call": اتصال. الحقول: "to" (اسم الشخص بالضبط).
 - "note": ملاحظة. الحقول: "title"، "text".
 - "open": فتح تطبيق أو موقع. الحقل: "url" (رابط مثل snapchat:// أو instagram:// أو whatsapp:// أو tiktok:// أو youtube:// أو x:// أو music:// أو https://...).
 - "weather": الطقس. الحقل: "city" (افتراضياً Jeddah).
@@ -128,7 +126,7 @@ const ACT = `{SYSTEM}
 - الوقت الحين بتوقيت السعودية: {NOW} ({DAY}). احسب بكرة وبعد بكرة والأيام منه. "العصر" = 16:00، "المغرب" تقريباً 17:45، "العشا" 19:15، "الظهر" 12:15، "الفجر" 05:15، "الصبح" 08:00، "الليل" 21:00.
 - إذا الطلب ناقص (مثلاً تذكير بدون موضوع، أو رسالة بدون اسم)، استخدم action "none" واسأله في say.
 - say قصير ويأكد وش بتسوي، مثل "أبشر، حطيت لك تذكير بكرة العصر".
-- للرسالة والاتصال: say يقول "جهزت لك الرسالة، اضغط إرسال" أو "بتصل على فلان".
+- ما تقدر ترسل رسايل واتساب ولا تتصل. إذا طلب باسل رسالة واتساب، قله يرسلها من جواله أو يطلبها من Claude في المحادثة مباشرة، وتقدر تكتب له نص الرسالة في say إذا يبي.
 - لا تخترع أوامر غير اللي فوق. إذا طلب شي ما تقدر عليه، قل بصراحة وش تقدر.`;
 
 async function act(req, env) {
@@ -148,7 +146,7 @@ async function act(req, env) {
   let o;
   try { o = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
   const out = { say: String(o.say || "تمام."), action: String(o.action || "none"), title: String(o.title || ""), when: String(o.when || ""), end: String(o.end || ""), to: String(o.to || ""), text: String(o.text || ""), url: String(o.url || "") };
-  if (!["none", "reminder", "alarm", "event", "message", "call", "note", "open", "weather"].includes(out.action)) out.action = "none";
+  if (!["none", "reminder", "alarm", "event", "note", "open", "weather"].includes(out.action)) out.action = "none";
   if (out.action === "event" && !out.end && out.when) {
     const s = new Date(out.when.replace(" ", "T") + ":00Z"); if (!isNaN(s)) out.end = new Date(s.getTime() + 3600e3).toISOString().replace("T", " ").slice(0, 16);
   }
