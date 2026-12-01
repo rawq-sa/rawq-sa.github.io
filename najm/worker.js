@@ -81,7 +81,7 @@ async function tts(req, env) {
   if (!text) return new Response(null, { status: 204 });
   if (env.ELEVEN_KEY) {
     // ElevenLabs (بدون بطاقة). الصوت يتغير من ELEVEN_VOICE
-    const voice = env.ELEVEN_VOICE || "pNInz6obpgDQGcFmaJgB";
+    const voice = env.ELEVEN_VOICE || "zTcRBBu6y4yOo0AlR0sj";
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, {
       method: "POST",
       headers: { "xi-api-key": env.ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
