@@ -111,17 +111,19 @@ function frame(){
   let body=x.createRadialGradient(cx-rad*.3,cy-rad*.35,rad*.1,cx,cy,rad);
   body.addColorStop(0,rgba(TH.core,.92));body.addColorStop(.7,'rgba(2,5,12,.94)');body.addColorStop(1,'rgba(0,0,0,.55)');
   x.fillStyle=body;x.fillRect(0,0,W,W);
-  // نجوم داخلية تدور
-  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.4),sb=Math.sin(.4);
+  // نجوم داخلية تملأ الكرة وتدور
+  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.35),sb=Math.sin(.35);
+  x.globalCompositeOperation='lighter';
   for(let i=0;i<N;i++){let [a,b,d]=P[i];
-    let X=a*ca-d*sa,Z=a*sa+d*ca,Y=b*cb-Z*sb;Z=b*sb+Z*cb;
-    if(Z<-.25)continue;
-    const s=1/(1.9-Z*.6),px=cx+X*rad*.74*s,py=cy+Y*rad*.74*s,al=.14+.5*(Z+1)/2,pu=.65+.35*Math.sin(t*3+i);
+    const nn=Math.sin(a*3+t*1.6)*Math.cos(b*4-t*1.3)*.05,kk=1+nn;
+    let X=(a*kk)*ca-(d*kk)*sa,Z=(a*kk)*sa+(d*kk)*ca,Y=(b*kk)*cb-Z*sb;Z=b*kk*sb+Z*cb;
+    const s=1/(1.9-Z*.6),px=cx+X*rad*.93*s,py=cy+Y*rad*.93*s,al=.18+.55*(Z+1)/2,pu=.7+.3*Math.sin(t*3+i);
     x.fillStyle=rgba(TH.spark,(al*pu).toFixed(2));
-    x.beginPath();x.arc(px,py,1.4*s+.3,0,6.283);x.fill()}
-  // شرائح زجاجية مائلة
-  for(let k=-1;k<=1;k++){x.strokeStyle=rgba(TH.rim,.45-Math.abs(k)*.14);x.lineWidth=2;
-    x.beginPath();x.ellipse(cx,cy,rad*.95,rad*.4,ang*.5+k*.7,0,6.283);x.stroke()}
+    x.beginPath();x.arc(px,py,1.5*s+.3,0,6.283);x.fill()}
+  x.globalCompositeOperation='source-over';
+  // خط زجاجي واحد خفيف يلتف داخل الكرة
+  x.strokeStyle=rgba(TH.rim,.18);x.lineWidth=1.5;
+  x.beginPath();x.ellipse(cx,cy,rad*.9,rad*.3,ang*.5,0,6.283);x.stroke();
   x.restore();
   // حافة لامعة
   let rim=x.createRadialGradient(cx,cy,rad*.8,cx,cy,rad);
