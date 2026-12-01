@@ -30,6 +30,7 @@ const SYSTEM = `أنت "نجم"، المساعد الشخصي لباسل. شخص
 الوقت الحين بتوقيت السعودية: {NOW}.`;
 
 import { APP_HTML } from "./page.js";
+import { login, authorized } from "./auth.js";
 import { googleRoutes, tasksRoutes, pcRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
 import { ICON512, ICON180 } from "./assets.js";
 
@@ -39,6 +40,7 @@ const MANIFEST = JSON.stringify({ name: "نجم", short_name: "نجم", start_ur
 
 export default {
   async fetch(req, env) {
+    if (new URL(req.url).pathname === "/auth/login" && req.method === "POST") return login(req, env);
     if (new URL(req.url).pathname.startsWith("/pc/")) return (await pcRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (new URL(req.url).pathname.startsWith("/tasks")) return (await tasksRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (req.method !== "POST") {
@@ -49,8 +51,7 @@ export default {
       if (path === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json" } });
       return new Response(APP_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
     }
-    if (!env.NAJM_PASS || (req.headers.get("Authorization") || "") !== "Bearer " + env.NAJM_PASS)
-      return new Response("مو مسموح", { status: 401 });
+    if (!(await authorized(req, env))) return new Response("مو مسموح", { status: 401 });
     if (new URL(req.url).pathname === "/tts") return tts(req, env);
     if (new URL(req.url).pathname === "/act") return act(req, env);
     if (!env.ANTHROPIC_KEY) return say("ما ركبت مفتاح نجم للحين.");

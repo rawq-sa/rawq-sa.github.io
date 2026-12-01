@@ -49,8 +49,8 @@ canvas{width:min(78vw,340px);height:min(78vw,340px)}
 <body>
 <div class="lock" id="lock" hidden>
   <div class="brand" style="font-size:28px">نجم</div>
-  <p>اكتب رمز الدخول مرة وحدة بس</p>
-  <input id="pass" type="password" autocomplete="off" placeholder="رمز الدخول">
+  <p>اكتب رمز التحقق من تطبيق كلمات السر</p>
+  <input id="pass" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="٠٠٠٠٠٠" style="letter-spacing:8px;font-size:24px">
   <button id="go">دخول</button>
   <div id="err"></div>
 </div>
@@ -80,7 +80,7 @@ canvas{width:min(78vw,340px);height:min(78vw,340px)}
 (function(){
 const $=id=>document.getElementById(id);
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let PASS=store.get('najm_pass')||'';
+let PASS=store.get('najm_sess')||'';store.del('najm_pass');
 let hist=[];try{hist=JSON.parse(store.get('najm_hist')||'[]')}catch(e){hist=[]}
 
 /* الكرة */
@@ -120,7 +120,7 @@ function stopAudio(){try{src&&src.stop()}catch(e){}src=null;if('speechSynthesis'
 function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'}
 async function speak(text){
   if(azureOk){try{
-    const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+PASS},body:JSON.stringify({text})});
+    const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text})});
     if(r.status===200){const ctx=audioCtx();const buf=await ctx.decodeAudioData(await r.arrayBuffer());
       if(ctx.state!=='running')await ctx.resume();
       stopAudio();src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
@@ -144,8 +144,8 @@ async function ask(text){
   $('heard').textContent=text;$('say').textContent='';
   $('st').textContent='لحظة';$('sub').textContent='';setMode('think');
   try{
-    const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+PASS},body:JSON.stringify({text,history:hist.slice(-12)})});
-    if(r.status===401){store.del('najm_pass');PASS='';showLock('الرمز غلط');setMode('idle');return}
+    const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text,history:hist.slice(-12)})});
+    if(r.status===401){store.del('najm_sess');PASS='';showLock('انتهت الجلسة، اكتب الرمز من جديد');setMode('idle');return}
     const reply=(await r.text()).trim();
     hist.push({role:'user',content:text},{role:'assistant',content:reply});hist=hist.slice(-20);store.set('najm_hist',JSON.stringify(hist));
     $('say').textContent=reply;$('st').textContent='نجم';
@@ -191,8 +191,14 @@ $('clr').onclick=()=>{hist=[];store.del('najm_hist');$('heard').textContent='';$
 
 /* الدخول */
 function showLock(msg){$('lock').hidden=false;$('err').textContent=msg||''}
-$('go').onclick=()=>{const v=$('pass').value.trim();if(!v){$('err').textContent='اكتب الرمز أول';return}PASS=v;store.set('najm_pass',v);$('lock').hidden=true;audioCtx();greet()};
-$('pass').addEventListener('input',()=>$('err').textContent='');
+$('go').onclick=async()=>{const v=$('pass').value.replace(/\D/g,'');if(v.length!==6){$('err').textContent='الرمز ٦ أرقام';return}
+  $('go').disabled=true;$('err').textContent='';
+  try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v})});const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.token){PASS=d.token;store.set('najm_sess',d.token);$('pass').value='';$('lock').hidden=true;audioCtx();greet()}
+    else $('err').textContent=d.error||'الرمز غلط أو انتهى، جرب الرمز الجديد';}
+  catch(e){$('err').textContent='ما في اتصال'}
+  $('go').disabled=false};
+$('pass').addEventListener('input',()=>{$('err').textContent='';if($('pass').value.replace(/\D/g,'').length===6)$('go').click()});
 function greet(){const h=(new Date().getUTCHours()+3)%24;$('st').textContent=h<12?'صباح الخير يا باسل':h<18?'مساء الخير يا باسل':'مساء النور يا باسل'}
 if(!PASS)showLock();else greet();
 
