@@ -113,26 +113,30 @@ frame();
 let voice=null;
 function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));const sc=x=>(/SA/i.test(x.lang)?4:0)+(/enhanced|premium|محسن/i.test(x.name+x.voiceURI)?3:0)+(/majed|ماجد/i.test(x.name)?2:0);v.sort((a,b)=>sc(b)-sc(a));voice=v[0]||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-let unlocked=false;const player=new Audio();player.preload='auto';let azureOk=true;
-function silentWav(){const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-function unlock(){if(unlocked)return;unlocked=true;try{player.src=silentWav();player.play().catch(()=>{})}catch(e){}
-  if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}
+/* الصوت عبر Web Audio: يتفعّل بلمسة وحدة وما يتعارض مع المايك */
+let actx=null,src=null,azureOk=true,unlockedTTS=false;
+function audioCtx(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume().catch(()=>{})}catch(e){}return actx}
+function stopAudio(){try{src&&src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
 function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'}
 async function speak(text){
   if(azureOk){try{
     const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+PASS},body:JSON.stringify({text})});
-    if(r.status===200){const url=URL.createObjectURL(await r.blob());player.onplay=()=>setMode('speak');player.onended=player.onerror=()=>{URL.revokeObjectURL(url);doneSpeak()};player.src=url;await player.play();return}
+    if(r.status===200){const ctx=audioCtx();const buf=await ctx.decodeAudioData(await r.arrayBuffer());
+      if(ctx.state!=='running')await ctx.resume();
+      stopAudio();src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+      src.onended=()=>{src=null;doneSpeak()};setMode('speak');src.start(0);return}
     if(r.status===204)azureOk=false;
   }catch(e){}}
   speakDevice(text)}
 function speakDevice(text){
-  if(!('speechSynthesis' in window)){setMode('idle');return}
+  if(!('speechSynthesis' in window)){doneSpeak();return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.95;
   u.onstart=()=>setMode('speak');
   u.onend=u.onerror=doneSpeak;
   speechSynthesis.speak(u);
 }
+function unlockTTS(){if(unlockedTTS||!('speechSynthesis' in window))return;unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 
 /* الإرسال */
 async function ask(text){
@@ -149,34 +153,45 @@ async function ask(text){
   }catch(e){setMode('idle');$('st').textContent='ما في اتصال';$('sub').textContent='تأكد من النت وجرب مرة ثانية'}
 }
 
-/* السماع */
+/* السماع: يكمل يسمعك لين تسكت ثانية ونص، وإذا فشل أول مرة يعيد لحاله */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,finalTxt='',listening=false;
+let rec=null,finalTxt='',listening=false,silenceT=null,maxT=null,retried=false,heardAny=false;
+function clearTimers(){clearTimeout(silenceT);clearTimeout(maxT)}
+function startRec(){
+  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  rec.onstart=()=>{listening=true;setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='تكلم، وإذا خلصت اسكت';
+    clearTimers();maxT=setTimeout(()=>{try{rec.stop()}catch(e){}},heardAny?20000:7000)};
+  rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript}
+    if(s.trim()){heardAny=true;finalTxt=s;$('heard').textContent=s;level=.6+Math.random()*.4;
+      clearTimeout(silenceT);silenceT=setTimeout(()=>{try{rec.stop()}catch(e){}},1500);
+      clearTimeout(maxT);maxT=setTimeout(()=>{try{rec.stop()}catch(e){}},20000)}};
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){finalTxt='';retried=true;listening=false;clearTimers();setMode('idle');$('st').textContent='المايك مقفل';$('sub').textContent='اسمح للمايك من الإعدادات أو اكتب';openKb()}};
+  rec.onend=()=>{listening=false;level=0;clearTimers();
+    if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t);return}
+    if(!retried&&mode==='listen'){retried=true;setTimeout(()=>{try{startRec()}catch(e){}},150);return}
+    if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent='اضغط وتكلم'}};
+  rec.start();
+}
 function listen(){
-  unlock();
-  if('speechSynthesis' in window)speechSynthesis.cancel();try{player.pause()}catch(e){}
-  if(listening){rec&&rec.stop();return}
+  audioCtx();stopAudio();
+  if(listening){clearTimers();try{rec.stop()}catch(e){}return}
   if(!SR){openKb();$('sub').textContent='استخدم المايك اللي في الكيبورد';return}
-  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=false;finalTxt='';
-  rec.onstart=()=>{listening=true;setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='';$('heard').textContent='';$('say').textContent=''};
-  rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript}finalTxt=s;$('heard').textContent=s;level=Math.min(1,s.length%7/6)};
-  rec.onerror=e=>{listening=false;level=0;setMode('idle');
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){$('st').textContent='المايك مقفل';$('sub').textContent='اسمح للمايك أو اكتب من الكيبورد';openKb()}
-    else{$('st').textContent='ما سمعتك زين';$('sub').textContent='اضغط وتكلم'}};
-  rec.onend=()=>{listening=false;level=0;if(finalTxt.trim())ask(finalTxt);else if(mode==='listen'){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'}};
-  try{rec.start()}catch(e){openKb()}
+  finalTxt='';retried=false;heardAny=false;$('heard').textContent='';$('say').textContent='';
+  setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='';
+  try{startRec()}catch(e){openKb()}
 }
 function openKb(){$('kb').classList.add('show');setTimeout(()=>$('txt').focus(),50)}
 $('mic').onclick=listen;
-$('kbtn').onclick=()=>{unlock();const k=$('kb');k.classList.toggle('show');if(k.classList.contains('show'))$('txt').focus()};
-function sendTxt(){unlock();const v=$('txt').value;$('txt').value='';$('txt').blur();ask(v)}
+$('kbtn').onclick=()=>{audioCtx();unlockTTS();const k=$('kb');k.classList.toggle('show');if(k.classList.contains('show'))$('txt').focus()};
+function sendTxt(){audioCtx();unlockTTS();const v=$('txt').value;$('txt').value='';$('txt').blur();ask(v)}
 $('send').onclick=sendTxt;
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendTxt()}});
-$('clr').onclick=()=>{hist=[];store.del('najm_hist');$('heard').textContent='';$('say').textContent='';$('st').textContent='محادثة جديدة';$('sub').textContent='اضغط وتكلم';if('speechSynthesis' in window)speechSynthesis.cancel();setMode('idle')};
+$('clr').onclick=()=>{hist=[];store.del('najm_hist');$('heard').textContent='';$('say').textContent='';$('st').textContent='محادثة جديدة';$('sub').textContent='اضغط وتكلم';stopAudio();setMode('idle')};
 
 /* الدخول */
 function showLock(msg){$('lock').hidden=false;$('err').textContent=msg||''}
-$('go').onclick=()=>{const v=$('pass').value.trim();if(!v){$('err').textContent='اكتب الرمز أول';return}PASS=v;store.set('najm_pass',v);$('lock').hidden=true;unlock();greet()};
+$('go').onclick=()=>{const v=$('pass').value.trim();if(!v){$('err').textContent='اكتب الرمز أول';return}PASS=v;store.set('najm_pass',v);$('lock').hidden=true;audioCtx();greet()};
 $('pass').addEventListener('input',()=>$('err').textContent='');
 function greet(){const h=(new Date().getUTCHours()+3)%24;$('st').textContent=h<12?'صباح الخير يا باسل':h<18?'مساء الخير يا باسل':'مساء النور يا باسل'}
 if(!PASS)showLock();else greet();
