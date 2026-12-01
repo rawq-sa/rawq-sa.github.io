@@ -86,7 +86,7 @@ export default {
     return say(res.text || (res.sent && res.sent.length ? "أبشر، أرسلتها." : "ما طلع عندي رد، عيد كلامك مرة ثانية."), res.sent);
    } catch (e) {
      console.error("fatal", e && e.stack || String(e));
-     return new Response("صار عندي خلل بسيط، جرب مرة ثانية.", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+     return new Response("DBG " + (e && e.message ? e.message : String(e)).slice(0, 300), { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
    }
   }
 };
