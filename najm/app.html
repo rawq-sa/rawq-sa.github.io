@@ -155,11 +155,15 @@ async function ask(text){
 
 /* السماع: يكمل يسمعك لين تسكت ثانية ونص، وإذا فشل أول مرة يعيد لحاله */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,finalTxt='',listening=false,silenceT=null,maxT=null,retried=false,heardAny=false;
+let rec=null,finalTxt='',listening=false,silenceT=null,maxT=null,retried=false,heardAny=false,startWatch=null;
 function clearTimers(){clearTimeout(silenceT);clearTimeout(maxT)}
+function killRec(){clearTimeout(startWatch);clearTimers();if(rec){try{rec.onend=rec.onerror=rec.onresult=rec.onstart=null;rec.abort()}catch(e){}rec=null}listening=false}
 function startRec(){
+  try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
   rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
-  rec.onstart=()=>{listening=true;setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='تكلم، وإذا خلصت اسكت';
+  // حارس: إذا المايك ما صحّى خلال ثانية (يصير بعد الرجوع للتطبيق)، يعيد من جديد مرة
+  clearTimeout(startWatch);startWatch=setTimeout(()=>{if(!listening&&mode==='listen'){if(!retried){retried=true;try{rec.abort()}catch(e){}setTimeout(()=>{try{startRec()}catch(e){}},200)}else{setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent='المايك احتاج ثانية، جرب مرة ثانية'}}},1200);
+  rec.onstart=()=>{listening=true;clearTimeout(startWatch);setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='تكلم، وإذا خلصت اسكت';
     clearTimers();maxT=setTimeout(()=>{try{rec.stop()}catch(e){}},heardAny?20000:7000)};
   rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript}
     if(s.trim()){heardAny=true;finalTxt=s;$('heard').textContent=s;level=.6+Math.random()*.4;
@@ -173,9 +177,15 @@ function startRec(){
     if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent='اضغط وتكلم'}};
   rec.start();
 }
+// لما تطلع من التطبيق وترجع: آبل توقف المايك والصوت، فنصفّرها عشان أول ضغطة تشتغل
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){killRec();if(mode==='listen'){setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent=''}}
+  else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}}
+});
 function listen(){
   audioCtx();stopAudio();
   if(listening){clearTimers();try{rec.stop()}catch(e){}return}
+  killRec();
   if(!SR){openKb();$('sub').textContent='استخدم المايك اللي في الكيبورد';return}
   finalTxt='';retried=false;heardAny=false;$('heard').textContent='';$('say').textContent='';
   setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='';
