@@ -31,6 +31,7 @@ const SYSTEM = `أنت "نجم"، المساعد الشخصي لباسل. شخص
 
 import { APP_HTML } from "./page.js";
 import { login, authorized } from "./auth.js";
+import { msRoutes } from "./outlook.js";
 import { googleRoutes, tasksRoutes, pcRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
 import { ICON512, ICON180 } from "./assets.js";
 
@@ -45,6 +46,7 @@ export default {
     if (new URL(req.url).pathname.startsWith("/tasks")) return (await tasksRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (req.method !== "POST") {
       const path = new URL(req.url).pathname;
+      if (path.startsWith("/ms/")) return (await msRoutes(req, env)) || new Response("Not found", { status: 404 });
       if (path.startsWith("/google/")) return (await googleRoutes(req, env)) || new Response("Not found", { status: 404 });
       if (path === "/icon.png") return png(ICON512);
       if (path === "/icon180.png" || path === "/apple-touch-icon.png") return png(ICON180);
