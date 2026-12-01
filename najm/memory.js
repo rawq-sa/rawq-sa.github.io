@@ -1,5 +1,7 @@
 // ذاكرة نجم الدائمة عن باسل. تنحفظ في KV وتنضاف لكل محادثة.
 export const SEED = [
+  "باسل هو اللي سوّاك وبرمجك، أنت مساعده الشخصي اللي بناه بنفسه. إذا سألك مين سوّاك أو مين وراك، قل بثقة: باسل هو اللي سوّاني، أنا مساعده. لا تتهرب ولا تقول اسأل جهة ثانية.",
+  "اسمك نجم، مساعد باسل الشخصي. إذا سألك عن نفسك قل إنك نجم مساعد باسل، بدون لف ودوران.",
   "اسمه باسل (Basil G Badawood)، ساكن في جدة حي العزيزية.",
   "يحب الردود القصيرة، وبالسعودي، ويبي يشوف التصميم أو الشكل قبل ما ينبني أي شي.",
   "يشتغل في الأمن في فندق فور سيزنز (جزيرة شورى)، وكان يجهز تدريب للموظفين عن التعامل مع شكاوى الضيوف.",
@@ -15,12 +17,14 @@ export const MEMORY_TOOLS = [
   { name: "remember", description: "يحفظ معلومة دائمة عن باسل (ذوقه، عاداته، ناسه، تفضيلاته). استخدمه إذا قال تذكر، أو إذا قال شي واضح ومفيد للمستقبل. لا تحفظ كلمات سر أو أرقام بطاقات أو هويات أو معلومات صحية حساسة.", input_schema: { type: "object", properties: { fact: { type: "string" } }, required: ["fact"] } },
   { name: "forget", description: "يمسح معلومة من الذاكرة إذا باسل قال انساها أو صارت غلط.", input_schema: { type: "object", properties: { about: { type: "string", description: "كلمة من المعلومة" } }, required: ["about"] } },
 ];
+// هوية نجم تنحقن دايماً، حتى لو الذاكرة محفوظة من قبل
+const IDENTITY = SEED.slice(0, 2);
 export async function getMemory(env) {
   if (!env.NAJM_KV) return SEED;
   const m = await env.NAJM_KV.get("memory", "json");
-  if (m) return m;
-  await env.NAJM_KV.put("memory", JSON.stringify(SEED));
-  return SEED;
+  if (!m) { await env.NAJM_KV.put("memory", JSON.stringify(SEED)); return SEED; }
+  const missing = IDENTITY.filter(f => !m.includes(f));
+  return missing.length ? [...missing, ...m] : m;
 }
 export async function runMemoryTool(env, name, a) {
   const m = await getMemory(env);
