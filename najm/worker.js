@@ -88,7 +88,9 @@ async function tts(req, env) {
       body: JSON.stringify({ text, model_id: env.ELEVEN_MODEL || "eleven_flash_v2_5", language_code: "ar", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.2, use_speaker_boost: true } })
     });
     if (r.ok) return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
-    console.error("eleven", r.status, await r.text());
+    const err = (await r.text()).slice(0, 300);
+    console.error("eleven", r.status, err);
+    if (!env.AZURE_KEY) return new Response(null, { status: 204, headers: { "X-Voice-Error": encodeURIComponent(r.status + " " + err) } });
   }
   if (!env.AZURE_KEY || !env.AZURE_REGION) return new Response(null, { status: 204 });
   const voice = env.AZURE_VOICE || "ar-SA-HamedNeural";
