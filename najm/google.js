@@ -236,7 +236,7 @@ export async function claudeWithTools(env, body) {
       return { text: (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim() };
     messages.push({ role: "assistant", content: d.content });
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify((u.name === "remember" || u.name === "forget") ? await runMemoryTool(env, u.name, u.input || {}) : u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("work_") ? await runMsTool(env, u.name, u.input || {}) : u.name.startsWith("claude_task") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {})).slice(0, 6000) });
+    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify((u.name === "remember" || u.name === "forget") ? await runMemoryTool(env, u.name, u.input || {}) : u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("work_") ? await runMsTool(env, u.name, u.input || {}) : (u.name.startsWith("claude_task") || u.name === "najm_improve") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {})).slice(0, 6000) });
     messages.push({ role: "user", content: results });
   }
   return { text: "طولت شوي، جرب تسألني بطريقة أبسط." };
