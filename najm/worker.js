@@ -82,6 +82,7 @@ const xml = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&
 // ينظف النص قبل النطق: يشيل الإيموجي والرموز اللي يتلعثم فيها الصوت
 const AR_DIGITS = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
 const sayClean = t => t
+  .replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "")
   .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{2000}-\u{206F}]/gu, " ")
   .replace(/[*_`#~|<>^=]/g, " ")
   .replace(/\d/g, d => AR_DIGITS[d] || d)
