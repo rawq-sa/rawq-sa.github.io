@@ -159,6 +159,7 @@ export async function pcRoutes(req, env) {
     t.status = "running"; await env.NAJM_KV.put("pc_tasks", JSON.stringify(list));
     return J(t);
   }
+  if (u.pathname === "/pc/memory") return J({ memory: await getMemory(env) });
   if (u.pathname === "/pc/get") return J(list.find(x => x.id === u.searchParams.get("id")) || {});
   if (u.pathname === "/pc/update" && req.method === "POST") {
     const b = await req.json().catch(() => ({}));
@@ -206,8 +207,10 @@ export async function tasksRoutes(req, env) {
   return new Response("Not found", { status: 404 });
 }
 
+import { MEMORY_TOOLS, runMemoryTool, getMemory, memoryPrompt, PERMISSIONS } from "./memory.js";
 export async function claudeWithTools(env, body) {
-  const tools = [...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : [])];
+  body = { ...body, system: body.system + PERMISSIONS + memoryPrompt(await getMemory(env)) };
+  const tools = [...MEMORY_TOOLS, ...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : [])];
   const messages = [...body.messages];
   for (let i = 0; i < 5; i++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -222,7 +225,7 @@ export async function claudeWithTools(env, body) {
       return { text: (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim() };
     messages.push({ role: "assistant", content: d.content });
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("claude_task") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {})).slice(0, 6000) });
+    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify((u.name === "remember" || u.name === "forget") ? await runMemoryTool(env, u.name, u.input || {}) : u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("claude_task") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {})).slice(0, 6000) });
     messages.push({ role: "user", content: results });
   }
   return { text: "طولت شوي، جرب تسألني بطريقة أبسط." };
