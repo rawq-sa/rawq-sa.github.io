@@ -79,9 +79,19 @@ const say = t => new Response(t, { headers: { "Content-Type": "text/plain; chars
 
 // صوت سعودي من مايكروسوفت (حامد). بدون مفتاح يرجع 204 والتطبيق يستخدم صوت الجوال.
 const xml = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// ينظف النص قبل النطق: يشيل الإيموجي والرموز اللي يتلعثم فيها الصوت
+const AR_DIGITS = { "0": "٠", "1": "١", "2": "٢", "3": "٣", "4": "٤", "5": "٥", "6": "٦", "7": "٧", "8": "٨", "9": "٩" };
+const sayClean = t => t
+  .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{2000}-\u{206F}]/gu, " ")
+  .replace(/[*_`#~|<>^=]/g, " ")
+  .replace(/\d/g, d => AR_DIGITS[d] || d)
+  .replace(/\s+/g, " ")
+  .trim();
+
 async function tts(req, env) {
   let text = "";
   try { text = String((await req.json()).text || "").slice(0, 1500).trim(); } catch (_) {}
+  text = sayClean(text);
   if (!text) return new Response(null, { status: 204 });
   if (env.ELEVEN_KEY) {
     // ElevenLabs (بدون بطاقة). يجرب الصوت المختار، وإذا رفض يرجع للصوت الافتراضي
@@ -91,7 +101,7 @@ async function tts(req, env) {
       const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, {
         method: "POST",
         headers: { "xi-api-key": env.ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
-        body: JSON.stringify({ text, model_id: env.ELEVEN_MODEL || "eleven_flash_v2_5", language_code: "ar", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.2, use_speaker_boost: true } })
+        body: JSON.stringify({ text, model_id: env.ELEVEN_MODEL || "eleven_flash_v2_5", language_code: "ar", voice_settings: { stability: 0.6, similarity_boost: 0.85, style: 0.1, use_speaker_boost: true } })
       });
       if (r.ok) return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Voice": voice } });
       lastErr = r.status + " " + (await r.text()).slice(0, 300);
