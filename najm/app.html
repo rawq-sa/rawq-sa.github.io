@@ -86,20 +86,20 @@ let hist=[];try{hist=JSON.parse(store.get('najm_hist')||'[]')}catch(e){hist=[]}
 /* الكرة */
 const c=$('orb'),x=c.getContext('2d'),W=680,H=W/2,N=1700,P=[];
 for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=i*2.39996;P.push([Math.cos(t)*r,y,Math.sin(t)*r])}
-let t=0,amp=.06,target=.06,spin=.4,spinT=.4,mode='idle',level=0;
+let t=0,ang=0,amp=.06,target=.06,spin=.3,spinT=.3,mode='idle',level=0;
 function setMode(m){mode=m;
-  if(m==='idle'){target=.06;spinT=.4}
-  if(m==='listen'){target=.2;spinT=.6}
-  if(m==='think'){target=.12;spinT=1.6}
-  if(m==='speak'){target=.16;spinT=.7}
+  if(m==='idle'){target=.06;spinT=.3}
+  if(m==='listen'){target=.2;spinT=.45}
+  if(m==='think'){target=.12;spinT=.7}
+  if(m==='speak'){target=.16;spinT=.5}
   $('mic').classList.toggle('on',m==='listen');
 }
 function frame(){
-  t+=.012;spin+=(spinT-spin)*.04;
+  t+=.012;spin+=(spinT-spin)*.03;ang+=spin*.012;
   let a2=target;if(mode==='speak')a2=target+Math.abs(Math.sin(t*9))*.1;if(mode==='listen')a2=target+level*.25;
   amp+=(a2-amp)*.08;
   x.clearRect(0,0,W,W);x.globalCompositeOperation='lighter';
-  const ang=t*spin,ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.35),sb=Math.sin(.35);
+  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.35),sb=Math.sin(.35);
   for(let i=0;i<N;i++){let [a,b,d]=P[i];
     const n=Math.sin(a*3+t*2)*Math.cos(b*4-t*1.6)*Math.sin(d*3+t*1.3),k=1+n*amp;a*=k;b*=k;d*=k;
     let X=a*ca-d*sa,Z=a*sa+d*ca,Y=b*cb-Z*sb;Z=b*sb+Z*cb;
