@@ -146,13 +146,13 @@ async function act(req, env) {
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 400, system: sys, messages: [{ role: "user", content: text }, { role: "assistant", content: "{" }] })
+    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 400, system: sys, messages: [{ role: "user", content: text } ] })
   });
-  if (!r.ok) { console.error("act", r.status, await r.text()); return J({ say: "صار عندي خلل بسيط، جرب بعد شوي.", action: "none" }); }
+  if (!r.ok) { const e = await r.text(); console.error("act", r.status, e); return J({ say: "صار عندي خلل بسيط، جرب بعد شوي.", action: "none", err: (r.status + " " + e).slice(0, 200) }); }
   const d = await r.json();
-  const raw = "{" + (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  const raw = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   let o;
-  try { o = JSON.parse(raw.slice(0, raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
+  try { o = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
   const out = { say: String(o.say || "تمام."), action: String(o.action || "none"), title: String(o.title || ""), when: String(o.when || ""), end: String(o.end || ""), to: String(o.to || ""), text: String(o.text || ""), url: String(o.url || "") };
   if (!["none", "reminder", "alarm", "event", "message", "call", "note", "open", "weather"].includes(out.action)) out.action = "none";
   if (out.action === "event" && !out.end && out.when) {
