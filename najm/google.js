@@ -243,7 +243,7 @@ import { MEMORY_TOOLS, runMemoryTool, getMemory, memoryPrompt, PERMISSIONS } fro
 export async function claudeWithTools(env, body) {
   const ms = await msLinked(env);
   body = { ...body, system: body.system + PERMISSIONS + (ms ? MS_PROMPT : "") + memoryPrompt(await getMemory(env)) };
-  const tools = [...MEMORY_TOOLS, ...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : []), ...(ms ? MS_TOOLS : [])];
+  let tools = [WEB_SEARCH, ...MEMORY_TOOLS, ...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : []), ...(ms ? MS_TOOLS : [])];
   const messages = [...body.messages];
   const sent = []; let nudged = false, before = "";
   for (let i = 0; i < 6; i++) {
@@ -252,11 +252,18 @@ export async function claudeWithTools(env, body) {
       headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ ...body, messages, ...(tools.length ? { tools } : {}) })
     });
-    if (!r.ok) return { error: r.status, detail: await r.text() };
+    if (!r.ok) {
+      const detail = await r.text();
+      // إذا البحث مو مفعّل في الحساب، نكمل بدونه بدل ما يطيح نجم كله
+      if (r.status === 400 && tools.includes(WEB_SEARCH) && /web_search/i.test(detail)) { tools = tools.filter(t => t !== WEB_SEARCH); i--; continue; }
+      return { error: r.status, detail };
+    }
     const d = await r.json();
+    // البحث الطويل ممكن يوقف في النص، نخليه يكمل
+    if (d.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: d.content }); continue; }
     const uses = (d.content || []).filter(c => c.type === "tool_use");
     if (d.stop_reason !== "tool_use" || !uses.length) {
-      const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim();
+      const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("").replace(/\s+/g, " ").trim();
       // حارس: إذا قال إنه أرسل أو بيسوي شي على الكمبيوتر وهو ما استدعى أداة الإرسال، نرجعه يستدعيها
       if (!sent.length && !nudged && SEND_CLAIM.test(text)) {
         nudged = true; before = text;
@@ -279,9 +286,12 @@ export async function claudeWithTools(env, body) {
   return { text: sent.length ? "أرسلت الطلب، بس طولت شوي في الرد." : "طولت شوي، جرب تسألني بطريقة أبسط.", sent };
 }
 // بس الكلام اللي يدّعي إنه أرسل فعلاً، مو أي ذكر للكمبيوتر
+// بحث في النت (من Anthropic نفسها): أخبار، تحديثات ألعاب، أسعار، مواعيد
+const WEB_SEARCH = { type: "web_search_20250305", name: "web_search", max_uses: 3, user_location: { type: "approximate", country: "SA", city: "Jeddah", timezone: "Asia/Riyadh" } };
 const SEND_CLAIM = /(أرسلت|ارسلت|رسلت|انرسل|ارسلته|أرسلته|أرسلتها|ارسلتها|حطيته|حطيتها|بيفتح لك|بيشغل لك|بيشغلها|بيفتحها)/;
 
 export const GOOGLE_PROMPT = `
+- عندك بحث في النت (web_search). استخدمه لأي شي يتغير مع الوقت: أخبار، تحديثات الألعاب، أسعار، نتايج مباريات، مواعيد، أوقات دوام محلات. لخّص الجواب بجملتين بالسعودي، بدون روابط وبدون ذكر المصادر بالكلام إلا إذا طلب.
 عندك وصول لحساب قوقل حق باسل (Gmail والتقويم وDrive) عن طريق الأدوات إذا كانت متاحة:
 - إذا سألك عن إيميلاته أو مواعيده أو ملفاته، استخدم الأداة المناسبة ولخّص له بالكلام باختصار، لا تقرأ عناوين إيميلات طويلة أو روابط.
 - لا ترسل إيميلات أبداً. تقدر بس تجهز مسودة بـ gmail_draft، وقله إنها في المسودات يراجعها ويرسلها.
