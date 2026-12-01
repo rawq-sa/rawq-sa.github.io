@@ -133,7 +133,7 @@ async function runPcTool(env, name, a) {
   const list = (await env.NAJM_KV.get("pc_tasks", "json")) || [];
   const save = () => env.NAJM_KV.put("pc_tasks", JSON.stringify(list.slice(-20)));
   if (name === "pc_task_add") {
-    const alive = Number((await env.NAJM_KV.get("pc_seen")) || 0) > Date.now() - 90e3;
+    const alive = Number((await env.NAJM_KV.get("pc_seen")) || 0) > Date.now() - 420e3;
     list.push({ id: Date.now().toString(36), task: String(a.task || "").slice(0, 1500), status: "pending", at: Date.now() });
     await save();
     return { ok: true, sent: alive ? "pc" : "pc-offline", msg: alive ? "انرسلت لنجم كمبيوتر وبيبدأ عليها." : "انحفظت، بس نجم كمبيوتر مو شغال الحين (الكمبيوتر طافي أو البرنامج مسكّر). أول ما يشتغل يسويها." };
@@ -151,7 +151,8 @@ export async function pcRoutes(req, env) {
   if (!u.pathname.startsWith("/pc/")) return null;
   if (!env.NAJM_PASS || req.headers.get("Authorization") !== "Bearer " + env.NAJM_PASS) return new Response("no", { status: 401 });
   const J = o => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json; charset=utf-8" } });
-  await env.NAJM_KV.put("pc_seen", String(Date.now()), { expirationTtl: 3600 });
+  const lastSeen = Number((await env.NAJM_KV.get("pc_seen")) || 0);
+  if (Date.now() - lastSeen > 300e3) await env.NAJM_KV.put("pc_seen", String(Date.now()), { expirationTtl: 3600 });
   const list = (await env.NAJM_KV.get("pc_tasks", "json")) || [];
   if (u.pathname === "/pc/next") {
     // ينقل أي طلب معلّق في صندوق Claude القديم لنجم كمبيوتر، عشان ما يتكدس شي

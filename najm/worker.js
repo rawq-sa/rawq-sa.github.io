@@ -86,7 +86,8 @@ export default {
     return say(res.text || (res.sent && res.sent.length ? "أبشر، أرسلتها." : "ما طلع عندي رد، عيد كلامك مرة ثانية."), res.sent);
    } catch (e) {
      console.error("fatal", e && e.stack || String(e));
-     return new Response("DBG " + (e && e.message ? e.message : String(e)).slice(0, 300), { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+     const kv = e && /KV (put|get)|limit exceeded/i.test(e.message || "");
+     return new Response(kv ? "وصلت الحد اليومي المجاني للسيرفر، يرجع يشتغل بعد منتصف الليل بتوقيت لندن (٣ الفجر عندنا). أو نرفعه بخطة مدفوعة." : "صار عندي خلل بسيط، جرب مرة ثانية.", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
    }
   }
 };
