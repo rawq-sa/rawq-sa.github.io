@@ -30,6 +30,7 @@ const SYSTEM = `أنت "نجم"، المساعد الشخصي لباسل. شخص
 الوقت الحين بتوقيت السعودية: {NOW}.`;
 
 import { APP_HTML } from "./page.js";
+import { googleRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
 import { ICON512, ICON180 } from "./assets.js";
 
 const png = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(u, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } }); };
@@ -40,6 +41,7 @@ export default {
   async fetch(req, env) {
     if (req.method !== "POST") {
       const path = new URL(req.url).pathname;
+      if (path.startsWith("/google/")) return (await googleRoutes(req, env)) || new Response("Not found", { status: 404 });
       if (path === "/icon.png") return png(ICON512);
       if (path === "/icon180.png" || path === "/apple-touch-icon.png") return png(ICON180);
       if (path === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json" } });
@@ -63,14 +65,9 @@ export default {
     if (msgs.length && msgs[msgs.length - 1].role === "user") msgs.pop();
     if (!text) return say("ما سمعتك زين، عيد مرة ثانية.");
     const now = new Date(Date.now() + 3 * 3600e3).toISOString().replace("T", " ").slice(0, 16);
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 350, system: SYSTEM.replace("{NOW}", now), messages: [...msgs, { role: "user", content: text }] })
-    });
-    if (!r.ok) { console.error(r.status, await r.text()); return say(r.status === 401 ? "المفتاح فيه مشكلة، شيك عليه." : r.status === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
-    const d = await r.json();
-    return say((d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim() || "تمام.");
+    const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 500, system: SYSTEM.replace("{NOW}", now) + GOOGLE_PROMPT, messages: [...msgs, { role: "user", content: text }] });
+    if (res.error) { console.error(res.error, res.detail); return say(res.error === 401 ? "المفتاح فيه مشكلة، شيك عليه." : res.error === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
+    return say(res.text || "تمام.");
   }
 };
 const say = t => new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
@@ -143,13 +140,9 @@ async function act(req, env) {
   const now = t.toISOString().replace("T", " ").slice(0, 16);
   const day = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][t.getUTCDay()];
   const sys = ACT.replace("{SYSTEM}", SYSTEM.replace("{NOW}", now)).replace("{NOW}", now).replace("{DAY}", day);
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 400, system: sys, messages: [{ role: "user", content: text } ] })
-  });
-  if (!r.ok) { const e = await r.text(); console.error("act", r.status, e); return J({ say: "صار عندي خلل بسيط، جرب بعد شوي.", action: "none", err: (r.status + " " + e).slice(0, 200) }); }
-  const d = await r.json();
+  const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 600, system: sys + GOOGLE_PROMPT + "\nبعد ما تخلص من أي أدوات، جوابك النهائي لازم يكون JSON بس بالشكل المطلوب.", messages: [{ role: "user", content: text }] });
+  if (res.error) { console.error("act", res.error, res.detail); return J({ say: "صار عندي خلل بسيط، جرب بعد شوي.", action: "none" }); }
+  const d = { content: [{ type: "text", text: res.text || "" }] };
   const raw = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   let o;
   try { o = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
