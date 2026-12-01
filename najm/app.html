@@ -94,19 +94,45 @@ function setMode(m){mode=m;
   if(m==='speak'){target=.16;spinT=.5}
   $('mic').classList.toggle('on',m==='listen');
 }
+const TH={rim:[185,232,255],glow:[74,166,255],core:[14,31,58],spark:[180,220,255]};
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
 function frame(){
   t+=.012;spin+=(spinT-spin)*.03;ang+=spin*.012;
   let a2=target;if(mode==='speak')a2=target+Math.abs(Math.sin(t*9))*.1;if(mode==='listen')a2=target+level*.25;
   amp+=(a2-amp)*.08;
-  x.clearRect(0,0,W,W);x.globalCompositeOperation='lighter';
-  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.35),sb=Math.sin(.35);
+  x.clearRect(0,0,W,W);
+  const cx=H,cy=H,rad=200*(1+(amp-.06)*1.1),glowA=.32+(amp-.06)*1.8;
+  // توهج خارجي يتنفّس مع الكلام
+  let g=x.createRadialGradient(cx,cy,rad*.4,cx,cy,rad*2);
+  g.addColorStop(0,rgba(TH.glow,Math.min(glowA,.6)));g.addColorStop(.5,rgba(TH.glow,.1));g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g;x.fillRect(0,0,W,W);
+  // جسم الكرة الزجاجي الداكن
+  x.save();x.beginPath();x.arc(cx,cy,rad,0,6.283);x.clip();
+  let body=x.createRadialGradient(cx-rad*.3,cy-rad*.35,rad*.1,cx,cy,rad);
+  body.addColorStop(0,rgba(TH.core,.92));body.addColorStop(.7,'rgba(2,5,12,.94)');body.addColorStop(1,'rgba(0,0,0,.55)');
+  x.fillStyle=body;x.fillRect(0,0,W,W);
+  // نجوم داخلية تدور
+  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.4),sb=Math.sin(.4);
   for(let i=0;i<N;i++){let [a,b,d]=P[i];
-    const n=Math.sin(a*3+t*2)*Math.cos(b*4-t*1.6)*Math.sin(d*3+t*1.3),k=1+n*amp;a*=k;b*=k;d*=k;
     let X=a*ca-d*sa,Z=a*sa+d*ca,Y=b*cb-Z*sb;Z=b*sb+Z*cb;
-    const s=1/(1.9-Z*.6),px=H+X*300*s,py=H+Y*300*s,al=.22+.62*(Z+1)/2;
-    x.fillStyle='rgba('+((240-60*(1-al))|0)+','+((198-40*(1-al))|0)+',128,'+al.toFixed(2)+')';
-    x.beginPath();x.arc(px,py,2.2*s+.4,0,6.283);x.fill()}
-  x.globalCompositeOperation='source-over';requestAnimationFrame(frame)}
+    if(Z<-.25)continue;
+    const s=1/(1.9-Z*.6),px=cx+X*rad*.74*s,py=cy+Y*rad*.74*s,al=.14+.5*(Z+1)/2,pu=.65+.35*Math.sin(t*3+i);
+    x.fillStyle=rgba(TH.spark,(al*pu).toFixed(2));
+    x.beginPath();x.arc(px,py,1.4*s+.3,0,6.283);x.fill()}
+  // شرائح زجاجية مائلة
+  for(let k=-1;k<=1;k++){x.strokeStyle=rgba(TH.rim,.45-Math.abs(k)*.14);x.lineWidth=2;
+    x.beginPath();x.ellipse(cx,cy,rad*.95,rad*.4,ang*.5+k*.7,0,6.283);x.stroke()}
+  x.restore();
+  // حافة لامعة
+  let rim=x.createRadialGradient(cx,cy,rad*.8,cx,cy,rad);
+  rim.addColorStop(0,'rgba(0,0,0,0)');rim.addColorStop(.86,rgba(TH.rim,0));rim.addColorStop(.97,rgba(TH.rim,.85));rim.addColorStop(1,rgba(TH.rim,.1));
+  x.fillStyle=rim;x.beginPath();x.arc(cx,cy,rad,0,6.283);x.fill();
+  // لمعة علوية
+  x.save();x.beginPath();x.arc(cx,cy,rad,0,6.283);x.clip();
+  let hl=x.createRadialGradient(cx-rad*.33,cy-rad*.42,2,cx-rad*.33,cy-rad*.42,rad*.6);
+  hl.addColorStop(0,'rgba(255,255,255,.5)');hl.addColorStop(.3,rgba(TH.rim,.18));hl.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=hl;x.fillRect(0,0,W,W);x.restore();
+  requestAnimationFrame(frame)}
 frame();
 
 /* الصوت */
