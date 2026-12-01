@@ -111,14 +111,14 @@ frame();
 
 /* الصوت */
 let voice=null;
-function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));voice=v.find(v=>/SA/i.test(v.lang))||v[0]||null}
+function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));const sc=x=>(/SA/i.test(x.lang)?4:0)+(/enhanced|premium|محسن/i.test(x.name+x.voiceURI)?3:0)+(/majed|ماجد/i.test(x.name)?2:0);v.sort((a,b)=>sc(b)-sc(a));voice=v[0]||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 let unlocked=false;
 function unlock(){if(unlocked||!('speechSynthesis' in window))return;unlocked=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 function speak(text){
   if(!('speechSynthesis' in window)){setMode('idle');return}
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=1;
+  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.95;
   u.onstart=()=>setMode('speak');
   u.onend=u.onerror=()=>{setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'};
   speechSynthesis.speak(u);
