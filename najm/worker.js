@@ -30,7 +30,7 @@ const SYSTEM = `أنت "نجم"، المساعد الشخصي لباسل. شخص
 الوقت الحين بتوقيت السعودية: {NOW}.`;
 
 import { APP_HTML } from "./page.js";
-import { googleRoutes, tasksRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
+import { googleRoutes, tasksRoutes, pcRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
 import { ICON512, ICON180 } from "./assets.js";
 
 const png = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(u, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } }); };
@@ -39,6 +39,7 @@ const MANIFEST = JSON.stringify({ name: "نجم", short_name: "نجم", start_ur
 
 export default {
   async fetch(req, env) {
+    if (new URL(req.url).pathname.startsWith("/pc/")) return (await pcRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (new URL(req.url).pathname.startsWith("/tasks")) return (await tasksRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (req.method !== "POST") {
       const path = new URL(req.url).pathname;
