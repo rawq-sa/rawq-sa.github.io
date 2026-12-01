@@ -42,6 +42,7 @@ const MANIFEST = JSON.stringify({ name: "نجم", short_name: "نجم", start_ur
 
 export default {
   async fetch(req, env) {
+   try {
     if (new URL(req.url).pathname === "/auth/login" && req.method === "POST") return login(req, env);
     if (new URL(req.url).pathname.startsWith("/pc/")) return (await pcRoutes(req, env)) || new Response("Not found", { status: 404 });
     if (new URL(req.url).pathname.startsWith("/tasks")) return (await tasksRoutes(req, env)) || new Response("Not found", { status: 404 });
@@ -83,6 +84,10 @@ export default {
     const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 500, system: SYSTEM.replace("{NOW}", now) + GOOGLE_PROMPT, messages: [...msgs, { role: "user", content: text }] });
     if (res.error) { console.error(res.error, res.detail); return say(res.error === 401 ? "المفتاح فيه مشكلة، شيك عليه." : res.error === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
     return say(res.text || (res.sent && res.sent.length ? "أبشر، أرسلتها." : "ما طلع عندي رد، عيد كلامك مرة ثانية."), res.sent);
+   } catch (e) {
+     console.error("fatal", e && e.stack || String(e));
+     return new Response("صار عندي خلل بسيط، جرب مرة ثانية.", { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+   }
   }
 };
 // X-Najm-Sent: يقول للتطبيق إذا الطلب انرسل فعلاً (pc / pc-offline / claude)، عشان تطلع علامة التأكيد

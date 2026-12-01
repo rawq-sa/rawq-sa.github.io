@@ -255,10 +255,10 @@ export async function claudeWithTools(env, body) {
     if (!r.ok) {
       const detail = await r.text();
       // إذا البحث مو مفعّل في الحساب، نكمل بدونه بدل ما يطيح نجم كله
-      if (r.status === 400 && tools.includes(WEB_SEARCH) && /web_search/i.test(detail)) { tools = tools.filter(t => t !== WEB_SEARCH); i--; continue; }
+      if (r.status === 400 && tools.includes(WEB_SEARCH)) { tools = tools.filter(t => t !== WEB_SEARCH); i--; continue; }
       return { error: r.status, detail };
     }
-    const d = await r.json();
+    let d; try { d = await r.json(); } catch (_) { if (tools.includes(WEB_SEARCH)) { tools = tools.filter(t => t !== WEB_SEARCH); continue; } return { error: 502, detail: "bad json" }; }
     // البحث الطويل ممكن يوقف في النص، نخليه يكمل
     if (d.stop_reason === "pause_turn") { messages.push({ role: "assistant", content: d.content }); continue; }
     const uses = (d.content || []).filter(c => c.type === "tool_use");
