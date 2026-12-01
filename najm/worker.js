@@ -69,6 +69,13 @@ export default {
     for (const m of history) { if (msgs.length && msgs[msgs.length - 1].role === m.role) msgs[msgs.length - 1] = m; else msgs.push(m); }
     if (msgs.length && msgs[msgs.length - 1].role === "user") msgs.pop();
     if (!text) return say("ما سمعتك زين، عيد مرة ثانية.");
+    // تسجيل تلقائي مضمون في قائمة التطوير إذا باسل طلب صراحة
+    if (env.NAJM_KV && /(سجل|سجّل|اكتب|ضيف|أضف).{0,20}(قائمة\s*تطوير|تطويرك|التطوير)|في\s*قائمة\s*تطويرك/.test(text)) {
+      const w = (await env.NAJM_KV.get("wishlist", "json")) || [];
+      w.push({ id: Date.now().toString(36), note: text.slice(0, 500), at: new Date().toISOString(), done: false });
+      await env.NAJM_KV.put("wishlist", JSON.stringify(w.slice(-50)));
+      return say("سجّلتها في قائمة تطويري، وClaude بيشوفها ويحسّني. تسلم يا الغالي.");
+    }
     const now = new Date(Date.now() + 3 * 3600e3).toISOString().replace("T", " ").slice(0, 16);
     const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 500, system: SYSTEM.replace("{NOW}", now) + GOOGLE_PROMPT, messages: [...msgs, { role: "user", content: text }] });
     if (res.error) { console.error(res.error, res.detail); return say(res.error === 401 ? "المفتاح فيه مشكلة، شيك عليه." : res.error === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
