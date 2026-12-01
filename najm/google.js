@@ -154,6 +154,17 @@ export async function pcRoutes(req, env) {
   await env.NAJM_KV.put("pc_seen", String(Date.now()), { expirationTtl: 3600 });
   const list = (await env.NAJM_KV.get("pc_tasks", "json")) || [];
   if (u.pathname === "/pc/next") {
+    // ينقل أي طلب معلّق في صندوق Claude القديم لنجم كمبيوتر، عشان ما يتكدس شي
+    const box = (await env.NAJM_KV.get("tasks", "json")) || [];
+    const moved = box.filter(x => x.status === "pending");
+    if (moved.length) {
+      for (const x of moved) {
+        list.push({ id: x.id, task: x.task, status: "pending", at: Date.now() });
+        x.status = "done"; x.result = "انتقل لنجم كمبيوتر"; x.doneAt = new Date().toISOString();
+      }
+      await env.NAJM_KV.put("tasks", JSON.stringify(box));
+      await env.NAJM_KV.put("pc_tasks", JSON.stringify(list.slice(-20)));
+    }
     const t = list.find(x => x.status === "pending");
     if (!t) return J({});
     t.status = "running"; await env.NAJM_KV.put("pc_tasks", JSON.stringify(list));
@@ -185,8 +196,6 @@ export async function pcRoutes(req, env) {
 }
 
 export const QUEUE_TOOLS = [
-  { name: "claude_task_add", description: "يحط طلب في صندوق طلبات Claude. استخدمه إذا باسل طلب شي يحتاج كمبيوتر أو متصفح أو شغل كبير (تصميم، فيديو، كانفا، موقع، واتساب ويب، بحث طويل) أو قال 'قل لـ Claude'. اكتب الطلب كامل وواضح بكلام باسل.", input_schema: { type: "object", properties: { task: { type: "string" } }, required: ["task"] } },
-  { name: "claude_task_status", description: "يجيب حالة طلبات Claude ونتايجها.", input_schema: { type: "object", properties: {} } },
   { name: "najm_improve", description: "يسجّل ملاحظة لتطوير نجم نفسه. استخدمه كل ما باسل يشتكي من شي فيك (نطق مكسّر، كلمة غلط، التطبيق يعلق، الكرة غريبة، المايك ما يشتغل) أو يطلب ميزة أو تحسين لنجم أو للتطبيق. اكتب الملاحظة واضحة: وش المشكلة أو الطلب بالضبط. Claude يراجع القائمة ويطوّرك.", input_schema: { type: "object", properties: { note: { type: "string" } }, required: ["note"] } },
 ];
 async function runQueueTool(env, name, a) {
@@ -197,8 +206,11 @@ async function runQueueTool(env, name, a) {
     await env.NAJM_KV.put("wishlist", JSON.stringify(w.slice(-50)));
     return "سجّلت الملاحظة في قائمة تطويري. Claude بيشوفها ويحسّنها. مشكور إنك تساعدني أصير أحسن.";
   }
+  // صندوق Claude ما عاد يُستخدم: أي طلب يروح لنجم كمبيوتر
+  if (name === "claude_task_add") return runPcTool(env, "pc_task_add", a);
+  if (name === "claude_task_status") return runPcTool(env, "pc_status", a);
   const list = (await env.NAJM_KV.get("tasks", "json")) || [];
-  if (name === "claude_task_add") {
+  if (name === "claude_task_add_legacy") {
     const t = { id: Date.now().toString(36), task: String(a.task || "").slice(0, 1500), status: "pending", at: new Date().toISOString() };
     list.push(t); await env.NAJM_KV.put("tasks", JSON.stringify(list.slice(-30)));
     return { ok: true, sent: "claude", msg: "انحفظ الطلب. Claude يشيك على الطلبات ٣ مرات باليوم (١٢ الظهر، ٥ العصر، ٩ الليل)، وإذا مستعجل باسل يفتح المحادثة ويقول شيك طلبات نجم." };
@@ -249,7 +261,7 @@ export async function claudeWithTools(env, body) {
       if (!sent.length && !nudged && SEND_CLAIM.test(text)) {
         nudged = true;
         messages.push({ role: "assistant", content: text || "..." });
-        messages.push({ role: "user", content: "تنبيه من النظام (مو من باسل): قلت إنك أرسلت أو بتسوي شي على الكمبيوتر، بس ما استدعيت pc_task_add ولا claude_task_add، يعني ما انرسل شي. إذا باسل طلب شي يحتاج كمبيوتر استدعِ الأداة الحين، وبعدها رد عليه من جديد. وإذا ما طلب، صحح ردك وما تقول إنك أرسلت." });
+        messages.push({ role: "user", content: "تنبيه من النظام (مو من باسل): قلت إنك أرسلت أو بتسوي شي على الكمبيوتر، بس ما استدعيت pc_task_add، يعني ما انرسل شي. إذا باسل طلب شي يحتاج كمبيوتر استدعِ الأداة الحين، وبعدها رد عليه من جديد. وإذا ما طلب، صحح ردك وما تقول إنك أرسلت." });
         continue;
       }
       return { text, sent };
@@ -276,6 +288,6 @@ export const GOOGLE_PROMPT = `
 - إذا الأدوات مو موجودة وسألك عن إيميل أو تقويم، قله إن قوقل مو مربوط للحين.
 - عندك "نجم كمبيوتر": برنامج على كمبيوتر باسل يفتح متصفح ويسوي المهام فوراً. أي شي يحتاج فتح مواقع أو قوقل أو تعبئة أو تجهيز، حطه بـ pc_task_add. إذا سأل وش صار استخدم pc_status. إذا نجم كمبيوتر ينتظر موافقة (مثل إرسال أو نشر)، اقرأ السؤال لباسل، وإذا قال أيوة أو لا استخدم pc_confirm. لا توافق بداله أبداً.
 - تطوير نفسك: إذا باسل اشتكى من شي فيك (نطق غلط، كلمة مكسّرة، التطبيق يعلق، المايك ما يشتغل، الكرة غريبة) أو طلب ميزة أو تحسين لك أو للتطبيق، سجّلها بـ najm_improve بكلامه، وقله إنك سجّلتها في قائمة تطويرك وClaude بيحسّنك. خلك متحمّس إنك تتطور.
-- عندك كمان "صندوق طلبات Claude" للشغل الكبير اللي ما هو مستعجل: إذا طلب باسل شي ما تقدر تسويه أنت (يحتاج كمبيوتر أو متصفح أو تطبيق أو تصميم أو فيديو)، أو قال قل لـ Claude، حطه بـ claude_task_add وقله إن Claude بيسويه في أقرب فحص. وإذا سأل وش صار على طلبه استخدم claude_task_status.
-- قاعدة مهمة: لا تقول "أرسلت" أو "انرسل" أو "بيفتح" أو "بيشغل" إلا إذا استدعيت pc_task_add أو claude_task_add في نفس الرد ورجعت لك بـ ok. إذا ما استدعيتها، ما انرسل شي.
+- كل الطلبات اللي تحتاج كمبيوتر أو متصفح أو مواقع (يوتيوب، واتساب ويب، تعبئة، بحث، تجهيز) تروح لنجم كمبيوتر بـ pc_task_add، حتى لو قال "قل لـ Claude". الشغل الكبير مثل التصاميم والفيديو قله يطلبه من Claude في المحادثة مباشرة.
+- قاعدة مهمة: لا تقول "أرسلت" أو "انرسل" أو "بيفتح" أو "بيشغل" إلا إذا استدعيت pc_task_add في نفس الرد ورجعت لك بـ ok. إذا ما استدعيتها، ما انرسل شي.
 - بعد الإرسال لا توعد بالنتيجة. قل "أرسلتها لنجم كمبيوتر" بس، مو "بيفتح يوتيوب ويشغلها"، لأنك ما تدري تزبط ولا لا. إذا رجعت الأداة إن الكمبيوتر مو شغال قله كذا بصراحة.`;
