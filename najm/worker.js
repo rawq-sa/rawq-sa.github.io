@@ -79,10 +79,11 @@ export default {
     const now = new Date(Date.now() + 3 * 3600e3).toISOString().replace("T", " ").slice(0, 16);
     const res = await claudeWithTools(env, { model: "claude-haiku-5-5", max_tokens: 500, system: SYSTEM.replace("{NOW}", now) + GOOGLE_PROMPT, messages: [...msgs, { role: "user", content: text }] });
     if (res.error) { console.error(res.error, res.detail); return say(res.error === 401 ? "المفتاح فيه مشكلة، شيك عليه." : res.error === 400 ? "شكل الرصيد خلص أو فيه مشكلة بسيطة." : "صار عندي خلل بسيط، جرب بعد شوي."); }
-    return say(res.text || "تمام.");
+    return say(res.text || "تمام.", res.sent);
   }
 };
-const say = t => new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+// X-Najm-Sent: يقول للتطبيق إذا الطلب انرسل فعلاً (pc / pc-offline / claude)، عشان تطلع علامة التأكيد
+const say = (t, sent) => new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Expose-Headers": "X-Najm-Sent", ...(sent && sent.length ? { "X-Najm-Sent": [...new Set(sent)].join(",") } : {}) } });
 
 // صوت سعودي من مايكروسوفت (حامد). بدون مفتاح يرجع 204 والتطبيق يستخدم صوت الجوال.
 const xml = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -167,7 +168,7 @@ async function act(req, env) {
   const raw = (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
   let o;
   try { o = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
-  const out = { say: String(o.say || "تمام."), action: String(o.action || "none"), title: String(o.title || ""), when: String(o.when || ""), end: String(o.end || ""), to: String(o.to || ""), text: String(o.text || ""), url: String(o.url || "") };
+  const out = { sent: (res.sent || []).join(","), say: String(o.say || "تمام."), action: String(o.action || "none"), title: String(o.title || ""), when: String(o.when || ""), end: String(o.end || ""), to: String(o.to || ""), text: String(o.text || ""), url: String(o.url || "") };
   if (!["none", "reminder", "alarm", "event", "note", "open", "weather"].includes(out.action)) out.action = "none";
   if (out.action === "event" && !out.end && out.when) {
     const s = new Date(out.when.replace(" ", "T") + ":00Z"); if (!isNaN(s)) out.end = new Date(s.getTime() + 3600e3).toISOString().replace("T", " ").slice(0, 16);

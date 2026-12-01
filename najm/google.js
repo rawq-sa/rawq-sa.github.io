@@ -136,7 +136,7 @@ async function runPcTool(env, name, a) {
     const alive = Number((await env.NAJM_KV.get("pc_seen")) || 0) > Date.now() - 90e3;
     list.push({ id: Date.now().toString(36), task: String(a.task || "").slice(0, 1500), status: "pending", at: Date.now() });
     await save();
-    return alive ? "انرسلت لنجم كمبيوتر وبدأ يشتغل عليها." : "انحفظت، بس نجم كمبيوتر مو شغال الحين (الكمبيوتر طافي أو البرنامج مسكّر). أول ما يشتغل يسويها.";
+    return { ok: true, sent: alive ? "pc" : "pc-offline", msg: alive ? "انرسلت لنجم كمبيوتر وبيبدأ عليها." : "انحفظت، بس نجم كمبيوتر مو شغال الحين (الكمبيوتر طافي أو البرنامج مسكّر). أول ما يشتغل يسويها." };
   }
   if (name === "pc_confirm") {
     const t = list.find(x => x.id === a.id);
@@ -201,7 +201,7 @@ async function runQueueTool(env, name, a) {
   if (name === "claude_task_add") {
     const t = { id: Date.now().toString(36), task: String(a.task || "").slice(0, 1500), status: "pending", at: new Date().toISOString() };
     list.push(t); await env.NAJM_KV.put("tasks", JSON.stringify(list.slice(-30)));
-    return "انحفظ الطلب. Claude يشيك على الطلبات ٣ مرات باليوم (١٢ الظهر، ٥ العصر، ٩ الليل)، وإذا مستعجل باسل يفتح المحادثة ويقول شيك طلبات نجم.";
+    return { ok: true, sent: "claude", msg: "انحفظ الطلب. Claude يشيك على الطلبات ٣ مرات باليوم (١٢ الظهر، ٥ العصر، ٩ الليل)، وإذا مستعجل باسل يفتح المحادثة ويقول شيك طلبات نجم." };
   }
   return list.slice(-8).map(t => ({ task: t.task.slice(0, 150), status: t.status === "done" ? "خلص" : t.status === "waiting" ? "ينتظر موافقة باسل" : "لسا", result: t.result || "" }));
 }
@@ -233,7 +233,8 @@ export async function claudeWithTools(env, body) {
   body = { ...body, system: body.system + PERMISSIONS + (ms ? MS_PROMPT : "") + memoryPrompt(await getMemory(env)) };
   const tools = [...MEMORY_TOOLS, ...PC_TOOLS, ...QUEUE_TOOLS, ...((await googleLinked(env)) ? GOOGLE_TOOLS : []), ...(ms ? MS_TOOLS : [])];
   const messages = [...body.messages];
-  for (let i = 0; i < 5; i++) {
+  const sent = []; let nudged = false;
+  for (let i = 0; i < 6; i++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -242,15 +243,29 @@ export async function claudeWithTools(env, body) {
     if (!r.ok) return { error: r.status, detail: await r.text() };
     const d = await r.json();
     const uses = (d.content || []).filter(c => c.type === "tool_use");
-    if (d.stop_reason !== "tool_use" || !uses.length)
-      return { text: (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim() };
+    if (d.stop_reason !== "tool_use" || !uses.length) {
+      const text = (d.content || []).filter(c => c.type === "text").map(c => c.text).join(" ").trim();
+      // حارس: إذا قال إنه أرسل أو بيسوي شي على الكمبيوتر وهو ما استدعى أداة الإرسال، نرجعه يستدعيها
+      if (!sent.length && !nudged && SEND_CLAIM.test(text)) {
+        nudged = true;
+        messages.push({ role: "assistant", content: text || "..." });
+        messages.push({ role: "user", content: "تنبيه من النظام (مو من باسل): قلت إنك أرسلت أو بتسوي شي على الكمبيوتر، بس ما استدعيت pc_task_add ولا claude_task_add، يعني ما انرسل شي. إذا باسل طلب شي يحتاج كمبيوتر استدعِ الأداة الحين، وبعدها رد عليه من جديد. وإذا ما طلب، صحح ردك وما تقول إنك أرسلت." });
+        continue;
+      }
+      return { text, sent };
+    }
     messages.push({ role: "assistant", content: d.content });
     const results = [];
-    for (const u of uses) results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify((u.name === "remember" || u.name === "forget") ? await runMemoryTool(env, u.name, u.input || {}) : u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("work_") ? await runMsTool(env, u.name, u.input || {}) : (u.name.startsWith("claude_task") || u.name === "najm_improve") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {})).slice(0, 6000) });
+    for (const u of uses) {
+      const out = (u.name === "remember" || u.name === "forget") ? await runMemoryTool(env, u.name, u.input || {}) : u.name.startsWith("pc_") ? await runPcTool(env, u.name, u.input || {}) : u.name.startsWith("work_") ? await runMsTool(env, u.name, u.input || {}) : (u.name.startsWith("claude_task") || u.name === "najm_improve") ? await runQueueTool(env, u.name, u.input || {}) : await runGoogleTool(env, u.name, u.input || {});
+      if (out && out.ok && out.sent) sent.push(out.sent);
+      results.push({ type: "tool_result", tool_use_id: u.id, content: JSON.stringify(out).slice(0, 6000) });
+    }
     messages.push({ role: "user", content: results });
   }
-  return { text: "طولت شوي، جرب تسألني بطريقة أبسط." };
+  return { text: sent.length ? "أرسلت الطلب، بس طولت شوي في الرد." : "طولت شوي، جرب تسألني بطريقة أبسط.", sent };
 }
+const SEND_CLAIM = /(أرسلت|ارسلت|رسلت|انرسل|ارسلته|أرسلته|حطيته|حطيتها|بيفتح|بيشغل|بيسوي|بيدور|بيرسل|نجم كمبيوتر|الكمبيوتر بي|على الكمبيوتر)/;
 
 export const GOOGLE_PROMPT = `
 عندك وصول لحساب قوقل حق باسل (Gmail والتقويم وDrive) عن طريق الأدوات إذا كانت متاحة:
@@ -261,4 +276,6 @@ export const GOOGLE_PROMPT = `
 - إذا الأدوات مو موجودة وسألك عن إيميل أو تقويم، قله إن قوقل مو مربوط للحين.
 - عندك "نجم كمبيوتر": برنامج على كمبيوتر باسل يفتح متصفح ويسوي المهام فوراً. أي شي يحتاج فتح مواقع أو قوقل أو تعبئة أو تجهيز، حطه بـ pc_task_add. إذا سأل وش صار استخدم pc_status. إذا نجم كمبيوتر ينتظر موافقة (مثل إرسال أو نشر)، اقرأ السؤال لباسل، وإذا قال أيوة أو لا استخدم pc_confirm. لا توافق بداله أبداً.
 - تطوير نفسك: إذا باسل اشتكى من شي فيك (نطق غلط، كلمة مكسّرة، التطبيق يعلق، المايك ما يشتغل، الكرة غريبة) أو طلب ميزة أو تحسين لك أو للتطبيق، سجّلها بـ najm_improve بكلامه، وقله إنك سجّلتها في قائمة تطويرك وClaude بيحسّنك. خلك متحمّس إنك تتطور.
-- عندك كمان "صندوق طلبات Claude" للشغل الكبير اللي ما هو مستعجل: إذا طلب باسل شي ما تقدر تسويه أنت (يحتاج كمبيوتر أو متصفح أو تطبيق أو تصميم أو فيديو)، أو قال قل لـ Claude، حطه بـ claude_task_add وقله إن Claude بيسويه في أقرب فحص. وإذا سأل وش صار على طلبه استخدم claude_task_status.`;
+- عندك كمان "صندوق طلبات Claude" للشغل الكبير اللي ما هو مستعجل: إذا طلب باسل شي ما تقدر تسويه أنت (يحتاج كمبيوتر أو متصفح أو تطبيق أو تصميم أو فيديو)، أو قال قل لـ Claude، حطه بـ claude_task_add وقله إن Claude بيسويه في أقرب فحص. وإذا سأل وش صار على طلبه استخدم claude_task_status.
+- قاعدة مهمة: لا تقول "أرسلت" أو "انرسل" أو "بيفتح" أو "بيشغل" إلا إذا استدعيت pc_task_add أو claude_task_add في نفس الرد ورجعت لك بـ ok. إذا ما استدعيتها، ما انرسل شي.
+- بعد الإرسال لا توعد بالنتيجة. قل "أرسلتها لنجم كمبيوتر" بس، مو "بيفتح يوتيوب ويشغلها"، لأنك ما تدري تزبط ولا لا. إذا رجعت الأداة إن الكمبيوتر مو شغال قله كذا بصراحة.`;
