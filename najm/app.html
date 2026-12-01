@@ -170,7 +170,7 @@ function speakDevice(text){
 function unlockTTS(){if(unlockedTTS||!('speechSynthesis' in window))return;unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
 
 /* الإرسال */
-async function ask(text){
+async function ask(text,voice){
   text=(text||'').trim();if(!text)return;
   $('heard').textContent=text;$('say').textContent='';$('sent').textContent='';$('sent').className='';
   $('st').textContent='لحظة';$('sub').textContent='';setMode('think');
@@ -184,7 +184,7 @@ async function ask(text){
     if(sent.includes('pc')){$('sent').textContent='✓ انرسل لنجم كمبيوتر'}
     else if(sent.includes('pc-offline')){$('sent').textContent='✓ انحفظ، بس نجم كمبيوتر مو شغال';$('sent').className='off'}
     else if(sent.includes('claude')){$('sent').textContent='✓ انحفظ في صندوق طلبات Claude'}
-    speak(reply);
+    if(voice)speak(reply);else doneSpeak();
   }catch(e){setMode('idle');$('st').textContent='ما في اتصال';$('sub').textContent='تأكد من النت وجرب مرة ثانية'}
 }
 
@@ -207,7 +207,7 @@ function startRec(){
   rec.onerror=e=>{
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){finalTxt='';retried=true;listening=false;clearTimers();setMode('idle');$('st').textContent='المايك مقفل';$('sub').textContent='اسمح للمايك من الإعدادات أو اكتب';openKb()}};
   rec.onend=()=>{listening=false;level=0;clearTimers();
-    if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t);return}
+    if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t,true);return}
     if(!retried&&mode==='listen'){retried=true;setTimeout(()=>{try{startRec()}catch(e){}},150);return}
     if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent='اضغط وتكلم'}};
   rec.start();
@@ -229,7 +229,7 @@ function listen(){
 function openKb(){$('kb').classList.add('show');setTimeout(()=>$('txt').focus(),50)}
 $('mic').onclick=listen;
 $('kbtn').onclick=()=>{audioCtx();unlockTTS();const k=$('kb');k.classList.toggle('show');if(k.classList.contains('show'))$('txt').focus()};
-function sendTxt(){audioCtx();unlockTTS();const v=$('txt').value;$('txt').value='';$('txt').blur();ask(v)}
+function sendTxt(){audioCtx();unlockTTS();const v=$('txt').value;$('txt').value='';$('txt').blur();ask(v,false)}
 $('send').onclick=sendTxt;
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendTxt()}});
 $('clr').onclick=()=>{hist=[];store.del('najm_hist');$('heard').textContent='';$('say').textContent='';$('sent').textContent='';$('st').textContent='محادثة جديدة';$('sub').textContent='اضغط وتكلم';stopAudio();setMode('idle')};
