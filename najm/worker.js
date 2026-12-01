@@ -81,7 +81,7 @@ async function tts(req, env) {
   if (!text) return new Response(null, { status: 204 });
   if (env.ELEVEN_KEY) {
     // ElevenLabs (بدون بطاقة). يجرب الصوت المختار، وإذا رفض يرجع للصوت الافتراضي
-    const voices = [env.ELEVEN_VOICE || "zTcRBBu6y4yOo0AlR0sj", "pNInz6obpgDQGcFmaJgB"];
+    const voices = [env.ELEVEN_VOICE || "ywDIzUUH3umsL8TNBCh9", "pNInz6obpgDQGcFmaJgB"];
     let lastErr = "";
     for (const voice of voices) {
       const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, {
