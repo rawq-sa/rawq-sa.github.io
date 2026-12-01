@@ -48,6 +48,7 @@ export default {
     if (!env.NAJM_PASS || (req.headers.get("Authorization") || "") !== "Bearer " + env.NAJM_PASS)
       return new Response("مو مسموح", { status: 401 });
     if (new URL(req.url).pathname === "/tts") return tts(req, env);
+    if (new URL(req.url).pathname === "/act") return act(req, env);
     if (!env.ANTHROPIC_KEY) return say("ما ركبت مفتاح نجم للحين.");
     let text = "", history = [];
     try {
@@ -106,4 +107,69 @@ async function tts(req, env) {
   });
   if (!r.ok) { console.error("tts", r.status, await r.text()); return new Response(null, { status: 204 }); }
   return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
+}
+
+// ===== أوامر الجوال: الاختصار يرسل كلامك، ونجم يرجع JSON فيه الرد والأمر اللي ينفّذه الاختصار =====
+const ACT = `{SYSTEM}
+
+أنت الحين شغال داخل اختصار في آيفون باسل، وتقدر تنفّذ أوامر في جواله. رد دايماً بـ JSON بس، بدون أي كلام قبله أو بعده، بهذا الشكل:
+{"say":"الكلام اللي تقوله بصوت","action":"...", ...}
+
+الأوامر المتاحة (action):
+- "none": سوالف أو سؤال عادي. بس say.
+- "reminder": تذكير. الحقول: "title" (نص التذكير)، "when" (الوقت بصيغة YYYY-MM-DD HH:mm، أو "" إذا ما حدد وقت).
+- "alarm": منبه. الحقول: "when" (YYYY-MM-DD HH:mm)، "title" (اسم المنبه).
+- "event": موعد في التقويم. الحقول: "title"، "when" (البداية YYYY-MM-DD HH:mm)، "end" (النهاية، افتراضياً بعد ساعة).
+- "message": رسالة واتساب. الحقول: "to" (اسم الشخص زي ما قاله باسل بالضبط)، "text" (نص الرسالة بأسلوب باسل، سعودي طبيعي). الاختصار بيفتح الواتساب وباسل يضغط إرسال بنفسه.
+- "call": اتصال. الحقول: "to" (اسم الشخص بالضبط).
+- "note": ملاحظة. الحقول: "title"، "text".
+- "open": فتح تطبيق أو موقع. الحقل: "url" (رابط مثل snapchat:// أو instagram:// أو whatsapp:// أو tiktok:// أو youtube:// أو x:// أو music:// أو https://...).
+- "weather": الطقس. الحقل: "city" (افتراضياً Jeddah).
+
+قواعد:
+- الوقت الحين بتوقيت السعودية: {NOW} ({DAY}). احسب بكرة وبعد بكرة والأيام منه. "العصر" = 16:00، "المغرب" تقريباً 17:45، "العشا" 19:15، "الظهر" 12:15، "الفجر" 05:15، "الصبح" 08:00، "الليل" 21:00.
+- إذا الطلب ناقص (مثلاً تذكير بدون موضوع، أو رسالة بدون اسم)، استخدم action "none" واسأله في say.
+- say قصير ويأكد وش بتسوي، مثل "أبشر، حطيت لك تذكير بكرة العصر".
+- للرسالة والاتصال: say يقول "جهزت لك الرسالة، اضغط إرسال" أو "بتصل على فلان".
+- لا تخترع أوامر غير اللي فوق. إذا طلب شي ما تقدر عليه، قل بصراحة وش تقدر.`;
+
+async function act(req, env) {
+  const J = o => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json; charset=utf-8" } });
+  if (!env.ANTHROPIC_KEY) return J({ say: "ما ركبت مفتاح نجم للحين.", action: "none" });
+  let text = "";
+  try { const b = await req.json(); text = String(b.text || "").slice(0, 2000).trim(); } catch (_) {}
+  if (!text) return J({ say: "ما سمعتك زين، عيد مرة ثانية.", action: "none" });
+  const t = new Date(Date.now() + 3 * 3600e3);
+  const now = t.toISOString().replace("T", " ").slice(0, 16);
+  const day = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][t.getUTCDay()];
+  const sys = ACT.replace("{SYSTEM}", SYSTEM.replace("{NOW}", now)).replace("{NOW}", now).replace("{DAY}", day);
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": env.ANTHROPIC_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: "claude-haiku-5-5", max_tokens: 400, system: sys, messages: [{ role: "user", content: text }, { role: "assistant", content: "{" }] })
+  });
+  if (!r.ok) { console.error("act", r.status, await r.text()); return J({ say: "صار عندي خلل بسيط، جرب بعد شوي.", action: "none" }); }
+  const d = await r.json();
+  const raw = "{" + (d.content || []).filter(c => c.type === "text").map(c => c.text).join("");
+  let o;
+  try { o = JSON.parse(raw.slice(0, raw.lastIndexOf("}") + 1)); } catch (_) { o = { say: raw.replace(/[{}"]/g, "").slice(0, 300), action: "none" }; }
+  const out = { say: String(o.say || "تمام."), action: String(o.action || "none"), title: String(o.title || ""), when: String(o.when || ""), end: String(o.end || ""), to: String(o.to || ""), text: String(o.text || ""), url: String(o.url || "") };
+  if (!["none", "reminder", "alarm", "event", "message", "call", "note", "open", "weather"].includes(out.action)) out.action = "none";
+  if (out.action === "event" && !out.end && out.when) {
+    const s = new Date(out.when.replace(" ", "T") + ":00Z"); if (!isNaN(s)) out.end = new Date(s.getTime() + 3600e3).toISOString().replace("T", " ").slice(0, 16);
+  }
+  if (out.action === "weather") { out.say = await weather(String(o.city || "Jeddah")); out.action = "none"; }
+  return J(out);
+}
+
+async function weather(city) {
+  try {
+    const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar`)).json();
+    const p = (g.results || [])[0]; if (!p) return "ما لقيت المدينة هذي.";
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=1`)).json();
+    const c = w.current, dl = w.daily;
+    let s = `الجو في ${p.name} دحين ${Math.round(c.temperature_2m)} درجة، والرطوبة ${c.relative_humidity_2m} بالمية. اليوم العظمى ${Math.round(dl.temperature_2m_max[0])} والصغرى ${Math.round(dl.temperature_2m_min[0])}.`;
+    if ((dl.precipitation_probability_max[0] || 0) >= 40) s += " وفيه احتمال مطر، خذ احتياطك.";
+    return s;
+  } catch (_) { return "ما قدرت أجيب الطقس دحين، جرب بعد شوي."; }
 }
