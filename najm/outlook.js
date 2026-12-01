@@ -26,6 +26,7 @@ export async function msRoutes(req, env) {
     const state = u.searchParams.get("state") || "", code = u.searchParams.get("code");
     const err = u.searchParams.get("error");
     if (err) { console.error("ms auth", err, u.searchParams.get("error_description")); return html(err === "access_denied" ? "انلغى الربط، أو الشركة تحتاج موافقة الأدمن." : "مايكروسوفت رفضت: " + err.replace(/[<>&]/g, "")); }
+    if (u.searchParams.get("admin_consent")) return html("تمت الموافقة ✅<br>شكرًا! باسل يقدر يربط نجم الحين.");
     const verifier = code && (await env.NAJM_KV.get("ms_state:" + state));
     if (!verifier) return html("الرابط انتهى، افتح رابط الربط من جديد.", 400);
     await env.NAJM_KV.delete("ms_state:" + state);
