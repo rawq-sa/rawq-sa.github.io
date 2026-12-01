@@ -80,17 +80,20 @@ async function tts(req, env) {
   try { text = String((await req.json()).text || "").slice(0, 1500).trim(); } catch (_) {}
   if (!text) return new Response(null, { status: 204 });
   if (env.ELEVEN_KEY) {
-    // ElevenLabs (بدون بطاقة). الصوت يتغير من ELEVEN_VOICE
-    const voice = env.ELEVEN_VOICE || "zTcRBBu6y4yOo0AlR0sj";
-    const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, {
-      method: "POST",
-      headers: { "xi-api-key": env.ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
-      body: JSON.stringify({ text, model_id: env.ELEVEN_MODEL || "eleven_flash_v2_5", language_code: "ar", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.2, use_speaker_boost: true } })
-    });
-    if (r.ok) return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
-    const err = (await r.text()).slice(0, 300);
-    console.error("eleven", r.status, err);
-    if (!env.AZURE_KEY) return new Response(null, { status: 204, headers: { "X-Voice-Error": encodeURIComponent(r.status + " " + err) } });
+    // ElevenLabs (بدون بطاقة). يجرب الصوت المختار، وإذا رفض يرجع للصوت الافتراضي
+    const voices = [env.ELEVEN_VOICE || "zTcRBBu6y4yOo0AlR0sj", "pNInz6obpgDQGcFmaJgB"];
+    let lastErr = "";
+    for (const voice of voices) {
+      const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voice}?output_format=mp3_44100_64`, {
+        method: "POST",
+        headers: { "xi-api-key": env.ELEVEN_KEY, "Content-Type": "application/json", "Accept": "audio/mpeg" },
+        body: JSON.stringify({ text, model_id: env.ELEVEN_MODEL || "eleven_flash_v2_5", language_code: "ar", voice_settings: { stability: 0.45, similarity_boost: 0.8, style: 0.2, use_speaker_boost: true } })
+      });
+      if (r.ok) return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store", "X-Voice": voice } });
+      lastErr = r.status + " " + (await r.text()).slice(0, 300);
+      console.error("eleven", voice, lastErr);
+    }
+    if (!env.AZURE_KEY) return new Response(null, { status: 204, headers: { "X-Voice-Error": encodeURIComponent(lastErr) } });
   }
   if (!env.AZURE_KEY || !env.AZURE_REGION) return new Response(null, { status: 204 });
   const voice = env.AZURE_VOICE || "ar-SA-HamedNeural";
