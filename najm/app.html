@@ -113,14 +113,24 @@ frame();
 let voice=null;
 function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));const sc=x=>(/SA/i.test(x.lang)?4:0)+(/enhanced|premium|محسن/i.test(x.name+x.voiceURI)?3:0)+(/majed|ماجد/i.test(x.name)?2:0);v.sort((a,b)=>sc(b)-sc(a));voice=v[0]||null}
 if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-let unlocked=false;
-function unlock(){if(unlocked||!('speechSynthesis' in window))return;unlocked=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
-function speak(text){
+let unlocked=false;const player=new Audio();player.preload='auto';let azureOk=true;
+function silentWav(){const n=800,b=new ArrayBuffer(44+n),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);for(let i=0;i<n;i++)v.setUint8(44+i,128);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+function unlock(){if(unlocked)return;unlocked=true;try{player.src=silentWav();player.play().catch(()=>{})}catch(e){}
+  if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}
+function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'}
+async function speak(text){
+  if(azureOk){try{
+    const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+PASS},body:JSON.stringify({text})});
+    if(r.status===200){const url=URL.createObjectURL(await r.blob());player.onplay=()=>setMode('speak');player.onended=player.onerror=()=>{URL.revokeObjectURL(url);doneSpeak()};player.src=url;await player.play();return}
+    if(r.status===204)azureOk=false;
+  }catch(e){}}
+  speakDevice(text)}
+function speakDevice(text){
   if(!('speechSynthesis' in window)){setMode('idle');return}
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.95;
   u.onstart=()=>setMode('speak');
-  u.onend=u.onerror=()=>{setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'};
+  u.onend=u.onerror=doneSpeak;
   speechSynthesis.speak(u);
 }
 
@@ -144,7 +154,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,finalTxt='',listening=false;
 function listen(){
   unlock();
-  if('speechSynthesis' in window)speechSynthesis.cancel();
+  if('speechSynthesis' in window)speechSynthesis.cancel();try{player.pause()}catch(e){}
   if(listening){rec&&rec.stop();return}
   if(!SR){openKb();$('sub').textContent='استخدم المايك اللي في الكيبورد';return}
   rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=false;finalTxt='';

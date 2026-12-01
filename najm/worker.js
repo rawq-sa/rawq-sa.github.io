@@ -46,6 +46,7 @@ export default {
     }
     if (!env.NAJM_PASS || (req.headers.get("Authorization") || "") !== "Bearer " + env.NAJM_PASS)
       return new Response("مو مسموح", { status: 401 });
+    if (new URL(req.url).pathname === "/tts") return tts(req, env);
     if (!env.ANTHROPIC_KEY) return say("ما ركبت مفتاح نجم للحين.");
     let text = "", history = [];
     try {
@@ -71,3 +72,21 @@ export default {
   }
 };
 const say = t => new Response(t, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+// صوت سعودي من مايكروسوفت (حامد). بدون مفتاح يرجع 204 والتطبيق يستخدم صوت الجوال.
+const xml = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+async function tts(req, env) {
+  if (!env.AZURE_KEY || !env.AZURE_REGION) return new Response(null, { status: 204 });
+  let text = "";
+  try { text = String((await req.json()).text || "").slice(0, 1500).trim(); } catch (_) {}
+  if (!text) return new Response(null, { status: 204 });
+  const voice = env.AZURE_VOICE || "ar-SA-HamedNeural";
+  const ssml = `<speak version="1.0" xml:lang="ar-SA"><voice name="${voice}"><prosody rate="+4%">${xml(text)}</prosody></voice></speak>`;
+  const r = await fetch(`https://${env.AZURE_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: "POST",
+    headers: { "Ocp-Apim-Subscription-Key": env.AZURE_KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "najm" },
+    body: ssml
+  });
+  if (!r.ok) { console.error("tts", r.status, await r.text()); return new Response(null, { status: 204 }); }
+  return new Response(r.body, { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
+}
