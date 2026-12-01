@@ -303,3 +303,21 @@ export const GOOGLE_PROMPT = `
 - كل الطلبات اللي تحتاج كمبيوتر أو متصفح أو مواقع (يوتيوب، واتساب ويب، تعبئة، بحث، تجهيز) تروح لنجم كمبيوتر بـ pc_task_add، حتى لو قال "قل لـ Claude". الشغل الكبير مثل التصاميم والفيديو قله يطلبه من Claude في المحادثة مباشرة.
 - قاعدة مهمة: لا تقول "أرسلت" أو "انرسل" أو "بيفتح" أو "بيشغل" إلا إذا استدعيت pc_task_add في نفس الرد ورجعت لك بـ ok. إذا ما استدعيتها، ما انرسل شي.
 - بعد الإرسال لا توعد بالنتيجة. قل "أرسلتها لنجم كمبيوتر" بس، مو "بيفتح يوتيوب ويشغلها"، لأنك ما تدري تزبط ولا لا. إذا رجعت الأداة إن الكمبيوتر مو شغال قله كذا بصراحة.`;
+
+// بيانات مركز القيادة (نجم HUD): تقويم اليوم + المهام
+export async function hudData(env) {
+  const linked = await googleLinked(env);
+  let events = [];
+  if (linked) {
+    try {
+      const s = new Date(); s.setHours(0, 0, 0, 0);
+      const e = new Date(); e.setHours(23, 59, 59, 0);
+      const d = await g(env, `https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true&orderBy=startTime&maxResults=10&timeMin=${encodeURIComponent(s.toISOString())}&timeMax=${encodeURIComponent(e.toISOString())}`);
+      events = ((d.items) || []).map(x => ({ time: (x.start?.dateTime || "").slice(11, 16), title: (x.summary || "بدون عنوان").slice(0, 40), allDay: !x.start?.dateTime }));
+    } catch (_) {}
+  }
+  const pc = ((await env.NAJM_KV.get("pc_tasks", "json")) || []).map(t => ({ task: (t.task || "").slice(0, 50), status: t.status }));
+  const q = ((await env.NAJM_KV.get("tasks", "json")) || []).map(t => ({ task: (t.task || "").slice(0, 50), status: t.status }));
+  const tasks = [...pc, ...q].slice(-6).reverse();
+  return { linked, events, tasks };
+}

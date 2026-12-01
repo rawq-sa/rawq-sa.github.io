@@ -32,7 +32,8 @@ const SYSTEM = `أنت "نجم"، المساعد الشخصي لباسل. شخص
 import { APP_HTML } from "./page.js";
 import { login, authorized } from "./auth.js";
 import { msRoutes } from "./outlook.js";
-import { googleRoutes, tasksRoutes, pcRoutes, claudeWithTools, GOOGLE_PROMPT } from "./google.js";
+import { googleRoutes, tasksRoutes, pcRoutes, claudeWithTools, GOOGLE_PROMPT, hudData } from "./google.js";
+import { HUD_HTML } from "./hud_page.js";
 import { ICON512, ICON180 } from "./assets.js";
 
 const png = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(u, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } }); };
@@ -51,9 +52,11 @@ export default {
       if (path === "/icon.png") return png(ICON512);
       if (path === "/icon180.png" || path === "/apple-touch-icon.png") return png(ICON180);
       if (path === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json" } });
+      if (path === "/hud") return new Response(HUD_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
       return new Response(APP_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
     }
     if (!(await authorized(req, env))) return new Response("مو مسموح", { status: 401 });
+    if (new URL(req.url).pathname === "/hud/data") return hudResp(req, env);
     if (new URL(req.url).pathname === "/tts") return tts(req, env);
     if (new URL(req.url).pathname === "/act") return act(req, env);
     if (!env.ANTHROPIC_KEY) return say("ما ركبت مفتاح نجم للحين.");
@@ -187,4 +190,19 @@ async function weather(city) {
     if ((dl.precipitation_probability_max[0] || 0) >= 40) s += " وفيه احتمال مطر، خذ احتياطك.";
     return s;
   } catch (_) { return "ما قدرت أجيب الطقس دحين، جرب بعد شوي."; }
+}
+
+async function weatherData(city) {
+  try {
+    const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=ar`)).json();
+    const p = (g.results || [])[0]; if (!p) return null;
+    const w = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`)).json();
+    return { city: p.name, temp: Math.round(w.current.temperature_2m), hum: w.current.relative_humidity_2m, max: Math.round(w.daily.temperature_2m_max[0]), min: Math.round(w.daily.temperature_2m_min[0]) };
+  } catch (_) { return null; }
+}
+
+async function hudResp(req, env) {
+  const J = o => new Response(JSON.stringify(o), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  const [d, wx] = await Promise.all([hudData(env), weatherData("Jeddah")]);
+  return J({ ...d, weather: wx, name: "باسل" });
 }
