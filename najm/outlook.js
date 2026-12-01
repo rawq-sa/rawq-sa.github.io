@@ -19,7 +19,7 @@ export async function msRoutes(req, env) {
     const verifier = b64u(crypto.getRandomValues(new Uint8Array(32)));
     const challenge = b64u(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
     await env.NAJM_KV.put("ms_state:" + state, verifier, { expirationTtl: 900 });
-    const q = new URLSearchParams({ client_id: MS_CLIENT_ID, response_type: "code", redirect_uri: redirectUri(req.url), response_mode: "query", scope: SCOPES, state, code_challenge: challenge, code_challenge_method: "S256", prompt: "select_account", login_hint: "basil.badawood@fourseasons.com" });
+    const q = new URLSearchParams({ client_id: MS_CLIENT_ID, response_type: "code", redirect_uri: redirectUri(req.url), response_mode: "query", scope: SCOPES, state, code_challenge: challenge, code_challenge_method: "S256" });
     return Response.redirect(AUTH + "/authorize?" + q, 302);
   }
   if (u.pathname === "/ms/callback") {
