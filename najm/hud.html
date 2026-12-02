@@ -97,7 +97,7 @@ const N=1400,P=[];for(let i=0;i<N;i++){const y=1-(i+.5)/N*2,r=Math.sqrt(1-y*y),a
 const TH={rim:[185,232,255],glow:[74,166,255],core:[14,31,58],spark:[180,220,255]};
 const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
 let t=0,ang=0,amp=.06,target=.06,spin=.3,spinT=.3,mode='idle',level=0;
-function setMode(m){mode=m;target=m==='listen'?.2:m==='think'?.12:m==='speak'?.16:.06;spinT=m==='think'?.7:m==='speak'?.5:m==='listen'?.45:.3;$('mic').classList.toggle('on',m==='listen')}
+function setMode(m){mode=m;target=m==='listen'?.2:m==='think'?.12:m==='speak'?.16:.06;spinT=m==='think'?.7:m==='speak'?.5:m==='listen'?.45:.3;$('mic').classList.toggle('on',m==='listen');if(m==='idle')setTimeout(startWake,300)}
 function frame(){t+=.012;spin+=(spinT-spin)*.03;ang+=spin*.012;
  let a2=target;if(mode==='speak')a2=target+Math.abs(Math.sin(t*9))*.1;if(mode==='listen')a2=target+level*.25;amp+=(a2-amp)*.08;
  x.clearRect(0,0,W,H);const cx=W/2,cy=H/2,rad=W*.33;
@@ -141,16 +141,30 @@ async function ask(text){text=(text||'').trim();if(!text)return;$('sub').textCon
 
 /* سماع */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false,finalTxt='',silenceT=null;
-function startRec(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
+let wakeOn=true,wakeRec=null;
+const WAKE=/(^|\s)(يا\s*)?نجم\b/;
+function afterWake(x){const m=x.match(/(يا\s*)?نجم[\s،,:.-]*/);return m?x.slice(m.index+m[0].length).trim():''}
+function stopWake(){if(wakeRec){try{wakeRec.onend=wakeRec.onresult=wakeRec.onerror=null;wakeRec.abort()}catch(e){}wakeRec=null}}
+function startWake(){
+  if(!wakeOn||!SR||listening||mode==='think'||mode==='speak'||document.hidden||!PASS)return;
+  stopWake();try{wakeRec=new SR()}catch(e){return}
+  wakeRec.lang='ar-SA';wakeRec.interimResults=false;wakeRec.continuous=true;
+  wakeRec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)s+=e.results[i][0].transcript;s=s.trim();
+    if(!s||!WAKE.test(s))return;const cmd=afterWake(s);stopWake();audioCtx();stopAudio();
+    if(cmd){finalTxt='';ask(cmd)}else{setMode('listen');$('st').textContent='نعم؟';$('sub').textContent='تكلم';finalTxt='';startRec()}};
+  wakeRec.onerror=()=>{};
+  wakeRec.onend=()=>{wakeRec=null;if(wakeOn&&!listening&&mode!=='think'&&mode!=='speak'&&!document.hidden)setTimeout(startWake,500)};
+  try{wakeRec.start()}catch(e){setTimeout(startWake,900)}}
+function startRec(){stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
   rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;
   rec.onstart=()=>{listening=true;setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='تكلم، وإذا خلصت اسكت'};
   rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++)s+=e.results[i][0].transcript;if(s.trim()){finalTxt=s;$('sub').textContent=s;level=.6+Math.random()*.4;clearTimeout(silenceT);silenceT=setTimeout(()=>{try{rec.stop()}catch(e){}},1500)}};
   rec.onerror=()=>{};
   rec.onend=()=>{listening=false;level=0;clearTimeout(silenceT);if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t)}else if(mode==='listen'){setMode('idle');$('st').textContent='نجم';$('sub').textContent='اضغط وتكلم'}};
   try{rec.start()}catch(e){}}
-$('mic').onclick=()=>{audioCtx();stopAudio();if(!unlockedTTS&&'speechSynthesis'in window){unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+$('mic').onclick=()=>{audioCtx();stopAudio();stopWake();if(!unlockedTTS&&'speechSynthesis'in window){unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
   if(listening){try{rec.stop()}catch(e){}return}if(!SR){$('sub').textContent='المتصفح ما يدعم المايك';return}finalTxt='';startRec()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(rec)rec.abort()}catch(e){}listening=false;if(mode==='listen')setMode('idle')}else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(rec)rec.abort()}catch(e){}listening=false;if(mode==='listen')setMode('idle')}else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}if(mode==='idle')setTimeout(startWake,800)}});
 
 /* بيانات اللوحات */
 function esc(s){return(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]))}
@@ -181,6 +195,7 @@ $('pass').addEventListener('input',()=>{$('lerr').textContent='';if($('pass').va
 
 if(!PASS)showLock();else{greet();loadData()}
 setInterval(loadData,120000);
+setTimeout(startWake,2000);
 addEventListener('online',loadData);
 })();
 </script>

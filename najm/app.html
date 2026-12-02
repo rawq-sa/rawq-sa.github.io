@@ -148,7 +148,7 @@ if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pick
 let actx=null,src=null,azureOk=true,unlockedTTS=false;
 function audioCtx(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume().catch(()=>{})}catch(e){}return actx}
 function stopAudio(){try{src&&src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
-function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent='اضغط وتكلم'}
+function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent=wakeOn?'قل: يا نجم':'اضغط وتكلم';startWake()}
 async function speak(text){
   if(azureOk){try{
     const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text})});
@@ -193,8 +193,27 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,finalTxt='',listening=false,silenceT=null,maxT=null,retried=false,heardAny=false,startWatch=null;
 function clearTimers(){clearTimeout(silenceT);clearTimeout(maxT)}
 function killRec(){clearTimeout(startWatch);clearTimers();if(rec){try{rec.onend=rec.onerror=rec.onresult=rec.onstart=null;rec.abort()}catch(e){}rec=null}listening=false}
+// كلمة التنبيه: "يا نجم" يفتح المايك بدون زر
+let wakeOn=(store.get('najm_wake')!=='0'),wakeRec=null;
+const WAKE=/(^|\s)(يا\s*)?نجم\b/;
+function afterWake(s){const m=s.match(/(يا\s*)?نجم[\s،,:.-]*/);if(!m)return'';return s.slice(m.index+m[0].length).trim();}
+function stopWake(){if(wakeRec){try{wakeRec.onend=wakeRec.onresult=wakeRec.onerror=null;wakeRec.abort()}catch(e){}wakeRec=null}}
+function startWake(){
+  if(!wakeOn||!SR)return;
+  if(listening||mode==='think'||mode==='speak'||document.hidden)return;
+  stopWake();
+  try{wakeRec=new SR()}catch(e){return}
+  wakeRec.lang='ar-SA';wakeRec.interimResults=false;wakeRec.continuous=true;wakeRec.maxAlternatives=1;
+  wakeRec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)s+=e.results[i][0].transcript;s=s.trim();
+    if(!s||!WAKE.test(s))return;
+    const cmd=afterWake(s);stopWake();audioCtx();stopAudio();
+    if(cmd){finalTxt='';heardAny=false;$('heard').textContent=cmd;ask(cmd,true)}else{listen()}};
+  wakeRec.onerror=()=>{};
+  wakeRec.onend=()=>{wakeRec=null;if(wakeOn&&!listening&&mode!=='think'&&mode!=='speak'&&!document.hidden)setTimeout(startWake,500)};
+  try{wakeRec.start()}catch(e){setTimeout(startWake,900)}
+}
 function startRec(){
-  try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
+  stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
   rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
   // حارس: إذا المايك ما صحّى خلال ثانية (يصير بعد الرجوع للتطبيق)، يعيد من جديد مرة
   clearTimeout(startWatch);startWatch=setTimeout(()=>{if(!listening&&mode==='listen'){if(!retried){retried=true;try{rec.abort()}catch(e){}setTimeout(()=>{try{startRec()}catch(e){}},200)}else{setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent='المايك احتاج ثانية، جرب مرة ثانية'}}},1200);
@@ -209,16 +228,17 @@ function startRec(){
   rec.onend=()=>{listening=false;level=0;clearTimers();
     if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t,true);return}
     if(!retried&&mode==='listen'){retried=true;setTimeout(()=>{try{startRec()}catch(e){}},150);return}
-    if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent='اضغط وتكلم'}};
+    if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent=wakeOn?'قل: يا نجم':'اضغط وتكلم';startWake()}};
   rec.start();
 }
 // لما تطلع من التطبيق وترجع: آبل توقف المايك والصوت، فنصفّرها عشان أول ضغطة تشتغل
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){killRec();if(mode==='listen'){setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent=''}}
-  else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}}
+  else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}if(mode==='idle')startWake()}
 });
+if(document.hidden){}else{setTimeout(startWake,1500)}
 function listen(){
-  audioCtx();stopAudio();
+  audioCtx();stopAudio();stopWake();
   if(listening){clearTimers();try{rec.stop()}catch(e){}return}
   killRec();
   if(!SR){openKb();$('sub').textContent='استخدم المايك اللي في الكيبورد';return}
