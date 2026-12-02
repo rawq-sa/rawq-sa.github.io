@@ -39,6 +39,10 @@ canvas{width:100%;height:100%;display:block}
 .say{text-align:center;min-height:44px;padding:0 8px}
 .say .st{font-size:19px;font-weight:600}
 .say .sub{font-size:13px;color:var(--dim);margin-top:3px;max-width:340px}
+.reply{width:100%;max-width:560px;margin-top:4px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;backdrop-filter:blur(6px);text-align:right;max-height:min(42vh,320px);overflow-y:auto;font-size:15px;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--ink);box-shadow:0 0 26px rgba(73,198,255,.12);-webkit-user-select:text;user-select:text}
+.reply .rh{font-size:11px;letter-spacing:2px;color:var(--cy);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.reply .rx{cursor:pointer;color:var(--dim);font-size:16px;line-height:1;padding:0 4px}
+.reply::-webkit-scrollbar{width:7px}.reply::-webkit-scrollbar-thumb{background:rgba(73,198,255,.35);border-radius:4px}
 .mic{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#49c6ff,#1c7aa8);border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 0 22px rgba(73,198,255,.45);cursor:pointer;transition:transform .12s}
 .mic:active{transform:scale(.94)}
 .mic.on{background:linear-gradient(180deg,#8fe0ff,#2aa0d8)}
@@ -74,6 +78,7 @@ canvas{width:100%;height:100%;display:block}
       <div class="stage"><canvas id="c"></canvas></div>
       <div class="say"><div class="st" id="st">—</div><div class="sub" id="sub">اضغط وتكلم</div></div>
       <button class="mic" id="mic" aria-label="تكلم"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#042" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+      <div class="reply" id="reply" hidden><div class="rh"><span id="rh">نجم</span><span class="rx" id="rx" title="إخفاء">✕</span></div><div id="rbody"></div></div>
     </div>
     <div class="col">
       <div class="panel"><h3>مهام نجم</h3><div id="tasks"><div class="empty">—</div></div></div>
@@ -135,11 +140,12 @@ async function speak(text){
   if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.95;u.onstart=()=>setMode('speak');u.onend=()=>setMode('idle');speechSynthesis.speak(u)}else setMode('idle')}
 
 /* إرسال */
+function showReply(t){const b=$('rbody');b.textContent=t||'';$('reply').hidden=!(t&&t.trim());$('reply').scrollTop=0}
 async function ask(text){text=(text||'').trim();if(!text)return;$('sub').textContent=text;$('st').textContent='لحظة';setMode('think');
   try{const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text,history:hist.slice(-12)})});
     if(r.status===401){PASS='';store.del('najm_sess');showLock('انتهت الجلسة، اكتب الرمز');setMode('idle');return}
     const reply=(await r.text()).trim();hist.push({role:'user',content:text},{role:'assistant',content:reply});hist=hist.slice(-20);
-    $('st').textContent='نجم';$('sub').textContent=reply;speak(reply);loadData();}
+    $('st').textContent='نجم';$('sub').textContent='';showReply(reply);speak(reply);loadData();}
   catch(e){setMode('idle');$('st').textContent='ما في اتصال';$('sub').textContent='تأكد من النت'}}
 
 /* سماع */
@@ -167,6 +173,7 @@ function startRec(){stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){
   try{rec.start()}catch(e){}}
 $('mic').onclick=()=>{audioCtx();stopAudio();stopWake();if(!unlockedTTS&&'speechSynthesis'in window){unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
   if(listening){try{rec.stop()}catch(e){}return}if(!SR){$('sub').textContent='المتصفح ما يدعم المايك';return}finalTxt='';startRec()};
+$('rx').onclick=()=>{$('reply').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(rec)rec.abort()}catch(e){}listening=false;if(mode==='listen')setMode('idle')}else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}if(mode==='idle')setTimeout(startWake,800)}});
 
 /* بيانات اللوحات */
