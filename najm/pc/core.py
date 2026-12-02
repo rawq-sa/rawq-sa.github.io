@@ -5,7 +5,7 @@
 أي إرسال/نشر/دفع/حذف ما يصير إلا بعد موافقة باسل.
 لإيقافه: سكّر النافذة السودا.
 """
-import base64, json, os, sys, time, threading, urllib.request, urllib.error, ctypes, hashlib, subprocess, glob
+import base64, json, os, sys, time, threading, urllib.request, urllib.error, ctypes, hashlib, subprocess, glob, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW_CORE = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/core.py"
@@ -136,8 +136,26 @@ def openapp(name):
     except Exception:
         return "ما لقيت تطبيق بهالاسم: " + name
 
+APP_WORDS = {"واتساب": "whatsapp", "وتساب": "whatsapp", "ديسكورد": "discord", "discord": "discord",
+            "انستقرام": "instagram", "انستا": "instagram", "instagram": "instagram",
+            "تيليقرام": "telegram", "تلقرام": "telegram", "تلجرام": "telegram",
+            "سبوتيفاي": "spotify", "spotify": "spotify", "ستيم": "steam", "steam": "steam",
+            "فالورانت": "valorant", "valorant": "valorant", "فورتنايت": "fortnite", "fortnite": "fortnite",
+            "نتفلكس": "netflix", "netflix": "netflix", "ثريدز": "threads", "روبلوكس": "roblox",
+            "ايبك": "epic", "epic": "epic", "اوبرا": "opera"}
+WEB_WORDS = ("يوتيوب", "youtube", "قوقل", "جوجل", "google", "تويتر", "twitter", "موقع", "x.com", "http")
 def run_task(page, task):
     tid = task["id"]
+    txt = str(task.get("task", "")).lower()
+    # اختصار مضمون: فتح تطبيق مثبت مباشرة (مو نسخة الويب)
+    if re.search(r"(افتح|افتحلي|شغل|شغّل|فتح)", txt) and not any(w in txt for w in WEB_WORDS):
+        for ar, en in APP_WORDS.items():
+            if ar in txt:
+                r = openapp(en)
+                log("open_app مباشر:", en, r)
+                if r.startswith("فتحت"):
+                    return "done", r
+                break
     try:
         mem = najm("GET", "/pc/memory").get("memory", [])
     except Exception:
