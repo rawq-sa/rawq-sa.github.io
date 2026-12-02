@@ -209,13 +209,23 @@ def main():
             try:
                 t = najm("GET", "/pc/next")
                 if t.get("id"):
-                    try:
-                        page = new_tab()
-                        status, result = run_task(page, t)
-                    except urllib.error.HTTPError as e:
-                        status, result = "failed", "مشكلة في مفتاح Anthropic أو الرصيد (%s)." % e.code
-                    except Exception as e:
-                        status, result = "failed", "صار خلل: " + str(e)[:150]
+                    status, result = "failed", ""
+                    for attempt in range(2):
+                        try:
+                            page = new_tab()
+                            status, result = run_task(page, t)
+                        except urllib.error.HTTPError as e:
+                            status, result = "failed", "مشكلة في المفتاح أو الرصيد (%s)." % e.code
+                        except Exception as e:
+                            status, result = "failed", "صار خلل: " + str(e)[:150]
+                        low = (str(result) or "").lower()
+                        if status == "failed" and attempt == 0 and any(k in low for k in ["closed", "browser", "target", "crash", "disconnected"]):
+                            log("المتصفح مقفول، بفتحه من جديد وأعيد المحاولة")
+                            try: ctx = launch(p)
+                            except Exception: pass
+                            time.sleep(2)
+                            continue
+                        break
                     najm("POST", "/pc/update", {"id": t["id"], "status": status, "result": result})
                     log("النتيجة:", status, result)
             except RuntimeError:
