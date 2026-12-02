@@ -103,6 +103,27 @@ def wait_confirm(tid, question):
     return ans
 
 APP_URIS = {"discord": "discord://", "spotify": "spotify:", "steam": "steam://open/main", "whatsapp": "whatsapp://", "telegram": "tg://", "epic": "com.epicgames.launcher://open", "netflix": "netflix://"}
+
+WEB_WORDS = ["يوتيوب", "youtube", "قوقل", "جوجل", "google", "تويتر", "twitter", " اكس", "موقع", "http", "رابط", "قوغل"]
+
+APP_WORDS = {
+    "واتساب": "whatsapp", "واتس اب": "whatsapp", "whatsapp": "whatsapp",
+    "انستقرام": "instagram", "انستغرام": "instagram", "انستا": "instagram", "instagram": "instagram",
+    "ديسكورد": "discord", "discord": "discord",
+    "تيليقرام": "telegram", "تيليجرام": "telegram", "تلقرام": "telegram", "telegram": "telegram",
+    "سبوتيفاي": "spotify", "سبوتفاي": "spotify", "spotify": "spotify",
+    "ستيم": "steam", "steam": "steam",
+    "فالورانت": "valorant", "valorant": "valorant",
+    "نتفلكس": "netflix", "نيتفلكس": "netflix", "netflix": "netflix",
+    "ايبك": "epic", "ايبك قيمز": "epic games launcher", "epic": "epic",
+    "اوبرا": "opera", "opera": "opera",
+    "فايف ام": "fivem", "فايف إم": "fivem", "فايف am": "fivem", "فايفم": "fivem", "فايف": "fivem", "fivem": "fivem",
+    "روكستار": "rockstar games launcher", "rockstar": "rockstar games launcher",
+    "قراند": "gta", "جي تي ايه": "gta", "gta": "gta",
+    "اوبي اس": "obs", "obs": "obs",
+    "تيم فيور": "teamviewer", "تيم فيوور": "teamviewer", "teamviewer": "teamviewer",
+    "تيك توك لايف": "tiktok live studio", "tiktok live": "tiktok live studio",
+}
 def openapp(name):
     n = (name or "").strip().lower()
     toks = [t for t in n.split() if t]
