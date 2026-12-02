@@ -5,7 +5,7 @@
 أي إرسال/نشر/دفع/حذف ما يصير إلا بعد موافقة باسل.
 لإيقافه: سكّر النافذة السودا.
 """
-import base64, json, os, sys, time, threading, urllib.request, urllib.error, ctypes, hashlib
+import base64, json, os, sys, time, threading, urllib.request, urllib.error, ctypes, hashlib, subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW_CORE = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/core.py"
@@ -166,16 +166,33 @@ def main():
         print("config.txt ناقص: لازم NAJM_PASS"); input(); return
     from playwright.sync_api import sync_playwright
     log("نجم كمبيوتر شغال ✓  (سكّر النافذة عشان توقفه)")
+    def _cdp(pw):
+        b = pw.chromium.connect_over_cdp("http://127.0.0.1:9222")
+        return b.contexts[0] if b.contexts else b.new_context()
     def launch(pw):
-        # كروم نجم الخاص: يملكه نجم، يفتحه ويديره بنفسه، وباسل يسجّل دخوله فيه مرة وحدة
-        prof = os.path.join(HERE, "najm_browser")
+        # يتحكم بنفس كروم باسل (نفس النافذة، تبويبات جديدة) زي Claude بالضبط — عن طريق منفذ تحكم CDP
         try:
-            return pw.chromium.launch_persistent_context(prof, channel="chrome", headless=False,
-                                                         args=["--no-first-run"],
-                                                         viewport=None, locale="ar-SA")
+            return _cdp(pw)  # كروم باسل شغّال أصلاً بمنفذ تحكم
         except Exception:
-            return pw.chromium.launch_persistent_context(prof, headless=False,
-                                                         viewport={"width": W, "height": H}, locale="ar-SA")
+            pass
+        # افتح كروم باسل الحقيقي بحسابه وتبويباته + منفذ تحكم
+        prof = os.path.expandvars(r"%LOCALAPPDATA%\Google\Chrome\User Data")
+        exe = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+        if not os.path.exists(exe):
+            exe = r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"
+        try:
+            subprocess.Popen([exe, "--remote-debugging-port=9222", "--restore-last-session",
+                              "--user-data-dir=" + prof, "--profile-directory=Default", "--no-first-run"])
+            for _ in range(12):
+                time.sleep(1)
+                try:
+                    return _cdp(pw)
+                except Exception:
+                    pass
+        except Exception as e:
+            log("ما قدرت أفتح كروم حقك:", str(e)[:70])
+        # احتياط أخير: كروم خاص بنجم
+        return pw.chromium.launch_persistent_context(os.path.join(HERE, "najm_browser"), channel="chrome", headless=False, args=["--no-first-run"], viewport=None, locale="ar-SA")
     with sync_playwright() as p:
         ctx = launch(p)
         page = None
@@ -217,8 +234,6 @@ def main():
                     new = urllib.request.urlopen(req, timeout=15).read()
                     if new and b"def main" in new and hashlib.md5(new).hexdigest() != hashlib.md5(cur).hexdigest():
                         log("فيه تحديث جديد، بحدّث نفسي")
-                        try: ctx.close()
-                        except Exception: pass
                         os._exit(42)
                 except Exception:
                     pass
