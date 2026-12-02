@@ -144,6 +144,17 @@ APP_WORDS = {"واتساب": "whatsapp", "وتساب": "whatsapp", "ديسكور
             "نتفلكس": "netflix", "netflix": "netflix", "ثريدز": "threads", "روبلوكس": "roblox",
             "ايبك": "epic", "epic": "epic", "اوبرا": "opera"}
 WEB_WORDS = ("يوتيوب", "youtube", "قوقل", "جوجل", "google", "تويتر", "twitter", "موقع", "x.com", "http")
+def detect_app(txt):
+    txt = (txt or "").lower()
+    if not re.search(r"(افتح|افتحلي|شغل|شغّل|فتح)", txt):
+        return None
+    if any(w in txt for w in WEB_WORDS):
+        return None
+    for ar, en in APP_WORDS.items():
+        if ar in txt:
+            return en
+    return None
+
 def run_task(page, task):
     tid = task["id"]
     txt = str(task.get("task", "")).lower()
@@ -266,6 +277,15 @@ def main():
             try:
                 t = najm("GET", "/pc/next")
                 if t.get("id"):
+                    appkey = detect_app(t.get("task", ""))
+                    if appkey:
+                        # طلب فتح تطبيق: افتحه مباشرة بدون ما نفتح كروم
+                        r = openapp(appkey)
+                        log("open_app مباشر:", appkey, r)
+                        st = "done" if r.startswith("فتحت") else "failed"
+                        najm("POST", "/pc/update", {"id": t["id"], "status": st, "result": r})
+                        time.sleep(4)
+                        continue
                     status, result = "failed", ""
                     for attempt in range(2):
                         try:
