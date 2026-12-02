@@ -105,51 +105,49 @@ def wait_confirm(tid, question):
 APP_URIS = {"discord": "discord://", "spotify": "spotify:", "steam": "steam://open/main", "whatsapp": "whatsapp://", "telegram": "tg://", "epic": "com.epicgames.launcher://open", "netflix": "netflix://"}
 def openapp(name):
     n = (name or "").strip().lower()
+    toks = [t for t in n.split() if t]
+    dirs = [os.path.expandvars("%APPDATA%/Microsoft/Windows/Start Menu/Programs"),
+            os.path.expandvars("%ProgramData%/Microsoft/Windows/Start Menu/Programs"),
+            os.path.expandvars("%USERPROFILE%/Desktop"),
+            os.path.expandvars("%PUBLIC%/Desktop")]
+    # 1) ندوّر على اختصار البرنامج نفسه (يمسك النسخة بالضبط مثل كناري)
+    hit, hit_score = None, -1
+    for d in dirs:
+        try:
+            for f in glob.glob(d + "/**/*.lnk", recursive=True):
+                base = os.path.splitext(os.path.basename(f))[0].lower()
+                if toks and all(t in base for t in toks):
+                    score = 100 - len(base)  # الأقرب طولاً للاسم أفضل
+                    if score > hit_score:
+                        hit, hit_score = f, score
+        except Exception:
+            pass
+    if hit:
+        try:
+            os.startfile(hit); return "فتحت " + os.path.splitext(os.path.basename(hit))[0]
+        except Exception as e:
+            return "ما قدرت أفتحه: " + str(e)[:80]
+    # 2) بروتوكول معروف (لتطبيقات المتجر بدون اختصار مثل واتساب)
     for k, uri in APP_URIS.items():
         if k in n:
             try:
                 os.startfile(uri); return "فتحت " + name
             except Exception:
                 pass
-    dirs = [os.path.expandvars(r"%APPDATA%/Microsoft/Windows/Start Menu/Programs"),
-            os.path.expandvars(r"%ProgramData%/Microsoft/Windows/Start Menu/Programs"),
-            os.path.expandvars(r"%USERPROFILE%/Desktop"),
-            os.path.expandvars(r"%PUBLIC%/Desktop")]
-    hit = None
-    for d in dirs:
-        try:
-            for f in glob.glob(d + "/**/*.lnk", recursive=True):
-                base = os.path.splitext(os.path.basename(f))[0].lower()
-                if n and (n in base or base in n):
-                    hit = f; break
-        except Exception:
-            pass
-        if hit:
-            break
-    if hit:
-        try:
-            os.startfile(hit); return "فتحت " + os.path.splitext(os.path.basename(hit))[0]
-        except Exception as e:
-            return "ما قدرت أفتحه: " + str(e)[:80]
+    # 3) محاولة أخيرة
     try:
         os.startfile(name); return "فتحت " + name
     except Exception:
         return "ما لقيت تطبيق بهالاسم: " + name
 
-APP_WORDS = {"واتساب": "whatsapp", "وتساب": "whatsapp", "ديسكورد": "discord", "discord": "discord",
-            "انستقرام": "instagram", "انستا": "instagram", "instagram": "instagram",
-            "تيليقرام": "telegram", "تلقرام": "telegram", "تلجرام": "telegram",
-            "سبوتيفاي": "spotify", "spotify": "spotify", "ستيم": "steam", "steam": "steam",
-            "فالورانت": "valorant", "valorant": "valorant", "فورتنايت": "fortnite", "fortnite": "fortnite",
-            "نتفلكس": "netflix", "netflix": "netflix", "ثريدز": "threads", "روبلوكس": "roblox",
-            "ايبك": "epic", "epic": "epic", "اوبرا": "opera"}
-WEB_WORDS = ("يوتيوب", "youtube", "قوقل", "جوجل", "google", "تويتر", "twitter", "موقع", "x.com", "http")
 def detect_app(txt):
     txt = (txt or "").lower()
     if not re.search(r"(افتح|افتحلي|شغل|شغّل|فتح)", txt):
         return None
     if any(w in txt for w in WEB_WORDS):
         return None
+    if ("كناري" in txt or "canary" in txt) and ("ديسكورد" in txt or "discord" in txt or "كناري" in txt):
+        return "discord canary"
     for ar, en in APP_WORDS.items():
         if ar in txt:
             return en
