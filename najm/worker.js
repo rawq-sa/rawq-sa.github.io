@@ -37,6 +37,7 @@ import { HUD_HTML } from "./hud_page.js";
 import { ICON512, ICON180 } from "./assets.js";
 
 const png = b64 => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Response(u, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } }); };
+const MANIFEST_HUD = JSON.stringify({ name: "نجم مركز القيادة", short_name: "نجم", start_url: "/hud", display: "standalone", background_color: "#04070f", theme_color: "#04070f", lang: "ar", dir: "rtl", icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }, { src: "/icon180.png", sizes: "180x180", type: "image/png" }] });
 const MANIFEST = JSON.stringify({ name: "نجم", short_name: "نجم", start_url: "/", display: "standalone", background_color: "#000000", theme_color: "#000000", lang: "ar", dir: "rtl",
   icons: [{ src: "/icon.png", sizes: "512x512", type: "image/png" }, { src: "/icon180.png", sizes: "180x180", type: "image/png" }] });
 
@@ -53,6 +54,7 @@ export default {
       if (path === "/icon.png") return png(ICON512);
       if (path === "/icon180.png" || path === "/apple-touch-icon.png") return png(ICON180);
       if (path === "/manifest.webmanifest") return new Response(MANIFEST, { headers: { "Content-Type": "application/manifest+json" } });
+      if (path === "/manifest-hud.webmanifest") return new Response(MANIFEST_HUD, { headers: { "Content-Type": "application/manifest+json" } });
       if (path === "/hud") return new Response(HUD_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
       return new Response(APP_HTML, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
     }
