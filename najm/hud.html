@@ -153,6 +153,10 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,l
 let wakeOn=true,wakeRec=null;
 const WAKE=/(^|\s)(يا\s*)?نجم\b/;
 function afterWake(x){const m=x.match(/(يا\s*)?نجم[\s،,:.-]*/);return m?x.slice(m.index+m[0].length).trim():''}
+let micGranted=false,micAsked=false;
+async function warmMic(){if(micGranted)return true;micAsked=true;
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());micGranted=true;if(mode==='idle')startWake();return true}
+  catch(e){micGranted=false;$('sub').textContent='محتاج إذن المايكروفون — اسمح به من 🔒 فوق';return false}}
 function stopWake(){if(wakeRec){try{wakeRec.onend=wakeRec.onresult=wakeRec.onerror=null;wakeRec.abort()}catch(e){}wakeRec=null}}
 function startWake(){
   if(!wakeOn||!SR||listening||mode==='think'||mode==='speak'||document.hidden||!PASS)return;
@@ -161,7 +165,7 @@ function startWake(){
   wakeRec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)s+=e.results[i][0].transcript;s=s.trim();
     if(!s||!WAKE.test(s))return;const cmd=afterWake(s);stopWake();audioCtx();stopAudio();
     if(cmd){finalTxt='';ask(cmd)}else{setMode('listen');$('st').textContent='نعم؟';$('sub').textContent='تكلم';finalTxt='';startRec()}};
-  wakeRec.onerror=()=>{};
+  wakeRec.onerror=ev=>{if(ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')){micGranted=false;$('st').textContent='نجم';$('sub').textContent='اضغط المايك مرة وامنح الإذن عشان يشتغل "يا نجم"'}};
   wakeRec.onend=()=>{wakeRec=null;if(wakeOn&&!listening&&mode!=='think'&&mode!=='speak'&&!document.hidden)setTimeout(startWake,500)};
   try{wakeRec.start()}catch(e){setTimeout(startWake,900)}}
 function startRec(){stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
@@ -171,8 +175,9 @@ function startRec(){stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){
   rec.onerror=()=>{};
   rec.onend=()=>{listening=false;level=0;clearTimeout(silenceT);if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t)}else if(mode==='listen'){setMode('idle');$('st').textContent='نجم';$('sub').textContent='اضغط وتكلم'}};
   try{rec.start()}catch(e){}}
-$('mic').onclick=()=>{audioCtx();stopAudio();stopWake();if(!unlockedTTS&&'speechSynthesis'in window){unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
-  if(listening){try{rec.stop()}catch(e){}return}if(!SR){$('sub').textContent='المتصفح ما يدعم المايك';return}finalTxt='';startRec()};
+$('mic').onclick=async()=>{audioCtx();stopAudio();stopWake();if(!unlockedTTS&&'speechSynthesis'in window){unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+  if(listening){try{rec.stop()}catch(e){}return}if(!SR){$('sub').textContent='المتصفح ما يدعم المايك';return}
+  if(!micGranted){const ok=await warmMic();if(!ok)return}finalTxt='';startRec()};
 $('rx').onclick=()=>{$('reply').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.hidden){try{if(rec)rec.abort()}catch(e){}listening=false;if(mode==='listen')setMode('idle')}else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}if(mode==='idle')setTimeout(startWake,800)}});
 
@@ -198,12 +203,12 @@ function showLock(msg){$('lock').hidden=false;$('lerr').textContent=msg||''}
 $('go').onclick=async()=>{const v=$('pass').value.replace(/\D/g,'');if(v.length!==6){$('lerr').textContent='الرمز ٦ أرقام';return}
   $('go').disabled=true;$('lerr').textContent='';
   try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v})});const d=await r.json().catch(()=>({}));
-    if(r.ok&&d.token){PASS=d.token;store.set('najm_sess',d.token);$('pass').value='';$('lock').hidden=true;audioCtx();greet();loadData()}
+    if(r.ok&&d.token){PASS=d.token;store.set('najm_sess',d.token);$('pass').value='';$('lock').hidden=true;audioCtx();warmMic();greet();loadData()}
     else $('lerr').textContent=d.error||'الرمز غلط أو انتهى';}
   catch(e){$('lerr').textContent='ما في اتصال'}$('go').disabled=false};
 $('pass').addEventListener('input',()=>{$('lerr').textContent='';if($('pass').value.replace(/\D/g,'').length===6)$('go').click()});
 
-if(!PASS)showLock();else{greet();loadData()}
+if(!PASS)showLock();else{greet();loadData();warmMic()}
 setInterval(loadData,120000);
 setTimeout(startWake,2000);
 addEventListener('online',loadData);
