@@ -19,30 +19,26 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#0d1626;border-bottom:1px solid rgba(90,150,220,.18)}
 .bar .d{width:11px;height:11px;border-radius:50%}
 .bar .u{margin:0 auto;font-size:11px;color:#8aa0bf;background:#0a1322;border:1px solid rgba(90,150,220,.2);border-radius:8px;padding:3px 16px}
-.floor{position:relative;width:100%;aspect-ratio:1/0.82;overflow:hidden;
- background:
-  linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.30)),
-  repeating-linear-gradient(90deg,#b2905c 0 5.5%,#a8875170 5.5% 11%)}
-.wall{position:absolute;left:0;right:0;top:0;height:9%;background:linear-gradient(180deg,#0e2947,#0b1f38);border-bottom:2px solid #081524;display:flex;align-items:center;justify-content:center}
-.wall b{font-size:11px;letter-spacing:3px;color:#8fe0ff;text-shadow:0 0 10px rgba(80,170,255,.6)}
-.room{position:absolute;border:1.5px solid rgba(120,180,240,.28);border-radius:10px;background:rgba(10,24,44,.28)}
-.room .rl{position:absolute;top:4px;right:8px;font-size:10px;font-weight:600;color:#bcd6f5;letter-spacing:.5px}
-.fur{position:absolute;border-radius:5px}
-.desk{position:absolute;width:12%;height:7%;background:#6f5632;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.3)}
-.desk::after{content:"";position:absolute;left:30%;top:-32%;width:40%;height:42%;background:#12222f;border-radius:2px;box-shadow:inset 0 0 0 2px #1d6fa8}
-.ch{position:absolute;width:7.5%;z-index:5;transition:left 3s linear,top 3s linear;cursor:pointer;text-align:center}
-.ch .body{transition:transform .2s}
-.ch.walk .body{animation:stp .4s ease-in-out infinite}
-@keyframes stp{0%,100%{transform:translateY(0)}50%{transform:translateY(-10%)}}
-.ch .nm{font-size:8.5px;color:#06121f;background:rgba(255,255,255,.72);border-radius:6px;padding:0 5px;display:inline-block;margin-top:-3px;font-weight:700;white-space:nowrap;position:relative;z-index:2}
-.ch .bub{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:9px;padding:3px 7px;border-radius:9px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.floor{position:relative;width:100%;aspect-ratio:1/0.82;overflow:hidden}
+.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.52) saturate(.9) blur(2px);transform:scale(1.06)}
+.floor .vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,20,.25),rgba(2,6,14,.55))}
+.ch{position:absolute;z-index:5;cursor:pointer;transition:left 3.2s linear,top 3.2s linear;text-align:center;will-change:left,top}
+.ch .sh{position:absolute;left:50%;bottom:-4%;width:62%;height:9%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);border-radius:50%}
+.ch img{width:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .2s}
+.ch.walk img{animation:stp .42s ease-in-out infinite}
+@keyframes stp{0%,100%{transform:translateY(0) var(--f)}50%{transform:translateY(-4%) var(--f)}}
+.ch .nm{position:absolute;bottom:101%;left:50%;transform:translateX(-50%);font-size:9px;color:#06121f;background:rgba(255,255,255,.82);border-radius:7px;padding:1px 7px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .2s}
+.ch:hover .nm{opacity:1}
+.ch .bub{position:absolute;bottom:108%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:10px;padding:4px 9px;border-radius:11px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 5px 14px rgba(0,0,0,.6)}
 .ch .bub.show{opacity:1}
+.ch .bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
 .hint{text-align:center;font-size:12px;color:#7f9bc0;margin-top:10px}
 .sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
 .sheet.show{display:flex}
 .card{width:min(460px,96vw);margin:0 8px calc(14px + env(safe-area-inset-bottom,0px));background:#0b1626;border:1px solid rgba(90,200,255,.3);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .card .top{display:flex;align-items:center;gap:12px}
-.card .ic{width:50px;height:50px;flex-shrink:0}
+.card .ic{width:48px;height:64px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
+.card .ic img{max-width:100%;max-height:100%}
 .card h3{font-size:19px}.card .r{font-size:12px;color:#7fb0e0;margin-top:2px}
 .card .x{margin-right:auto;color:#7f9bc0;font-size:20px;cursor:pointer;padding:0 6px}
 .card .desc{font-size:14px;line-height:1.7;color:#cfe0f5;margin-top:12px}
@@ -53,11 +49,11 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 </style>
 </head>
 <body>
-<div class="hd"><h1>استوديو روق</h1><p>شركة الذكاء الاصطناعي — الموظفون يشتغلون على مدار الساعة</p></div>
+<div class="hd"><h1>استوديو روق</h1><p>شركة الذكاء الاصطناعي — الفريق يشتغل على مدار الساعة</p></div>
 <div class="win">
   <div class="frame">
     <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="u">rawq-studio</span></div>
-    <div class="floor" id="floor"><div class="wall"><b>روق · RAWQ STUDIO</b></div></div>
+    <div class="floor" id="floor"><div class="bgimg"></div><div class="vig"></div></div>
   </div>
   <div class="hint">اضغط أي موظف تشوف مهامه وصلاحياته وآخر شغله</div>
 </div>
@@ -69,53 +65,36 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 
 <script>
 const floor=document.getElementById('floor');
-// غرف
-const ROOMS=[
- {x:2,y:13,w:24,h:27,l:'الموارد البشرية'},
- {x:30,y:12,w:40,h:17,l:'الاجتماعات'},
- {x:74,y:13,w:24,h:27,l:'المدير'},
- {x:2,y:70,w:24,h:27,l:'الألعاب'},
- {x:30,y:70,w:26,h:27,l:'الاستراحة'},
- {x:60,y:70,w:24,h:27,l:'الكوفي'}];
-ROOMS.forEach(r=>{const d=document.createElement('div');d.className='room';d.style.cssText=`left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%`;d.innerHTML=`<span class="rl">${r.l}</span>`;floor.appendChild(d)});
-// أثاث بسيط
-function furn(x,y,w,h,c){const f=document.createElement('div');f.className='fur';f.style.cssText=`left:${x}%;top:${y}%;width:${w}%;height:${h}%;background:${c}`;floor.appendChild(f)}
-furn(40,19,20,6,'#5a451f');            // طاولة اجتماعات
-furn(6,80,16,10,'#2a3550');furn(9,84,4,4,'#1d6fa8'); // تلفزيون ألعاب
-furn(33,80,13,9,'#3a5068');            // كنبة استراحة
-furn(63,76,16,4,'#3a2f1d');            // بار كوفي
-// مكاتب مفتوحة (٥)
-const DX=[31,42,53,64,75];
-DX.forEach(x=>{const d=document.createElement('div');d.className='desk';d.style.cssText=`left:${x}%;top:50%`;floor.appendChild(d)});
-// شخصية (منظر علوي)
-function avatar(shirt,hair,hijab){
- const head=hijab?`<path d="M8 11 q12 -11 24 0 l0 10 q-12 7 -24 0z" fill="${hair}"/><circle cx="20" cy="15" r="7.5" fill="#e8c9a8"/>`
-  :`<circle cx="20" cy="15" r="8" fill="#e8c9a8"/><path d="M12 13 a8 8 0 0 1 16 0 q-8 -5 -16 0z" fill="${hair}"/>`;
- return `<svg viewBox="0 0 40 40" width="100%" xmlns="http://www.w3.org/2000/svg"><ellipse cx="20" cy="33" rx="12" ry="3.5" fill="rgba(0,0,0,.28)"/><path d="M7 34 q13 -16 26 0z" fill="${shirt}"/>${head}</svg>`}
-const WP={hr:[13,26],meet:[50,20],mgr:[86,26],game:[13,82],lounge:[42,82],coffee:[71,82]};
+// الفريق + صورته + موقعه (بالنسبة المئوية؛ top = موقع القدمين)
 const PEOPLE=[
- {name:'نجم',role:'المدير · نائب المؤسس',shirt:'#24406e',hair:'#1c1c22',hijab:false,home:[86,30],roam:['meet','hr','game','lounge','coffee'],lazy:.3,status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',lines:['وش أنجزنا اليوم؟','ركزوا يا شباب 💪']},
- {name:'دانة',role:'الموارد البشرية (HR)',shirt:'#9c4f86',hair:'#2a1f18',hijab:true,home:[13,30],roam:['meet','coffee','lounge'],lazy:.45,status:'شغّال',desc:'المهام: تنظّم الفريق، توزّع المهام، وتتابع أداء كل موظف.',perm:'صلاحية كاملة · تلقائي',lines:['الفريق منظّم ✅','اجتماع بعد شوي 🗓️']},
- {name:'فيصل',role:'موظف المحتوى',shirt:'#c0603a',hair:'#20160f',hijab:false,home:[31,58],roam:['meet','coffee'],lazy:.8,status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',lines:['طالع لكم بطاقات 🔥','جمعة وجاهز']},
- {name:'سارة',role:'موظف التسويق',shirt:'#7b4fb0',hair:'#241a30',hijab:true,home:[42,58],roam:['game','lounge','meet'],lazy:.45,status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',lines:['الريل هذا بيولع 🎬','تيك توك ينادينا']},
- {name:'مروان',role:'موظف المجتمع',shirt:'#3a7ca5',hair:'#161616',hijab:false,home:[53,58],roam:['lounge','coffee'],lazy:.5,status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',lines:['وصلتني ملاحظة ❤️','اللاعبين يبون وضع جديد']},
- {name:'لمى',role:'موظف التحليل',shirt:'#4fb08a',hair:'#2a1f18',hijab:true,home:[64,58],roam:['meet','coffee'],lazy:.55,status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
- {name:'ريم',role:'الأفكار والتطوير',shirt:'#d19a3a',hair:'#241a12',hijab:true,home:[75,58],roam:['game','lounge'],lazy:.4,status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']}];
-const sheet=document.getElementById('sheet');
-PEOPLE.forEach(p=>{const d=document.createElement('div');d.className='ch';d.style.left=p.home[0]+'%';d.style.top=p.home[1]+'%';
- d.innerHTML=`<div class="bub"></div><div class="body">${avatar(p.shirt,p.hair,p.hijab)}</div><div class="nm">${p.name}</div>`;
- d.onclick=()=>showCard(p);floor.appendChild(d);p.el=d;p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0});
-function moveTo(p,x,y){p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=y+'%';p.cx=x;clearTimeout(p._t);p._t=setTimeout(()=>p.el.classList.remove('walk'),3000)}
-function wander(p){if(Math.random()<p.lazy){moveTo(p,p.home[0],p.home[1])}else{const w=WP[p.roam[Math.floor(Math.random()*p.roam.length)]];moveTo(p,w[0],w[1])}setTimeout(()=>wander(p),3400+Math.random()*4500)}
-PEOPLE.forEach(p=>setTimeout(()=>wander(p),800+Math.random()*3000));
+ {img:'sprites/c1.png',name:'نجم',role:'المدير · نائب المؤسس',home:[50,40],lazy:.25,status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',lines:['وش أنجزنا اليوم؟','ركزوا يا شباب 💪']},
+ {img:'sprites/c3.png',name:'فيصل',role:'موظف المحتوى',home:[22,55],lazy:.75,status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',lines:['طالع لكم بطاقات 🔥','جمعة وجاهز']},
+ {img:'sprites/c0.png',name:'سارة',role:'موظف التسويق',home:[38,62],lazy:.45,status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',lines:['الريل هذا بيولع 🎬','تيك توك ينادينا']},
+ {img:'sprites/c5.png',name:'مروان',role:'موظف المجتمع',home:[58,66],lazy:.5,status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',lines:['وصلتني ملاحظة ❤️','اللاعبين يبون وضع جديد']},
+ {img:'sprites/c2.png',name:'لمى',role:'موظف التحليل',home:[74,58],lazy:.55,status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
+ {img:'sprites/c4.png',name:'ريم',role:'الأفكار والتطوير',home:[85,48],lazy:.4,status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']}];
+// نقاط تمشّي داخل أرضية المكتب
+const SPOTS=[[20,45],[35,52],[50,44],[64,54],[78,50],[46,64],[30,62],[70,62],[58,42],[40,40]];
+const H=22; // ارتفاع الشخصية % من الحاوية
+function sp(p){const d=document.createElement('div');d.className='ch';d.style.width='12%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H)+'%';
+ d.innerHTML=`<div class="bub"></div><span class="nm">${p.name}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
+ d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
+ p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
+PEOPLE.forEach(sp);
+function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
+ p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H)+'%';
+ clearTimeout(p._t);p._t=setTimeout(()=>p.el.classList.remove('walk'),3200)}
+function wander(p){if(Math.random()<p.lazy){moveTo(p,p.home[0],p.home[1])}else{const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];moveTo(p,s[0],s[1])}setTimeout(()=>wander(p),3600+Math.random()*4500)}
+PEOPLE.forEach(p=>setTimeout(()=>wander(p),900+Math.random()*3000));
 let cur=null;function bub(){if(cur)cur.bub.classList.remove('show');const p=PEOPLE[Math.floor(Math.random()*PEOPLE.length)];p.bub.textContent=p.lines[p.bi++%p.lines.length];p.bub.classList.add('show');cur=p}
-setTimeout(bub,1500);setInterval(bub,3600);
-async function showCard(p){document.getElementById('c-ic').innerHTML=avatar(p.shirt,p.hair,p.hijab);document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
+setTimeout(bub,1600);setInterval(bub,3800);
+const sheet=document.getElementById('sheet');
+async function showCard(p){document.getElementById('c-ic').innerHTML=`<img src="${p.img}">`;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  const d=document.getElementById('c-d');d.textContent=p.desc||'';
  document.getElementById('c-f').innerHTML='<span class="st on2"><i></i>'+p.status+'</span>'+(p.perm?'<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>':'');
  sheet.classList.add('show');
  if(p.file){const box=document.createElement('div');box.style.cssText='margin-top:14px;border-top:1px solid rgba(90,150,220,.18);padding-top:12px';
-  box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">آخر إنتاج</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:36vh;overflow:auto">جاري التحميل…</div>';
+  box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">آخر إنتاج</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:34vh;overflow:auto">جاري التحميل…</div>';
   d.appendChild(box);
   try{const r=await fetch('./'+p.file+'?t='+Date.now());if(r.ok){let t=(await r.text()).trim().replace(/^#+\s*/gm,'').replace(/\*\*/g,'');if(t.length>1800)t=t.slice(0,1800)+'…';document.getElementById('out').textContent=t||'ما فيه إنتاج بعد.'}else document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب.'}catch(e){document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب.'}}}
 document.getElementById('c-x').onclick=()=>sheet.classList.remove('show');
