@@ -76,14 +76,14 @@ const PEOPLE=[
 // نقاط تمشّي داخل أرضية المكتب
 const SPOTS=[[13,62],[26,70],[39,64],[52,72],[65,64],[78,70],[88,60],[34,58],[60,58],[20,72]];
 const H=22; // ارتفاع الشخصية % من الحاوية
-function sp(p){const d=document.createElement('div');d.className='ch';d.style.width='8%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H)+'%';
+function sp(p){const d=document.createElement('div');d.className='ch';d.style.width=(8*p.scale)+'%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H*p.scale)+'%';
  d.innerHTML=`<div class="bub"></div><span class="nm">${p.name}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
  d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
  p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
-const HOMES=[[49,55],[28,62],[41,66],[60,66],[73,60],[86,54]];PEOPLE.forEach((q,i)=>q.home=HOMES[i]);
+const HOMES=[[50,74],[23,70],[38,63],[64,66],[82,60],[91,55]];const SC=[1.05,1.0,.9,.92,.84,.78];PEOPLE.forEach((q,i)=>{q.home=HOMES[i];q.scale=SC[i]});
 PEOPLE.forEach(sp);
 function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
- p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H)+'%';
+ p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H*p.scale)+'%';
  clearTimeout(p._t);p._t=setTimeout(()=>p.el.classList.remove('walk'),3200)}
 function trip(p){const w=17000+Math.random()*22000;p._iv=setTimeout(()=>{
  if(Math.random()<.38){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];moveTo(p,s[0],s[1]);
