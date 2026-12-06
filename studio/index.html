@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#02050b">
+<meta name="theme-color" content="#0b1220">
 <title>استوديو روق</title>
 <meta property="og:title" content="استوديو روق — شركة الذكاء الاصطناعي">
 <style>
@@ -19,32 +19,36 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#0d1626;border-bottom:1px solid rgba(90,150,220,.18)}
 .bar .d{width:11px;height:11px;border-radius:50%}
 .bar .u{margin:0 auto;font-size:11px;color:#8aa0bf;background:#0a1322;border:1px solid rgba(90,150,220,.2);border-radius:8px;padding:3px 16px}
-.floor{position:relative;width:100%;aspect-ratio:1/0.82;overflow:hidden}
-.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.6) saturate(.95) blur(1px);transform:scale(1.06)}
-.floor .vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,20,.25),rgba(2,6,14,.55))}
-.ch{position:absolute;z-index:5;cursor:pointer;transition:left 3.2s linear,top 3.2s linear;text-align:center;will-change:left,top}
-.ch .sh{position:absolute;left:50%;bottom:-4%;width:62%;height:9%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);border-radius:50%}
-.ch img{width:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .2s}
-.ch.walk img{animation:stp .42s ease-in-out infinite}
-@keyframes stp{0%,100%{transform:translateY(0) var(--f)}50%{transform:translateY(-4%) var(--f)}}
-.ch .nm{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);font-size:9px;color:#eaf6ff;background:rgba(8,18,32,.86);border:1px solid rgba(90,200,255,.4);border-radius:7px;padding:2px 8px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.5)}
-.ch .bub{position:absolute;bottom:108%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:10px;padding:4px 9px;border-radius:11px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 5px 14px rgba(0,0,0,.6)}
-.ch .bub.show{opacity:1}
-.ch .bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
+.office{position:relative;width:100%;aspect-ratio:1/0.84;overflow:hidden;
+ background:linear-gradient(180deg,#cfd6df 0%,#cfd6df 22%,#c3b79c 22%,#b6a688 100%)}
+.windows{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(180deg,#9fc3e6,#bcd6ee);border-bottom:3px solid #8794a3}
+.windows::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 15.5%,rgba(120,140,160,.5) 15.5% 16.5%),repeating-linear-gradient(180deg,transparent 0 46%,rgba(120,140,160,.4) 46% 47%)}
+.sign{position:absolute;top:5%;left:50%;transform:translateX(-50%);z-index:2;background:#0b1626;color:#8fe0ff;font-weight:700;letter-spacing:3px;font-size:12px;padding:5px 20px;border-radius:9px;box-shadow:0 0 16px rgba(80,170,255,.5);border:1px solid rgba(120,200,255,.5)}
+.floorsh{position:absolute;left:0;right:0;top:22%;height:10%;background:linear-gradient(180deg,rgba(0,0,0,.14),transparent)}
+.st{position:absolute;transform:translateX(-50%);cursor:pointer;text-align:center}
+.st .nm{position:absolute;bottom:101%;left:50%;transform:translateX(-50%);font-size:9.5px;color:#eaf6ff;background:rgba(10,20,34,.9);border:1px solid rgba(90,200,255,.45);border-radius:8px;padding:2px 9px;font-weight:700;white-space:nowrap;box-shadow:0 3px 9px rgba(0,0,0,.5);z-index:4}
+.st .av{position:relative;width:100%;z-index:1}
+.st .av img{width:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.st.idle .av{animation:brez 4s ease-in-out infinite}
+@keyframes brez{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5%)}}
+.st .desk{position:absolute;left:-28%;width:156%;bottom:0;height:34%;background:linear-gradient(180deg,#9c7c49,#7c6039);border-radius:6px 6px 3px 3px;z-index:3;box-shadow:0 4px 8px rgba(0,0,0,.35)}
+.st .desk::before{content:"";position:absolute;left:34%;top:-34%;width:32%;height:40%;background:#10222f;border-radius:3px;box-shadow:inset 0 0 0 2px #2b8fd6}
+.st .bub{position:absolute;bottom:118%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:10px;padding:4px 9px;border-radius:11px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 5px 14px rgba(0,0,0,.6)}
+.st .bub.show{opacity:1}
+.st .bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
 .hint{text-align:center;font-size:12px;color:#7f9bc0;margin-top:10px}
 .sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
 .sheet.show{display:flex}
 .card{width:min(460px,96vw);margin:0 8px calc(14px + env(safe-area-inset-bottom,0px));background:#0b1626;border:1px solid rgba(90,200,255,.3);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .card .top{display:flex;align-items:center;gap:12px}
-.card .ic{width:48px;height:64px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
+.card .ic{width:48px;height:66px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
 .card .ic img{max-width:100%;max-height:100%}
 .card h3{font-size:19px}.card .r{font-size:12px;color:#7fb0e0;margin-top:2px}
 .card .x{margin-right:auto;color:#7f9bc0;font-size:20px;cursor:pointer;padding:0 6px}
 .card .desc{font-size:14px;line-height:1.7;color:#cfe0f5;margin-top:12px}
 .card .foot{margin-top:12px}
-.st{font-size:10px;padding:2px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px}
-.st i{width:6px;height:6px;border-radius:50%}
-.on2{background:rgba(52,211,120,.14);color:#6fe6a0}.on2 i{background:#34d378;box-shadow:0 0 7px #34d378}
+.badge{font-size:10px;padding:2px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;background:rgba(52,211,120,.14);color:#6fe6a0}
+.badge i{width:6px;height:6px;border-radius:50%;background:#34d378;box-shadow:0 0 7px #34d378}
 </style>
 </head>
 <body>
@@ -52,7 +56,9 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 <div class="win">
   <div class="frame">
     <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="u">rawq-studio</span></div>
-    <div class="floor" id="floor"><div class="bgimg"></div><div class="vig"></div></div>
+    <div class="office" id="office">
+      <div class="windows"></div><div class="sign">روق · RAWQ STUDIO</div><div class="floorsh"></div>
+    </div>
   </div>
   <div class="hint">اضغط أي موظف تشوف مهامه وصلاحياته وآخر شغله</div>
 </div>
@@ -63,38 +69,28 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 </div></div>
 
 <script>
-const floor=document.getElementById('floor');
-// الفريق + صورته + موقعه (بالنسبة المئوية؛ top = موقع القدمين)
+const office=document.getElementById('office');
 const PEOPLE=[
- {img:'sprites/c1.png',name:'نجم',role:'المدير · نائب المؤسس',home:[50,40],lazy:.25,status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',lines:['وش أنجزنا اليوم؟','ركزوا يا شباب 💪']},
- {img:'sprites/c3.png',name:'فيصل',role:'موظف المحتوى',home:[22,55],lazy:.75,status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',lines:['طالع لكم بطاقات 🔥','جمعة وجاهز']},
- {img:'sprites/c0.png',name:'سارة',role:'موظف التسويق',home:[38,62],lazy:.45,status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',lines:['الريل هذا بيولع 🎬','تيك توك ينادينا']},
- {img:'sprites/c5.png',name:'مروان',role:'موظف المجتمع',home:[58,66],lazy:.5,status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',lines:['وصلتني ملاحظة ❤️','اللاعبين يبون وضع جديد']},
- {img:'sprites/c2.png',name:'لمى',role:'موظف التحليل',home:[74,58],lazy:.55,status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
- {img:'sprites/c4.png',name:'ريم',role:'الأفكار والتطوير',home:[85,48],lazy:.4,status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']}];
-// نقاط تمشّي داخل أرضية المكتب
-const SPOTS=[[13,62],[26,70],[39,64],[52,72],[65,64],[78,70],[88,60],[34,58],[60,58],[20,72]];
-const H=22; // ارتفاع الشخصية % من الحاوية
-function sp(p){const d=document.createElement('div');d.className='ch';d.style.width=(8*p.scale)+'%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H*p.scale)+'%';
- d.innerHTML=`<div class="bub"></div><span class="nm">${p.tag}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
- d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
- p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
-const HOMES=[[50,74],[23,70],[38,63],[64,66],[82,60],[91,55]];const SC=[1.05,1.0,.9,.92,.84,.78];const TAG=['المدير','المحتوى','التسويق','المجتمع','التحليل','الأفكار'];PEOPLE.forEach((q,i)=>{q.home=HOMES[i];q.scale=SC[i];q.tag=TAG[i]});
-PEOPLE.forEach(sp);
-function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
- p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H*p.scale)+'%';
- clearTimeout(p._t);p._t=setTimeout(()=>p.el.classList.remove('walk'),3200)}
-function trip(p){const w=17000+Math.random()*22000;p._iv=setTimeout(()=>{
- if(Math.random()<.38){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];moveTo(p,s[0],s[1]);
-   setTimeout(()=>{moveTo(p,p.home[0],p.home[1]);trip(p)},4500+Math.random()*5000)}
- else trip(p)},w)}
-PEOPLE.forEach((p,i)=>setTimeout(()=>trip(p),5000+i*3000));
+ {img:'sprites/c1.png',name:'نجم',tag:'المدير',role:'المدير · نائب المؤسس',status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',lines:['وش أنجزنا اليوم؟','ركزوا يا شباب 💪']},
+ {img:'sprites/c2.png',name:'لمى',tag:'التحليل',role:'موظف التحليل',status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
+ {img:'sprites/c4.png',name:'ريم',tag:'الأفكار',role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']},
+ {img:'sprites/c3.png',name:'فيصل',tag:'المحتوى',role:'موظف المحتوى',status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',lines:['طالع لكم بطاقات 🔥','جمعة وجاهز']},
+ {img:'sprites/c0.png',name:'سارة',tag:'التسويق',role:'موظف التسويق',status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',lines:['الريل هذا بيولع 🎬','تيك توك ينادينا']},
+ {img:'sprites/c5.png',name:'مروان',tag:'المجتمع',role:'موظف المجتمع',status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',lines:['وصلتني ملاحظة ❤️','اللاعبين يبون وضع جديد']}];
+const STA=[[50,50,.82],[26,50,.82],[74,50,.82],[26,80,1.02],[50,80,1.02],[74,80,1.02]];
+const BASEW=15;
+PEOPLE.forEach((p,i)=>{const[x,fy,sc]=STA[i];const w=BASEW*sc;
+ const d=document.createElement('div');d.className='st idle';
+ d.style.cssText=`left:${x}%;width:${w}%;top:${fy-w*4.1}%`;
+ d.style.zIndex=Math.round(fy);
+ d.innerHTML=`<div class="bub"></div><span class="nm">${p.tag}</span><div class="av"><img src="${p.img}" alt="${p.name}"></div><div class="desk"></div>`;
+ d.onclick=()=>showCard(p);office.appendChild(d);p.bub=d.querySelector('.bub');p.bi=0});
 let cur=null;function bub(){if(cur)cur.bub.classList.remove('show');const p=PEOPLE[Math.floor(Math.random()*PEOPLE.length)];p.bub.textContent=p.lines[p.bi++%p.lines.length];p.bub.classList.add('show');cur=p}
-setTimeout(bub,2500);setInterval(bub,6000);
+setTimeout(bub,2200);setInterval(bub,5200);
 const sheet=document.getElementById('sheet');
 async function showCard(p){document.getElementById('c-ic').innerHTML=`<img src="${p.img}">`;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  const d=document.getElementById('c-d');d.textContent=p.desc||'';
- document.getElementById('c-f').innerHTML='<span class="st on2"><i></i>'+p.status+'</span>'+(p.perm?'<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>':'');
+ document.getElementById('c-f').innerHTML='<span class="badge"><i></i>'+p.status+'</span>'+(p.perm?'<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>':'');
  sheet.classList.add('show');
  if(p.file){const box=document.createElement('div');box.style.cssText='margin-top:14px;border-top:1px solid rgba(90,150,220,.18);padding-top:12px';
   box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">آخر إنتاج</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:34vh;overflow:auto">جاري التحميل…</div>';
