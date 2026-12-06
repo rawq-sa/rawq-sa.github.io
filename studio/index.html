@@ -36,6 +36,7 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .litem .av{width:26px;height:26px;border-radius:8px;flex-shrink:0}
 .litem .tx{flex:1;font-size:13px;line-height:1.5;color:#e8eefc}
 .litem .tx b{color:#fff}
+.litem .rec{font-size:11px;color:#9fd0a8;margin-top:4px;line-height:1.4}
 .litem button{border:0;border-radius:9px;padding:7px 14px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
 .litem .ok{background:#2fae63;color:#fff}
 .litem .no{background:#223049;color:#9fb6d4;padding:7px 11px}
@@ -84,7 +85,7 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
   </div>
 
   <div class="lane">
-    <div class="lh">⏳ بانتظار باسل <span class="cnt" id="lc">0</span></div>
+    <div class="lh">⏳ قرارات تنتظرك · راجعها نجم <span class="cnt" id="lc">0</span></div>
     <div class="litems" id="litems"></div>
   </div>
 
@@ -191,7 +192,7 @@ function renderLane(){const el=document.getElementById('litems');document.getEle
  pend.forEach(p=>{const a=agentByName(p.who||p.name);if(a){a.status='waiting';}});
  if(!pend.length){el.innerHTML='<div class="lempty">ما فيه شي ينتظرك الحين ✓ الفريق شغّال</div>';return;}
  el.innerHTML=pend.map(p=>{const a=agentByName(p.who||p.name);const col=a?a.t.col:'#4f7fff';
-  return `<div class="litem"><div class="av" style="background:${col}"></div><div class="tx"><b>${p.name}</b> ${p.txt}</div><button class="ok" onclick="approve('${p.id}')">موافقة</button><button class="no" onclick="later('${p.id}')">لاحقاً</button></div>`;}).join('');}
+  return `<div class="litem"><div class="av" style="background:${col}"></div><div class="tx"><b>${p.name}</b> ${p.txt}${p.rec?'<div class="rec">👔 '+p.rec+'</div>':''}</div><button class="ok" onclick="approve('${p.id}')">موافقة</button><button class="no" onclick="later('${p.id}')">رفض</button></div>`;}).join('');}
 window.approve=id=>{const it=pend.find(p=>p.id===id);if(!it)return;const a=agentByName(it.who||it.name);if(a){a.status='working';a.xp+=40;a.flash=1;}
  pend=pend.filter(p=>p.id!==id);renderLane();toast('تم ✓ — نجم بيبلّغ '+it.name);};
 window.later=id=>{pend=pend.filter(p=>p.id!==id);renderLane();};
