@@ -20,7 +20,7 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .bar .d{width:11px;height:11px;border-radius:50%}
 .bar .u{margin:0 auto;font-size:11px;color:#8aa0bf;background:#0a1322;border:1px solid rgba(90,150,220,.2);border-radius:8px;padding:3px 16px}
 .floor{position:relative;width:100%;aspect-ratio:1/0.82;overflow:hidden}
-.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.52) saturate(.9) blur(2px);transform:scale(1.06)}
+.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.42) saturate(.85) blur(1.5px);transform:scale(1.06)}
 .floor .vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,20,.25),rgba(2,6,14,.55))}
 .ch{position:absolute;z-index:5;cursor:pointer;transition:left 3.2s linear,top 3.2s linear;text-align:center;will-change:left,top}
 .ch .sh{position:absolute;left:50%;bottom:-4%;width:62%;height:9%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);border-radius:50%}
@@ -80,15 +80,18 @@ function sp(p){const d=document.createElement('div');d.className='ch';d.style.wi
  d.innerHTML=`<div class="bub"></div><span class="nm">${p.name}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
  d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
  p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
-const HOMES=[[50,58],[15,68],[31,73],[64,71],[80,63],[90,55]];PEOPLE.forEach((q,i)=>q.home=HOMES[i]);
+const HOMES=[[49,55],[28,62],[41,66],[60,66],[73,60],[86,54]];PEOPLE.forEach((q,i)=>q.home=HOMES[i]);
 PEOPLE.forEach(sp);
 function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
  p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H)+'%';
  clearTimeout(p._t);p._t=setTimeout(()=>p.el.classList.remove('walk'),3200)}
-function wander(p){if(Math.random()<p.lazy){moveTo(p,p.home[0],p.home[1])}else{const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];moveTo(p,s[0],s[1])}setTimeout(()=>wander(p),3600+Math.random()*4500)}
-PEOPLE.forEach(p=>setTimeout(()=>wander(p),900+Math.random()*3000));
+function trip(p){const w=17000+Math.random()*22000;p._iv=setTimeout(()=>{
+ if(Math.random()<.38){const s=SPOTS[Math.floor(Math.random()*SPOTS.length)];moveTo(p,s[0],s[1]);
+   setTimeout(()=>{moveTo(p,p.home[0],p.home[1]);trip(p)},4500+Math.random()*5000)}
+ else trip(p)},w)}
+PEOPLE.forEach((p,i)=>setTimeout(()=>trip(p),5000+i*3000));
 let cur=null;function bub(){if(cur)cur.bub.classList.remove('show');const p=PEOPLE[Math.floor(Math.random()*PEOPLE.length)];p.bub.textContent=p.lines[p.bi++%p.lines.length];p.bub.classList.add('show');cur=p}
-setTimeout(bub,1600);setInterval(bub,3800);
+setTimeout(bub,2500);setInterval(bub,6000);
 const sheet=document.getElementById('sheet');
 async function showCard(p){document.getElementById('c-ic').innerHTML=`<img src="${p.img}">`;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  const d=document.getElementById('c-d');d.textContent=p.desc||'';
