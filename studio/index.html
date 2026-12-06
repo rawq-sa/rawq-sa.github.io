@@ -163,6 +163,10 @@ const AG=TEAM.map((t,i)=>{const r=ROOMS[t.home];
  const xp=(saved[t.name]!=null)?saved[t.name]:t.seed;
  return {t,i,x:r.cx,y:r.cy+2,status:'working',fr:Math.random()*10,
   task:t.tasks[0],ti:0,taskT:rand(3,6),xp:xp,lv:lvl(xp),flash:0};});
+// صور بشر واقعية + شخصية لكل موظف
+const SPRITE={'نجم':'c1','لمى':'c2','ريم':'c4','فيصل':'c3','سارة':'c0','مروان':'c5'};
+const PERSONA={'نجم':'هادئ ومنظّم، يقرّر بمصلحة اللعبة قبل أي شي','لمى':'دقيقة وتحب الأرقام، تصارحك لو الوضع نزل','ريم':'مبدعة ومتحمّسة، دايم عندها فكرة جديدة','فيصل':'سريع وعملي، ينتج بدون لف ودوران','سارة':'اجتماعية تواكب الترند، جريئة بأفكارها','مروان':'قريب من اللاعبين، يسمعهم ويهدّي النفوس'};
+const IMG={};['c0','c1','c2','c3','c4','c5'].forEach(k=>{const im=new Image();im.src='sprites/'+k+'.png';IMG[k]=im;});
 
 // ===== waiting-for-you lane (REAL — from pending.json) =====
 let pend=[];
@@ -253,26 +257,15 @@ function drawStation(a){const x=a.x,y=a.y,c=a.t.col,bob=Math.sin(a.fr)*0.8,yy=y-
  ctx.strokeStyle=hexA(GOLD,.4);ctx.lineWidth=1;rr(x-15,yy-26,30,34,9);ctx.stroke();
  // ظل
  ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(x,yy+16,16,5,0,0,7);ctx.fill();
- // توهّج ترقية
- if(a.flash>0){ctx.save();ctx.globalAlpha=Math.min(1,a.flash);ctx.strokeStyle=GOLD2;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,yy-2,24,0,7);ctx.stroke();ctx.restore();}
- // جسم الموظف (لونين + لمعة)
- let bgd=ctx.createLinearGradient(0,yy-10,0,yy+10);bgd.addColorStop(0,shade(c,22));bgd.addColorStop(1,shade(c,-18));
- ctx.fillStyle=bgd;rr(x-12,yy-9,24,20,7);ctx.fill();
- ctx.fillStyle='rgba(255,255,255,.18)';rr(x-12,yy-9,24,6,6);ctx.fill();
- // ذراعان على المكتب
- ctx.fillStyle=shade(c,-10);rr(x-15,yy-1,7,12,3);ctx.fill();rr(x+8,yy-1,7,12,3);ctx.fill();
- // رأس بخوذة لامعة + فايزر
- ctx.fillStyle='#eef2f8';rr(x-9,yy-24,18,15,5);ctx.fill();
- ctx.fillStyle='rgba(0,0,0,.12)';rr(x-9,yy-24,18,4,5);ctx.fill();
- let vg=ctx.createLinearGradient(0,yy-22,0,yy-12);vg.addColorStop(0,'#16263a');vg.addColorStop(1,'#0c1826');
- ctx.fillStyle=vg;rr(x-7,yy-22,14,10,4);ctx.fill();
- // عيون متوهّجة
- const eye=a.status==='waiting'?'#f0b43a':'#6fe0ff';ctx.fillStyle=eye;ctx.shadowColor=eye;ctx.shadowBlur=6;
- rr(x-4,yy-19,3.2,3.2,1);ctx.fill();rr(x+1,yy-19,3.2,3.2,1);ctx.fill();ctx.shadowBlur=0;
- // هوائي
- ctx.strokeStyle='#aeb9c8';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x,yy-24);ctx.lineTo(x,yy-29);ctx.stroke();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,yy-30,2.2,0,7);ctx.fill();
- // مكتب تنفيذي أمام الموظف (خشب داكن + حافة ذهبية)
- const dw=58,dx=x-dw/2,dyk=yy+6;
+ // الموظف — شكل بشري واقعي (صورة)
+ const im=IMG[SPRITE[a.t.name]];let ih=78;
+ if(im&&im.naturalWidth){ih=50*im.naturalHeight/im.naturalWidth;}
+ const feet=yy+20;
+ if(a.flash>0){ctx.save();ctx.globalAlpha=Math.min(1,a.flash);ctx.strokeStyle=GOLD2;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,feet-ih*0.5,ih*0.5+6,0,7);ctx.stroke();ctx.restore();}
+ if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;ctx.drawImage(im,x-25,feet-ih,50,ih);ctx.restore();}
+ else{ctx.fillStyle=c;rr(x-12,yy-9,24,20,7);ctx.fill();ctx.fillStyle='#eef2f8';rr(x-9,yy-24,18,15,5);ctx.fill();}
+ // مكتب تنفيذي أمام الموظف (خشب داكن + حافة ذهبية) — يغطي أسفل الجسم
+ const dw=64,dx=x-dw/2,dyk=yy+8;
  let dg=ctx.createLinearGradient(0,dyk,0,dyk+18);dg.addColorStop(0,'#3a2c1e');dg.addColorStop(1,'#241a11');
  ctx.fillStyle=dg;rr(dx,dyk,dw,17,4);ctx.fill();
  ctx.fillStyle=GOLD;ctx.fillRect(dx,dyk,dw,2);
@@ -282,7 +275,7 @@ function drawStation(a){const x=a.x,y=a.y,c=a.t.col,bob=Math.sin(a.fr)*0.8,yy=y-
  // كيبورد + كوب
  ctx.fillStyle='#1b2433';rr(x-10,dyk+7,20,5,1);ctx.fill();
  ctx.fillStyle='#d8dde6';ctx.beginPath();ctx.arc(dx+dw-9,dyk+9,3,0,7);ctx.fill();
- a._sx=x;a._sy=yy-2;}
+ a._sx=x;a._sy=feet-ih+2;}
 const STC={working:['#dff0ff','rgba(90,200,255,.5)'],learning:['#e6dcff','rgba(155,123,255,.7)'],meeting:['#cfe4ff','rgba(79,159,255,.7)'],waiting:['#ffd98a','rgba(240,180,58,.85)']};
 function drawBub(a){let t=a.task,st=a.status;
  if(st==='learning')t='أتعلّم مهارة 📚';else if(st==='meeting')t='في الاجتماع 🤝';else if(st==='waiting')t='محتاج موافقتك ⏳';
@@ -308,7 +301,7 @@ const sheet=document.getElementById('sheet');
 async function showCard(a){const p=a.t;document.getElementById('c-dot').style.background=p.col;document.getElementById('c-lv').textContent='Lv.'+a.lv;
  document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  document.getElementById('c-xp').style.width=Math.round((a.xp%120)/120*100)+'%';
- const d=document.getElementById('c-d');d.textContent=p.desc||'';
+ const d=document.getElementById('c-d');d.innerHTML=(PERSONA[p.name]?'<div style="color:#8fd0e0;margin-bottom:9px">👤 '+PERSONA[p.name]+'</div>':'')+'<div></div>';d.lastChild.textContent=p.desc||'';
  let fh='<span class="badge"><i></i>'+p.status+'</span>';
  if(p.auto||p.gate){fh+='<div class="perm"><div class="pt">الصلاحيات</div>';
   if(p.auto)fh+='<div class="pl g"><b>🟢 يسوي لحاله:</b> '+p.auto.join(' · ')+'</div>';
