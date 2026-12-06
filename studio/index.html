@@ -78,14 +78,21 @@ const ZONES=[
 const TEAM=[
  {ic:'🧠',name:'نجم',role:'المدير · نائب المؤسس',status:'شغّال',desc:'العقل اللي يدير الفريق، يطوّر اللعبة، وينفّذ طلباتك. على مدار الساعة.'},
  {ic:'🎴',name:'فيصل',role:'موظف المحتوى',status:'شغّال · كل جمعة',desc:'يضيف بطاقات وتحديات وأسئلة جديدة للعبة تلقائياً.'},
- {ic:'📱',name:'سارة',role:'موظف التسويق',status:'شغّال · يومياً',desc:'تطلّع أفكار تيك توك وانستقرام لجذب لاعبين (مسودات، باسل ينشر).'},
- {ic:'💬',name:'مروان',role:'موظف المجتمع',status:'شغّال · يومياً',desc:'يلخّص تقييمات اللاعبين من App Store ويرفع المهم.'},
- {ic:'📊',name:'لمى',role:'موظف التحليل',status:'شغّال · يومياً',desc:'تتابع تقييم روق وعدد التقييمات يوم بيوم.'},
- {ic:'💡',name:'ريم',role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',desc:'تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.'}];
+ {ic:'📱',name:'سارة',role:'موظف التسويق',status:'شغّال · يومياً',desc:'تطلّع أفكار تيك توك وانستقرام لجذب لاعبين (مسودات، باسل ينشر).',file:'marketing.md'},
+ {ic:'💬',name:'مروان',role:'موظف المجتمع',status:'شغّال · يومياً',desc:'يلخّص تقييمات اللاعبين من App Store ويرفع المهم.',file:'community.md'},
+ {ic:'📊',name:'لمى',role:'موظف التحليل',status:'شغّال · يومياً',desc:'تتابع تقييم روق وعدد التقييمات يوم بيوم.',file:'metrics.md'},
+ {ic:'💡',name:'ريم',role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',desc:'تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',file:'ideas.md'}];
 const sheet=document.getElementById('sheet');
-function showCard(p){document.getElementById('c-ic').textContent=p.ic;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
- document.getElementById('c-d').textContent=p.desc||'';
- document.getElementById('c-f').innerHTML='<span class="st on2"><i></i>'+p.status+'</span>';sheet.classList.add('show')}
+async function showCard(p){document.getElementById('c-ic').textContent=p.ic;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
+ const d=document.getElementById('c-d');d.textContent=p.desc||'';
+ document.getElementById('c-f').innerHTML='<span class="st on2"><i></i>'+p.status+'</span>';sheet.classList.add('show');
+ if(p.file){const box=document.createElement('div');box.style.cssText='margin-top:14px;border-top:1px solid rgba(90,150,220,.18);padding-top:12px';
+  box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">آخر إنتاج</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:40vh;overflow:auto">جاري التحميل…</div>';
+  d.appendChild(box);
+  try{const r=await fetch('./'+p.file+'?t='+Date.now());
+   if(r.ok){let t=(await r.text()).trim();t=t.replace(/^#+\s*/gm,'').replace(/\*\*/g,'');if(t.length>1800)t=t.slice(0,1800)+'…';document.getElementById('out').textContent=t||'ما فيه إنتاج بعد.';}
+   else document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب (بكرة الصبح).';
+  }catch(e){document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب (بكرة الصبح).'}}}
 function showTeam(){document.getElementById('c-ic').textContent='👥';document.getElementById('c-n').textContent='فريق روق';document.getElementById('c-r').textContent='٦ موظفين على دوام تلقائي';
  document.getElementById('c-d').textContent='';
  document.getElementById('c-f').innerHTML=TEAM.map((e,i)=>`<div class="team-row" data-i="${i}"><div class="ic">${e.ic}</div><div><div class="nm">${e.name}</div><div class="rl">${e.role}</div></div><span class="dot"></span></div>`).join('');
