@@ -20,15 +20,14 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .bar .d{width:11px;height:11px;border-radius:50%}
 .bar .u{margin:0 auto;font-size:11px;color:#8aa0bf;background:#0a1322;border:1px solid rgba(90,150,220,.2);border-radius:8px;padding:3px 16px}
 .floor{position:relative;width:100%;aspect-ratio:1/0.82;overflow:hidden}
-.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.42) saturate(.85) blur(1.5px);transform:scale(1.06)}
+.floor .bgimg{position:absolute;inset:0;background:url(office.png) center/cover;filter:brightness(.6) saturate(.95) blur(1px);transform:scale(1.06)}
 .floor .vig{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,10,20,.25),rgba(2,6,14,.55))}
 .ch{position:absolute;z-index:5;cursor:pointer;transition:left 3.2s linear,top 3.2s linear;text-align:center;will-change:left,top}
 .ch .sh{position:absolute;left:50%;bottom:-4%;width:62%;height:9%;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);border-radius:50%}
 .ch img{width:100%;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4));transition:transform .2s}
 .ch.walk img{animation:stp .42s ease-in-out infinite}
 @keyframes stp{0%,100%{transform:translateY(0) var(--f)}50%{transform:translateY(-4%) var(--f)}}
-.ch .nm{position:absolute;bottom:101%;left:50%;transform:translateX(-50%);font-size:9px;color:#06121f;background:rgba(255,255,255,.82);border-radius:7px;padding:1px 7px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .2s}
-.ch:hover .nm{opacity:1}
+.ch .nm{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);font-size:9px;color:#eaf6ff;background:rgba(8,18,32,.86);border:1px solid rgba(90,200,255,.4);border-radius:7px;padding:2px 8px;font-weight:700;white-space:nowrap;box-shadow:0 3px 8px rgba(0,0,0,.5)}
 .ch .bub{position:absolute;bottom:108%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:10px;padding:4px 9px;border-radius:11px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 5px 14px rgba(0,0,0,.6)}
 .ch .bub.show{opacity:1}
 .ch .bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
@@ -77,10 +76,10 @@ const PEOPLE=[
 const SPOTS=[[13,62],[26,70],[39,64],[52,72],[65,64],[78,70],[88,60],[34,58],[60,58],[20,72]];
 const H=22; // ارتفاع الشخصية % من الحاوية
 function sp(p){const d=document.createElement('div');d.className='ch';d.style.width=(8*p.scale)+'%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H*p.scale)+'%';
- d.innerHTML=`<div class="bub"></div><span class="nm">${p.name}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
+ d.innerHTML=`<div class="bub"></div><span class="nm">${p.tag}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
  d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
  p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
-const HOMES=[[50,74],[23,70],[38,63],[64,66],[82,60],[91,55]];const SC=[1.05,1.0,.9,.92,.84,.78];PEOPLE.forEach((q,i)=>{q.home=HOMES[i];q.scale=SC[i]});
+const HOMES=[[50,74],[23,70],[38,63],[64,66],[82,60],[91,55]];const SC=[1.05,1.0,.9,.92,.84,.78];const TAG=['المدير','المحتوى','التسويق','المجتمع','التحليل','الأفكار'];PEOPLE.forEach((q,i)=>{q.home=HOMES[i];q.scale=SC[i];q.tag=TAG[i]});
 PEOPLE.forEach(sp);
 function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
  p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H*p.scale)+'%';
