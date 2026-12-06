@@ -42,7 +42,15 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .lempty{padding:16px;text-align:center;color:#6fe6a0;font-size:13px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:#0e2033;border:1px solid rgba(90,200,255,.4);color:#dff0ff;padding:10px 18px;border-radius:12px;font-size:13px;font-weight:700;opacity:0;transition:.3s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.cbtns{display:flex;gap:10px;margin-top:12px}
+.cbtn{flex:1;background:#0d1b2e;border:1px solid rgba(90,150,220,.3);color:#cfe6ff;border-radius:12px;padding:12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+.cbtn:active{background:#122440}
 .hint{text-align:center;font-size:12px;color:#7f9bc0;margin-top:10px}
+.tgrp{margin-top:14px}.tgrp h4{font-size:12px;color:#7fd0ff;margin-bottom:6px;font-weight:700}
+.trow{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;padding:7px 0;border-top:1px solid rgba(255,255,255,.05);color:#dce8f6}
+.trow .pr{font-size:9px;padding:1px 7px;border-radius:10px;flex-shrink:0;margin-top:2px;font-weight:700}
+.pr.high{background:rgba(240,120,60,.18);color:#ffb37a}.pr.medium{background:rgba(90,160,230,.16);color:#9fc8f0}
+.trow .dp{color:#8aa0bf;font-size:11px}
 .sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
 .sheet.show{display:flex}
 .card{width:min(460px,96vw);margin:0 8px calc(14px + env(safe-area-inset-bottom,0px));background:#0b1626;border:1px solid rgba(90,200,255,.3);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
@@ -57,6 +65,10 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .xpbar i{display:block;height:100%;background:linear-gradient(90deg,#f0b43a,#ffd98a);border-radius:4px}
 .badge{font-size:10px;padding:2px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;background:rgba(52,211,120,.14);color:#6fe6a0}
 .badge i{width:6px;height:6px;border-radius:50%;background:#34d378;box-shadow:0 0 7px #34d378}
+.perm{margin-top:12px;border-top:1px solid rgba(90,150,220,.18);padding-top:10px}
+.perm .pt{font-size:11px;letter-spacing:1px;color:#7fd0ff;font-weight:700;margin-bottom:7px}
+.perm .pl{font-size:12.5px;line-height:1.6;color:#cfe0f5;margin-bottom:6px}
+.perm .pl.g b{color:#6fe6a0}.perm .pl.y b{color:#ffd98a}
 </style>
 </head>
 <body>
@@ -76,7 +88,12 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
     <div class="litems" id="litems"></div>
   </div>
 
-  <div class="hint">اضغط أي موظف تشوف مهامه وصلاحياته وآخر شغله</div>
+  <div class="cbtns">
+    <button class="cbtn" id="btnReport">📊 التقرير التنفيذي</button>
+    <button class="cbtn" id="btnTasks">📋 مهام الشركة</button>
+  </div>
+
+  <div class="hint">اضغط أي موظف تشوف مهامه وصلاحياته وآخر شغله — أو افتح لوحة الشركة فوق</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -105,25 +122,31 @@ const LIB=6,MEET=7;
 function door(ri){return {x:ROOMS[ri].cx, y:MIDY};}
 
 const TEAM=[
- {name:'نجم',tag:'المدير',home:0,col:'#4f7fff',seed:720,role:'المدير · نائب المؤسس',status:'شغّال · ٢٤ ساعة',file:'brief.md',
-  desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',
-  tasks:['أوزّع مهام اليوم','أراجع شغل الفريق','أطوّر في اللعبة','أجهّز تقرير لباسل']},
+ {name:'نجم',tag:'المدير',home:0,col:'#4f7fff',seed:720,role:'المدير التنفيذي · نائب المؤسس',status:'شغّال · ٢٤ ساعة',file:'../brain/reports/latest.md',fileLabel:'التقرير التنفيذي اليومي',
+  desc:'المهام: يدير الفريق، يطلّع التقرير التنفيذي اليومي، ويرفع لك القرارات.',
+  auto:['يجمّع التقرير اليومي','يرتّب أولويات الأقسام','يحلّل ويوصّي'],gate:['إضافة/حذف لعبة','أي تغيير حرج على اللعبة'],
+  tasks:['أجمّع تقرير اليوم','أراجع شغل الأقسام','أرتّب الأولويات','أرفع قرارات لباسل']},
  {name:'لمى',tag:'التحليل',home:1,col:'#2fb8c8',seed:360,role:'موظف التحليل',status:'شغّال · يومياً',
-  desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',
+  desc:'المهام: تتابع تقييم روق وعدد التقييمات والمؤشرات وتنبّه عند تغيّر مهم.',file:'metrics.md',
+  auto:['تحلّل الأرقام والتقييمات','تسجّل المؤشرات يومياً','تنبّه عند تغيّر مهم'],gate:['أي تعديل على بيانات الإنتاج'],
   tasks:['أحلّل تقييمات اليوم','أراقب التحميلات','أجهّز تجربة A/B','الأرقام طالعة فوق 📈']},
  {name:'ريم',tag:'الأفكار',home:2,col:'#9b7bff',seed:300,role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',
-  desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',
+  desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر وتحدّث الخارطة.',file:'ideas.md',
+  auto:['تقترح ألعاب وأوضاع','تحدّث خارطة الطريق'],gate:['تنفيذ أي فكرة = على فرع منفصل بموافقتك'],
   tasks:['أطلّع فكرة لعبة جديدة','أصمّم وضع الفريقين','أبحث ترند جديد 💡'],
   reqs:['تبي تعتمد فكرة لعبة كبيرة']},
  {name:'فيصل',tag:'المحتوى',home:3,col:'#f0862c',seed:240,role:'موظف المحتوى',status:'شغّال · كل جمعة',
-  desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',
+  desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة كل أسبوع.',
+  auto:['يكتب بطاقات/أسئلة جديدة','يجهّز تحدي الأسبوع'],gate:['إضافة المحتوى للّعبة المباشرة بموافقتك'],
   tasks:['أكتب بطاقات جديدة 🔥','أجهّز تحدي الأسبوع','أراجع الأسئلة']},
  {name:'سارة',tag:'التسويق',home:4,col:'#e0a93a',seed:540,role:'موظف التسويق',status:'شغّال · يومياً',
-  desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',
+  desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',file:'marketing.md',
+  auto:['تكتب سكربتات ومحتوى','تحلّل أفضل وقت نشر'],gate:['النشر على أي منصة = إنت تنشر'],
   tasks:['أكتب سكربت تيك توك 🎬','أجهّز ريل جديد','أحلّل أفضل وقت نشر'],
   reqs:['تبي تنشر ريل تيك توك','تبي تنشر منشور انستقرام']},
  {name:'مروان',tag:'المجتمع',home:5,col:'#3fb06a',seed:200,role:'موظف المجتمع',status:'شغّال · يومياً',
-  desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',
+  desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',file:'community.md',
+  auto:['يتابع ويلخّص التقييمات','يرفع المهم لباسل'],gate:['الرد الرسمي على اللاعبين بموافقتك'],
   tasks:['أرد على اللاعبين ❤️','ألخّص الملاحظات','أرفع المهم لباسل'],
   reqs:['يبي يرد ردّ رسمي على مجموعة لاعبين']}];
 
@@ -269,14 +292,40 @@ async function showCard(a){const p=a.t;document.getElementById('c-dot').style.ba
  document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  document.getElementById('c-xp').style.width=Math.round((a.xp%120)/120*100)+'%';
  const d=document.getElementById('c-d');d.textContent=p.desc||'';
- document.getElementById('c-f').innerHTML='<span class="badge"><i></i>'+p.status+'</span>'+(p.perm?'<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>':'');
+ let fh='<span class="badge"><i></i>'+p.status+'</span>';
+ if(p.auto||p.gate){fh+='<div class="perm"><div class="pt">الصلاحيات</div>';
+  if(p.auto)fh+='<div class="pl g"><b>🟢 يسوي لحاله:</b> '+p.auto.join(' · ')+'</div>';
+  if(p.gate)fh+='<div class="pl y"><b>🟡 يرجع لك:</b> '+p.gate.join(' · ')+'</div>';fh+='</div>';}
+ else if(p.perm)fh+='<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>';
+ document.getElementById('c-f').innerHTML=fh;
  sheet.classList.add('show');
  if(p.file){const box=document.createElement('div');box.style.cssText='margin-top:14px;border-top:1px solid rgba(90,150,220,.18);padding-top:12px';
-  box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">آخر إنتاج</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:34vh;overflow:auto">جاري التحميل…</div>';
+  box.innerHTML='<div style="font-size:11px;letter-spacing:1px;color:#7fd0ff;margin-bottom:8px;font-weight:600">'+(p.fileLabel||'آخر إنتاج')+'</div><div id="out" style="font-size:13px;line-height:1.7;color:#cfe0f5;white-space:pre-wrap;max-height:40vh;overflow:auto">جاري التحميل…</div>';
   d.appendChild(box);
   try{const r=await fetch('./'+p.file+'?t='+Date.now());if(r.ok){let t=(await r.text()).trim().replace(/^#+\s*/gm,'').replace(/\*\*/g,'');if(t.length>1800)t=t.slice(0,1800)+'…';document.getElementById('out').textContent=t||'ما فيه إنتاج بعد.'}else document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب.'}catch(e){document.getElementById('out').textContent='لسا ما بدأ دوامه — أول إنتاج قريب.'}}}
 document.getElementById('c-x').onclick=()=>sheet.classList.remove('show');
 sheet.onclick=e=>{if(e.target===sheet)sheet.classList.remove('show')};
+
+// ===== company board (reads the real brain) =====
+async function openDoc(title,path){document.getElementById('c-dot').style.background='#4f7fff';document.getElementById('c-lv').textContent='';
+ document.getElementById('c-n').textContent=title;document.getElementById('c-r').textContent='من عقل الشركة · brain/';
+ document.getElementById('c-xp').parentElement.style.display='none';
+ document.getElementById('c-f').innerHTML='';
+ const d=document.getElementById('c-d');d.innerHTML='<div style="color:#9fb6d4">جاري التحميل…</div>';sheet.classList.add('show');
+ try{const r=await fetch(path+'?t='+Date.now());let t=await r.text();t=t.trim().replace(/^#+\s*/gm,'').replace(/\*\*/g,'');d.textContent=t;}catch(e){d.textContent='ما قدرت أجيب الملف.';}}
+document.getElementById('btnReport').onclick=()=>openDoc('التقرير التنفيذي اليومي','../brain/reports/latest.md');
+document.getElementById('btnTasks').onclick=async()=>{document.getElementById('c-dot').style.background='#4f7fff';document.getElementById('c-lv').textContent='';
+ document.getElementById('c-n').textContent='مهام الشركة';document.getElementById('c-r').textContent='من عقل الشركة · brain/tasks.json';
+ document.getElementById('c-xp').parentElement.style.display='none';document.getElementById('c-f').innerHTML='';
+ const d=document.getElementById('c-d');d.innerHTML='<div style="color:#9fb6d4">جاري التحميل…</div>';sheet.classList.add('show');
+ try{const r=await fetch('../brain/tasks.json?t='+Date.now());const j=await r.json();
+  const DP={product:'المنتج',growth:'النمو',bi:'ذكاء الأعمال',qa:'الجودة',ops:'العمليات',ceo:'المدير'};
+  const SG=[['waiting_founder','⏳ تنتظر قرارك'],['open','🟢 شغّالة'],['blocked_access','🔒 محجوبة (تحتاج صلاحية)']];
+  let h='';SG.forEach(([k,lbl])=>{const ts=j.tasks.filter(t=>t.status===k);if(!ts.length)return;
+   h+='<div class="tgrp"><h4>'+lbl+' ('+ts.length+')</h4>'+ts.map(t=>`<div class="trow"><span class="pr ${t.priority}">${t.priority==='high'?'عالية':'متوسطة'}</span><div>${t.title}<div class="dp">${DP[t.dept]||t.dept}${t.blocker?' · '+t.blocker:''}</div></div></div>`).join('')+'</div>';});
+  d.innerHTML=h||'ما فيه مهام.';}catch(e){d.textContent='ما قدرت أجيب المهام.';}};
+sheet.addEventListener('transitionend',()=>{if(!sheet.classList.contains('show'))document.getElementById('c-xp').parentElement.style.display='';});
+
 setInterval(saveXP,5000);window.addEventListener('beforeunload',saveXP);
 requestAnimationFrame(loop);
 </script>
