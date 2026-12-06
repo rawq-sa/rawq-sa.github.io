@@ -74,12 +74,13 @@ const PEOPLE=[
  {img:'sprites/c2.png',name:'لمى',role:'موظف التحليل',home:[74,58],lazy:.55,status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
  {img:'sprites/c4.png',name:'ريم',role:'الأفكار والتطوير',home:[85,48],lazy:.4,status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']}];
 // نقاط تمشّي داخل أرضية المكتب
-const SPOTS=[[20,45],[35,52],[50,44],[64,54],[78,50],[46,64],[30,62],[70,62],[58,42],[40,40]];
+const SPOTS=[[13,62],[26,70],[39,64],[52,72],[65,64],[78,70],[88,60],[34,58],[60,58],[20,72]];
 const H=22; // ارتفاع الشخصية % من الحاوية
-function sp(p){const d=document.createElement('div');d.className='ch';d.style.width='12%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H)+'%';
+function sp(p){const d=document.createElement('div');d.className='ch';d.style.width='8%';d.style.left=p.home[0]+'%';d.style.top=(p.home[1]-H)+'%';
  d.innerHTML=`<div class="bub"></div><span class="nm">${p.name}</span><img src="${p.img}" alt="${p.name}"><div class="sh"></div>`;
  d.style.setProperty('--f','scaleX(1)');d.onclick=()=>showCard(p);floor.appendChild(d);
  p.el=d;p.img_el=d.querySelector('img');p.bub=d.querySelector('.bub');p.cx=p.home[0];p.bi=0}
+const HOMES=[[50,58],[15,68],[31,73],[64,71],[80,63],[90,55]];PEOPLE.forEach((q,i)=>q.home=HOMES[i]);
 PEOPLE.forEach(sp);
 function moveTo(p,x,y){const flip=x<p.cx?-1:1;p.el.style.setProperty('--f','scaleX('+flip+')');p.img_el.style.transform='scaleX('+flip+')';p.cx=x;
  p.el.style.zIndex=Math.round(y);p.el.classList.add('walk');p.el.style.left=x+'%';p.el.style.top=(y-H)+'%';
