@@ -14,97 +14,184 @@ body{background:radial-gradient(130% 80% at 50% 0%,#0c1830 0%,#060b16 55%,#02050
 .hd{text-align:center;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px 2px}
 .hd h1{font-size:23px;letter-spacing:1px}
 .hd p{font-size:12px;color:#7f9bc0;margin-top:3px}
-.win{max-width:820px;margin:12px auto 26px;padding:0 max(10px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px))}
+.win{max-width:860px;margin:12px auto 26px;padding:0 max(10px,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px))}
 .frame{border:1px solid rgba(90,150,220,.25);border-radius:16px;overflow:hidden;background:#0a1322;box-shadow:0 18px 60px rgba(0,0,0,.6)}
 .bar{display:flex;align-items:center;gap:7px;padding:9px 12px;background:#0d1626;border-bottom:1px solid rgba(90,150,220,.18)}
 .bar .d{width:11px;height:11px;border-radius:50%}
 .bar .u{margin:0 auto;font-size:11px;color:#8aa0bf;background:#0a1322;border:1px solid rgba(90,150,220,.2);border-radius:8px;padding:3px 16px}
-.office{position:relative;width:100%;aspect-ratio:1/0.84;overflow:hidden;
- background:linear-gradient(180deg,#cfd6df 0%,#cfd6df 22%,#c3b79c 22%,#b6a688 100%)}
-.windows{position:absolute;left:0;right:0;top:0;height:22%;background:linear-gradient(180deg,#9fc3e6,#bcd6ee);border-bottom:3px solid #8794a3}
-.windows::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 15.5%,rgba(120,140,160,.5) 15.5% 16.5%),repeating-linear-gradient(180deg,transparent 0 46%,rgba(120,140,160,.4) 46% 47%)}
-.sign{position:absolute;top:3.5%;left:3%;z-index:5;background:#0b1626;color:#8fe0ff;font-weight:700;letter-spacing:2px;font-size:10.5px;padding:4px 13px;border-radius:8px;box-shadow:0 0 14px rgba(80,170,255,.5);border:1px solid rgba(120,200,255,.5)}
-.floorsh{position:absolute;left:0;right:0;top:22%;height:10%;background:linear-gradient(180deg,rgba(0,0,0,.14),transparent)}
-.st{position:absolute;transform:translateX(-50%);cursor:pointer;text-align:center}
-.st .nm{position:absolute;bottom:101%;left:50%;transform:translateX(-50%);font-size:9.5px;color:#eaf6ff;background:rgba(10,20,34,.9);border:1px solid rgba(90,200,255,.45);border-radius:8px;padding:2px 9px;font-weight:700;white-space:nowrap;box-shadow:0 3px 9px rgba(0,0,0,.5);z-index:4}
-.st .av{position:relative;width:100%;z-index:1}
-.st .av img{width:100%;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
-.st.idle .av{animation:brez 4s ease-in-out infinite}
-@keyframes brez{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5%)}}
-.st .desk{position:absolute;left:-42%;width:184%;bottom:38%;z-index:3;line-height:0}
-.st .desk svg{width:100%;height:auto;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
-.st .bub{position:absolute;bottom:118%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:10px;padding:4px 9px;border-radius:11px;white-space:nowrap;opacity:0;transition:opacity .35s;pointer-events:none;z-index:9;box-shadow:0 5px 14px rgba(0,0,0,.6)}
-.st .bub.show{opacity:1}
-.st .bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
+
+/* ===== STAGE (luxury office) ===== */
+.office{position:relative;width:100%;aspect-ratio:1/0.72;overflow:hidden;
+ background:linear-gradient(180deg,#2a2240 0%,#3a2f55 10%,#4a3a63 18%,#2d2440 26%,#201a30 27%,#201a30 100%)}
+/* back wall windows + sunset city */
+.wall{position:absolute;left:0;right:0;top:0;height:27%;
+ background:linear-gradient(180deg,#f7a65a 0%,#f08a6e 32%,#9a6aa0 70%,#4a3a72 100%)}
+.wall .city{position:absolute;left:0;right:0;bottom:0;height:55%;
+ background:
+  linear-gradient(90deg,transparent 0 6%,#2b2444 6% 9%,transparent 9% 14%,#332a4e 14% 19%,transparent 19% 23%,#2b2444 23% 27%,transparent 27% 33%,#3a2f55 33% 38%,transparent 38% 44%,#2b2444 44% 48%,transparent 48% 55%,#332a4e 55% 60%,transparent 60% 66%,#2b2444 66% 71%,transparent 71% 77%,#3a2f55 77% 82%,transparent 82% 88%,#2b2444 88% 93%,transparent 93%);
+ opacity:.85}
+.wall .mull{position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 13%,rgba(30,25,45,.85) 13% 14.3%),linear-gradient(180deg,transparent 60%,rgba(30,25,45,.85) 61% 63%)}
+.wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5%;background:#1d1830;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.logo{position:absolute;top:4%;left:50%;transform:translateX(-50%);z-index:3;color:#fff;font-weight:800;letter-spacing:4px;font-size:15px;text-shadow:0 0 14px rgba(255,210,140,.8),0 2px 4px rgba(0,0,0,.4)}
+/* glossy floor */
+.floor{position:absolute;left:0;right:0;top:27%;bottom:0;
+ background:
+  linear-gradient(180deg,rgba(255,255,255,.05),transparent 30%),
+  repeating-linear-gradient(90deg,#6b4e30 0 34px,#5c4228 34px 68px);
+ background-blend-mode:overlay,normal}
+.floor::before{content:"";position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 34px,transparent 34px 68px);}
+.floor::after{content:"";position:absolute;left:12%;right:12%;top:38%;height:34%;border-radius:50%;
+ background:radial-gradient(ellipse,rgba(120,80,160,.22),transparent 70%)}
+/* center rug + lounge */
+.rug{position:absolute;left:34%;width:32%;top:52%;height:20%;border-radius:50%;
+ background:radial-gradient(ellipse,#59486f 0%,#4a3a5e 55%,#3e3150 100%);box-shadow:0 10px 24px rgba(0,0,0,.35);z-index:1}
+.sofa{position:absolute;left:40%;width:20%;top:50%;height:8%;background:linear-gradient(180deg,#5a7a8f,#3e5668);border-radius:10px 10px 6px 6px;z-index:2;box-shadow:0 8px 16px rgba(0,0,0,.4)}
+.sofa::before{content:"";position:absolute;left:-7%;top:-28%;width:114%;height:40%;background:#4a6678;border-radius:10px}
+.coffee{position:absolute;left:46.5%;width:7%;top:60%;height:4%;background:#2c3440;border-radius:5px;z-index:2;box-shadow:0 6px 12px rgba(0,0,0,.4)}
+/* plants */
+.plant{position:absolute;z-index:4}
+.plant .pot{width:100%;height:36%;position:absolute;bottom:0;background:linear-gradient(180deg,#b9743e,#8a5128);border-radius:4px 4px 6px 6px}
+.plant .leaf{position:absolute;bottom:30%;left:50%;width:140%;height:90%;transform:translateX(-50%);
+ background:radial-gradient(ellipse at 50% 100%,#3f9d5a 0%,#2e7a44 55%,transparent 70%)}
+/* desks */
+.desk{position:absolute;transform:translate(-50%,-50%);z-index:3}
+.desk .top{position:absolute;left:0;right:0;top:0;height:34%;border-radius:4px;
+ background:linear-gradient(180deg,#caa26a,#9c6d38);box-shadow:0 5px 10px rgba(0,0,0,.4);border-top:2px solid rgba(255,255,255,.3)}
+.desk .mon{position:absolute;left:34%;width:32%;top:-30%;height:46%;background:#161d26;border-radius:3px;border:2px solid #243240;box-shadow:0 0 10px rgba(60,150,220,.35)}
+.desk .mon::before{content:"";position:absolute;inset:3px;border-radius:2px;background:linear-gradient(135deg,#1e5a7a,#123246)}
+.desk .mon::after{content:"";position:absolute;left:46%;top:100%;width:8%;height:14%;background:#243240}
+.desk .ch{position:absolute;left:38%;width:24%;top:48%;height:40%;background:linear-gradient(180deg,#39424e,#272d36);border-radius:5px;z-index:-1}
+
+/* ===== PEOPLE ===== */
+.person{position:absolute;transform-origin:bottom center;cursor:pointer;will-change:left,top,transform}
+.plabel{position:absolute;bottom:102%;left:50%;transform:translateX(-50%);white-space:nowrap;
+ font-size:8.5px;color:#eaf6ff;background:rgba(10,20,34,.9);border:1px solid rgba(90,200,255,.4);border-radius:7px;padding:1.5px 7px;font-weight:700;box-shadow:0 2px 7px rgba(0,0,0,.5)}
+.plabel b{color:#fff;font-weight:800}
+.bub{position:absolute;bottom:118%;left:50%;transform:translateX(-50%);background:#0b1626;border:1px solid rgba(90,200,255,.5);color:#dff0ff;font-size:9px;padding:3px 8px;border-radius:10px;white-space:nowrap;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.bub.show{opacity:1}.bub::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:#0b1626}
+.fig{position:relative;width:34px;height:60px}
+.fig .sh{position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:28px;height:7px;border-radius:50%;background:rgba(0,0,0,.33);filter:blur(1px)}
+.body{position:absolute;inset:0}
+.person.walk .body{animation:bob .46s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.head{position:absolute;top:2px;left:50%;transform:translateX(-50%);width:19px;height:19px;border-radius:50%;background:var(--skin);z-index:3}
+.hair{position:absolute;top:-2px;left:-1px;width:21px;height:12px;border-radius:11px 11px 7px 7px;background:var(--hair)}
+.hijab{position:absolute;top:-3px;left:-3px;width:25px;height:24px;border-radius:13px 13px 10px 10px;background:var(--hijab);z-index:-1}
+.hijab::after{content:"";position:absolute;top:13px;left:-2px;width:29px;height:14px;border-radius:0 0 10px 10px;background:var(--hijab)}
+.glass{position:absolute;top:8px;left:3px;width:13px;height:4px;border-top:1.5px solid #20262e;box-shadow:inset 0 0 0 1.5px rgba(40,46,56,.6)}
+.beard{position:absolute;bottom:-1px;left:1px;width:17px;height:9px;border-radius:0 0 9px 9px;background:var(--hair);z-index:2}
+.torso{position:absolute;top:19px;left:50%;transform:translateX(-50%);width:26px;height:24px;border-radius:9px 9px 6px 6px;background:var(--top);z-index:2}
+.arm{position:absolute;top:21px;width:6px;height:19px;border-radius:4px;background:var(--top);transform-origin:top center;z-index:1}
+.arm.l{left:2px}.arm.r{right:2px}
+.arm::after{content:"";position:absolute;bottom:-3px;left:50%;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--skin)}
+.person.walk .arm.l{animation:swA .46s ease-in-out infinite}
+.person.walk .arm.r{animation:swB .46s ease-in-out infinite}
+@keyframes swA{0%,100%{transform:rotate(18deg)}50%{transform:rotate(-18deg)}}
+@keyframes swB{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
+.person:not(.walk) .arm.l{animation:tp 1.6s ease-in-out infinite}
+.person:not(.walk) .arm.r{animation:tp 1.6s ease-in-out infinite .3s}
+@keyframes tp{0%,100%{transform:rotate(6deg)}50%{transform:rotate(-4deg)}}
+.legs{position:absolute;top:41px;left:50%;transform:translateX(-50%);width:20px;height:19px}
+.leg{position:absolute;top:0;width:8px;height:18px;border-radius:4px;background:var(--pants);transform-origin:top center}
+.leg.l{left:0}.leg.r{right:0}
+.leg::after{content:"";position:absolute;bottom:-2px;left:-1px;width:10px;height:5px;border-radius:3px;background:#20242b}
+.person.walk .leg.l{animation:swB .46s ease-in-out infinite}
+.person.walk .leg.r{animation:swA .46s ease-in-out infinite}
+
 .hint{text-align:center;font-size:12px;color:#7f9bc0;margin-top:10px}
-.sheet{position:fixed;inset:0;z-index:30;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
+.sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(2,6,14,.55);backdrop-filter:blur(3px)}
 .sheet.show{display:flex}
 .card{width:min(460px,96vw);margin:0 8px calc(14px + env(safe-area-inset-bottom,0px));background:#0b1626;border:1px solid rgba(90,200,255,.3);border-radius:20px;padding:18px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .card .top{display:flex;align-items:center;gap:12px}
-.card .ic{width:48px;height:66px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center}
-.card .ic img{max-width:100%;max-height:100%}
 .card h3{font-size:19px}.card .r{font-size:12px;color:#7fb0e0;margin-top:2px}
 .card .x{margin-right:auto;color:#7f9bc0;font-size:20px;cursor:pointer;padding:0 6px}
 .card .desc{font-size:14px;line-height:1.7;color:#cfe0f5;margin-top:12px}
 .card .foot{margin-top:12px}
 .badge{font-size:10px;padding:2px 9px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;background:rgba(52,211,120,.14);color:#6fe6a0}
 .badge i{width:6px;height:6px;border-radius:50%;background:#34d378;box-shadow:0 0 7px #34d378}
+.mini{width:30px;height:52px;flex-shrink:0}
 </style>
 </head>
 <body>
-<div class="hd"><h1>استوديو روق</h1><p>شركة الذكاء الاصطناعي — الفريق يشتغل على مدار الساعة</p></div>
+<div class="hd"><h1>استوديو روق</h1><p>شركة الذكاء الاصطناعي — الفريق يشتغل ويتنقل على مدار الساعة</p></div>
 <div class="win">
   <div class="frame">
     <div class="bar"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span><span class="u">rawq-studio</span></div>
     <div class="office" id="office">
-      <div class="windows"></div><div class="sign">روق · RAWQ STUDIO</div><div class="floorsh"></div>
+      <div class="wall"><div class="city"></div><div class="mull"></div></div>
+      <div class="logo">RAWQ STUDIO</div>
+      <div class="floor"></div>
+      <div class="rug"></div><div class="sofa"></div><div class="coffee"></div>
+      <div class="plant" style="left:4%;top:30%;width:7%;height:16%"><div class="leaf"></div><div class="pot"></div></div>
+      <div class="plant" style="left:89%;top:30%;width:7%;height:16%"><div class="leaf"></div><div class="pot"></div></div>
+      <div class="plant" style="left:3%;top:82%;width:8%;height:17%;z-index:30"><div class="leaf"></div><div class="pot"></div></div>
     </div>
   </div>
   <div class="hint">اضغط أي موظف تشوف مهامه وصلاحياته وآخر شغله</div>
 </div>
 
 <div class="sheet" id="sheet"><div class="card">
-  <div class="top"><div class="ic" id="c-ic"></div><div><h3 id="c-n"></h3><div class="r" id="c-r"></div></div><span class="x" id="c-x">✕</span></div>
+  <div class="top"><div class="mini" id="c-ic"></div><div><h3 id="c-n"></h3><div class="r" id="c-r"></div></div><span class="x" id="c-x">✕</span></div>
   <div class="desc" id="c-d"></div><div class="foot" id="c-f"></div>
 </div></div>
 
 <script>
 const office=document.getElementById('office');
 const PEOPLE=[
- {img:'sprites/c1.png',name:'نجم',tag:'المدير',role:'المدير · نائب المؤسس',status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك',lines:['وش أنجزنا اليوم؟','ركزوا يا شباب 💪']},
- {img:'sprites/c2.png',name:'لمى',tag:'التحليل',role:'موظف التحليل',status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md',lines:['الأرقام فوق 📈','نجرب A/B؟']},
- {img:'sprites/c4.png',name:'ريم',tag:'الأفكار',role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md',lines:['فكرة تجنّن 💡','وضع الفريقين!']},
- {img:'sprites/c3.png',name:'فيصل',tag:'المحتوى',role:'موظف المحتوى',status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي',lines:['طالع لكم بطاقات 🔥','جمعة وجاهز']},
- {img:'sprites/c0.png',name:'سارة',tag:'التسويق',role:'موظف التسويق',status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md',lines:['الريل هذا بيولع 🎬','تيك توك ينادينا']},
- {img:'sprites/c5.png',name:'مروان',tag:'المجتمع',role:'موظف المجتمع',status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md',lines:['وصلتني ملاحظة ❤️','اللاعبين يبون وضع جديد']}];
-const STA=[[50,50,.82],[26,50,.82],[74,50,.82],[26,80,1.02],[50,80,1.02],[74,80,1.02]];
-const BASEW=15;
-const DESK=`<svg viewBox="0 0 260 150" xmlns="http://www.w3.org/2000/svg"><defs>
-<linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b98b50"/><stop offset=".5" stop-color="#9c6d38"/><stop offset="1" stop-color="#744d26"/></linearGradient>
-<linearGradient id="wt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8b074"/><stop offset="1" stop-color="#b98b50"/></linearGradient>
-<linearGradient id="mt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5a6472"/><stop offset=".5" stop-color="#aeb8c6"/><stop offset="1" stop-color="#5a6472"/></linearGradient>
-<linearGradient id="scr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#153042"/><stop offset="1" stop-color="#0c2130"/></linearGradient></defs>
-<ellipse cx="130" cy="145" rx="125" ry="8" fill="rgba(0,0,0,.28)"/>
-<rect x="30" y="74" width="9" height="70" rx="2" fill="url(#mt)"/><rect x="221" y="74" width="9" height="70" rx="2" fill="url(#mt)"/>
-<rect x="34" y="138" width="22" height="6" rx="2" fill="#4a5360"/><rect x="204" y="138" width="22" height="6" rx="2" fill="#4a5360"/>
-<polygon points="16,60 244,60 254,72 6,72" fill="url(#wt)"/>
-<rect x="6" y="72" width="248" height="16" rx="2" fill="url(#wd)"/>
-<rect x="6" y="72" width="248" height="2.5" fill="rgba(255,255,255,.3)"/>
-<g><rect x="107" y="40" width="46" height="26" rx="2" fill="#20262e"/><rect x="110" y="43" width="40" height="20" rx="1" fill="url(#scr)"/><rect x="112" y="45" width="22" height="2.4" rx="1" fill="#2f8fd6"/><rect x="112" y="50" width="30" height="1.8" rx="1" fill="rgba(120,190,240,.5)"/><rect x="112" y="54" width="18" height="1.8" rx="1" fill="rgba(120,190,240,.35)"/><polygon points="104,66 156,66 162,61 98,61" fill="#2b323b"/><rect x="118" y="62.5" width="24" height="2" rx="1" fill="#3a434e"/></g>
-<g><rect x="70" y="56" width="16" height="12" rx="2" fill="#e9edf2"/><rect x="84" y="59" width="4" height="5" rx="2" fill="none" stroke="#cfd6de" stroke-width="1.5"/></g>
-<g><rect x="176" y="58" width="13" height="9" rx="2" fill="#c98a4e"/><path d="M182 58 q-6 -12 -10 -14 q7 2 10 12 q3 -10 10 -12 q-4 3 -10 14z" fill="#4e9d5e"/></g>
-<rect x="196" y="63" width="26" height="4" rx="1" fill="#e4e8ee" transform="rotate(-4 209 65)"/>
-</svg>`;
-PEOPLE.forEach((p,i)=>{const[x,fy,sc]=STA[i];const w=BASEW*sc;
- const d=document.createElement('div');d.className='st idle';
- d.style.cssText=`left:${x}%;width:${w}%;top:${fy-w*4.1}%`;
- d.style.zIndex=Math.round(fy);
- d.innerHTML=`<div class="bub"></div><span class="nm">${p.tag}</span><div class="av"><img src="${p.img}" alt="${p.name}"></div><div class="desk">${DESK}</div>`;
- d.onclick=()=>showCard(p);office.appendChild(d);p.bub=d.querySelector('.bub');p.bi=0});
-let cur=null;function bub(){if(cur)cur.bub.classList.remove('show');const p=PEOPLE[Math.floor(Math.random()*PEOPLE.length)];p.bub.textContent=p.lines[p.bi++%p.lines.length];p.bub.classList.add('show');cur=p}
-setTimeout(bub,2200);setInterval(bub,5200);
+ {name:'نجم',tag:'المدير',hx:50,hy:40,skin:'#e8b88f',hair:'#2a2a2e',top:'#2a3a56',pants:'#1c2433',glass:1,role:'المدير · نائب المؤسس',status:'شغّال · ٢٤ ساعة',desc:'المهام: يدير الفريق، يطوّر اللعبة، ويجهّز إضافة/حذف الألعاب، وينفّذ طلباتك.',perm:'يشتغل لحاله · إضافة/حذف لعبة تنتظر موافقتك'},
+ {name:'لمى',tag:'التحليل',hx:19,hy:43,skin:'#c98a5a',hijab:'#8f3b52',top:'#e58aa0',pants:'#3a3550',role:'موظف التحليل',status:'شغّال · يومياً',desc:'المهام: تتابع تقييم روق وعدد التقييمات وتنبّه عند تغيّر مهم.',perm:'صلاحية كاملة · تلقائي',file:'metrics.md'},
+ {name:'ريم',tag:'الأفكار',hx:81,hy:43,skin:'#e0a97e',hair:'#2e2622',top:'#1d8f8f',pants:'#26323a',role:'الأفكار والتطوير',status:'شغّال · كل ٣ أيام',desc:'المهام: تقترح ألعاب وأوضاع جديدة تخلي روق يكبر.',perm:'صلاحية كاملة · تلقائي',file:'ideas.md'},
+ {name:'فيصل',tag:'المحتوى',hx:19,hy:76,skin:'#d79a68',hair:'#231d1a',top:'#e07a2c',pants:'#333a40',role:'موظف المحتوى',status:'شغّال · كل جمعة',desc:'المهام: يضيف بطاقات وتحديات وأسئلة جديدة للّعبة.',perm:'صلاحية كاملة · تلقائي'},
+ {name:'سارة',tag:'التسويق',hx:50,hy:80,skin:'#d79a68',hijab:'#8aa06f',top:'#e0a93a',pants:'#2b3550',role:'موظف التسويق',status:'شغّال · يومياً',desc:'المهام: تطلّع أفكار وسكربتات تيك توك وانستقرام لجذب لاعبين.',perm:'تجهّز لحالها · النشر العام بضغطة منك',file:'marketing.md'},
+ {name:'مروان',tag:'المجتمع',hx:81,hy:76,skin:'#7a4a2c',hair:'#1a1512',beard:1,top:'#2f6b43',pants:'#273445',role:'موظف المجتمع',status:'شغّال · يومياً',desc:'المهام: يتابع تقييمات اللاعبين، يلخّصها، ويرفع المهم.',perm:'تلقائي · يكلّمك بس للضروري',file:'community.md'}];
+
+function figHTML(p){
+ let head=`<div class="head">`+(p.hijab?`<div class="hijab"></div>`:`<div class="hair"></div>`)+(p.glass?`<div class="glass"></div>`:'')+(p.beard?`<div class="beard"></div>`:'')+`</div>`;
+ return `<div class="sh"></div><div class="body"><div class="arm l"></div><div class="arm r"></div>`+head+`<div class="torso"></div><div class="legs"><div class="leg l"></div><div class="leg r"></div></div></div>`;
+}
+// draw a desk at each home
+PEOPLE.forEach(p=>{
+ const dk=document.createElement('div');dk.className='desk';
+ const dw=13; dk.style.cssText=`left:${p.hx}%;top:${p.hy+5}%;width:${dw}%;height:9%;z-index:${Math.round((p.hy+5)*10)+4}`;
+ dk.innerHTML=`<div class="ch"></div><div class="mon"></div><div class="top"></div>`;
+ office.appendChild(dk);
+});
+// create people
+const P=PEOPLE.map(p=>{
+ const el=document.createElement('div');el.className='person';
+ el.style.cssText=`--skin:${p.skin};--hair:${p.hair||'#222'};--top:${p.top};--pants:${p.pants};${p.hijab?'--hijab:'+p.hijab+';':''}width:34px`;
+ el.innerHTML=`<div class="plabel"><b>${p.name}</b> · ${p.tag}</div><div class="bub"></div><div class="fig">${figHTML(p)}</div>`;
+ el.onclick=()=>showCard(p);
+ office.appendChild(el);
+ const o={p,el,x:p.hx,y:p.hy,state:'sit',bub:el.querySelector('.bub'),t:0};
+ place(o,p.hx,p.hy);
+ return o;
+});
+function place(o,x,y){o.x=x;o.y=y;const s=(0.74+y/100*0.58).toFixed(3);
+ o.el.style.left=x+'%';o.el.style.top=y+'%';
+ o.el.style.transform=`translate(-50%,-100%) scale(${s})`;
+ o.el.style.zIndex=Math.round(y*10)+(o.state==='walk'?3:0);}
+function say(o,t){o.bub.textContent=t;o.bub.classList.add('show');setTimeout(()=>o.bub.classList.remove('show'),2600);}
+const WP=[{x:90,y:52,b:'قهوة ☕'},{x:50,y:26,b:'نطلّع أفكار 💡'},{x:44,y:56,b:'نسولف شوي'},{x:57,y:57},{x:12,y:60},{x:88,y:72,b:'طباعة'},{x:50,y:60}];
+function walkTo(o,x,y,cb){o.state='walk';o.el.classList.add('walk');
+ const d=Math.hypot(x-o.x,y-o.y),dur=Math.max(1.5,d*0.085);
+ o.el.style.transition=`left ${dur}s linear,top ${dur}s linear,transform ${dur}s linear`;
+ place(o,x,y);
+ clearTimeout(o.t);o.t=setTimeout(()=>{o.el.classList.remove('walk');o.state='pause';place(o,x,y);cb&&cb();},dur*1000);}
+function sit(o){o.state='sit';o.el.classList.remove('walk');o.el.style.transition='none';place(o,o.p.hx,o.p.hy);}
+function trip(o){const w=WP[Math.floor(Math.random()*WP.length)];
+ walkTo(o,w.x,w.y,()=>{if(w.b)say(o,w.b);
+  setTimeout(()=>walkTo(o,o.p.hx,o.p.hy,()=>sit(o)),1400+Math.random()*2600);});}
+function tick(){const idle=P.filter(o=>o.state==='sit');const moving=P.filter(o=>o.state==='walk').length;
+ if(idle.length&&moving<3){trip(idle[Math.floor(Math.random()*idle.length)]);}}
+P.forEach((o,i)=>setTimeout(()=>trip(o),800+i*700));
+setInterval(tick,2400);
+
 const sheet=document.getElementById('sheet');
-async function showCard(p){document.getElementById('c-ic').innerHTML=`<img src="${p.img}">`;document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
+async function showCard(p){
+ document.getElementById('c-ic').innerHTML=`<div class="fig" style="--skin:${p.skin};--hair:${p.hair||'#222'};--top:${p.top};--pants:${p.pants};${p.hijab?'--hijab:'+p.hijab+';':''}transform:scale(.85);transform-origin:top">${figHTML(p)}</div>`;
+ document.getElementById('c-n').textContent=p.name;document.getElementById('c-r').textContent=p.role;
  const d=document.getElementById('c-d');d.textContent=p.desc||'';
  document.getElementById('c-f').innerHTML='<span class="badge"><i></i>'+p.status+'</span>'+(p.perm?'<div style="margin-top:10px;font-size:12px;color:#9fbad8"><span style="color:#7fd0ff">الصلاحية:</span> '+p.perm+'</div>':'');
  sheet.classList.add('show');
