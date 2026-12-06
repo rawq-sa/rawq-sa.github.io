@@ -117,8 +117,8 @@ const ROOMS=[
  {...room(3,0),label:'غرفة المحتوى',floor:'#3a2e22',wall:'#6a5030',kind:'desk'},
  {...room(0,1),label:'استوديو التسويق',floor:'#3a2436',wall:'#6a3a58',kind:'studio'},
  {...room(1,1),label:'غرفة المجتمع',floor:'#243a2a',wall:'#3a6a48',kind:'desk'},
- {...room(2,1),label:'مكتبة المهارات',floor:'#2a2630',wall:'#5a4a6a',kind:'library'},
- {...room(3,1),label:'غرفة الاجتماع',floor:'#223040',wall:'#3a5a7a',kind:'meeting'}];
+ {...room(2,1),label:'ركن القهوة',floor:'#2a2630',wall:'#9a6f44',kind:'coffee'},
+ {...room(3,1),label:'جلسة الاستراحة',floor:'#223040',wall:'#46708f',kind:'lounge'}];
 const LIB=6,MEET=7;
 function door(ri){return {x:ROOMS[ri].cx, y:MIDY};}
 
@@ -241,13 +241,29 @@ function draw(){
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=((n>>8)&255)+amt,b=(n&255)+amt;r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');}
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}
 function roomDecor(rm){
- if(rm.kind==='library'){ctx.fillStyle='#2a2230';ctx.fillRect(rm.x+14,rm.y+40,rm.w-28,14);for(let bx=rm.x+20;bx<rm.x+rm.w-20;bx+=9){ctx.fillStyle=['#c98a4e','#5a8f9a','#8a7bd6','#d07a8a'][bx%4];ctx.fillRect(bx,rm.y+42,6,10);}
-  ctx.fillStyle='#132a1e';rr(rm.cx-36,rm.cy+6,72,20,5);ctx.fill();ctx.strokeStyle=GOLD;ctx.lineWidth=1;rr(rm.cx-36,rm.cy+6,72,20,5);ctx.stroke();ctx.fillStyle='#6fe6a0';ctx.font='700 10px sans-serif';ctx.direction='ltr';ctx.textAlign='center';ctx.fillText('SKILLS',rm.cx,rm.cy+20);
-  plant(rm.x+rm.w-26,rm.y+rm.h-26);}
- else if(rm.kind==='meeting'){ctx.fillStyle='#3a2f20';rr(rm.cx-56,rm.cy-16,112,40,12);ctx.fill();ctx.fillStyle='#4a3c28';rr(rm.cx-50,rm.cy-11,100,30,9);ctx.fill();ctx.strokeStyle=hexA(GOLD,.5);ctx.lineWidth=1;rr(rm.cx-50,rm.cy-11,100,30,9);ctx.stroke();
-  for(let k=0;k<4;k++){ctx.fillStyle='#2a3240';ctx.beginPath();ctx.arc(rm.cx-45+k*30,rm.cy-24,6,0,7);ctx.fill();ctx.beginPath();ctx.arc(rm.cx-45+k*30,rm.cy+30,6,0,7);ctx.fill();}
-  plant(rm.x+24,rm.y+rm.h-26);}
- else plant(rm.x+rm.w-24,rm.y+28);
+ if(rm.kind==='coffee'){
+  // كاونتر
+  ctx.fillStyle='#9a6f44';rr(rm.x+18,rm.cy-4,rm.w-36,22,6);ctx.fill();ctx.fillStyle='#b5875a';rr(rm.x+18,rm.cy-4,rm.w-36,6,6);ctx.fill();
+  // ماكينة قهوة
+  ctx.fillStyle='#2b3440';rr(rm.cx-16,rm.cy-30,32,26,4);ctx.fill();ctx.fillStyle=GOLD;ctx.fillRect(rm.cx-10,rm.cy-24,20,4);ctx.fillStyle='#8a97a6';ctx.fillRect(rm.cx-3,rm.cy-12,6,6);
+  // أكواب
+  ctx.fillStyle='#fff';[-26,26].forEach(o=>{ctx.beginPath();ctx.arc(rm.cx+o,rm.cy+5,4,0,7);ctx.fill();});
+  // ستولات
+  ctx.fillStyle='#6a7788';[-32,32].forEach(o=>{ctx.beginPath();ctx.arc(rm.cx+o,rm.cy+38,10,0,7);ctx.fill();ctx.fillStyle='#53606f';ctx.beginPath();ctx.arc(rm.cx+o,rm.cy+38,10,0,7);ctx.fill();ctx.fillStyle='#6a7788';});
+  plant(rm.x+rm.w-24,rm.y+rm.h-26);plant(rm.x+24,rm.y+rm.h-26);}
+ else if(rm.kind==='lounge'){
+  // سجادة
+  ctx.fillStyle='rgba(70,140,210,.14)';rr(rm.cx-58,rm.cy-20,116,74,16);ctx.fill();ctx.strokeStyle='rgba(70,140,210,.3)';ctx.lineWidth=1.5;rr(rm.cx-58,rm.cy-20,116,74,16);ctx.stroke();
+  // كنبة فوق
+  ctx.fillStyle='#4a6678';rr(rm.cx-54,rm.cy-34,108,10,5);ctx.fill();ctx.fillStyle='#5a7a8f';rr(rm.cx-54,rm.cy-26,108,14,6);ctx.fill();
+  // كنبة تحت
+  ctx.fillStyle='#5a7a8f';rr(rm.cx-54,rm.cy+34,108,14,6);ctx.fill();ctx.fillStyle='#4a6678';rr(rm.cx-54,rm.cy+46,108,8,5);ctx.fill();
+  // طاولة قهوة
+  ctx.fillStyle='#9a6f44';rr(rm.cx-26,rm.cy-6,52,22,6);ctx.fill();ctx.fillStyle='#b5875a';rr(rm.cx-26,rm.cy-6,52,5,5);ctx.fill();
+  // كوبين على الطاولة
+  ctx.fillStyle='#fff';[-12,12].forEach(o=>{ctx.beginPath();ctx.arc(rm.cx+o,rm.cy+5,3,0,7);ctx.fill();});
+  plant(rm.x+rm.w-22,rm.y+rm.h-24);}
+ else {plant(rm.x+rm.w-24,rm.y+28);plant(rm.x+22,rm.y+rm.h-26);}
 }
 function plant(x,y){ctx.fillStyle='#8a5a2e';rr(x-6,y,12,10,2);ctx.fill();ctx.fillStyle='#2f7d46';ctx.beginPath();ctx.arc(x,y-4,9,0,7);ctx.fill();ctx.fillStyle='#3a9a56';ctx.beginPath();ctx.arc(x-3,y-7,5,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+4,y-6,4,0,7);ctx.fill();}
 // محطة عمل فخمة: كرسي + موظف جالس + مكتب تنفيذي
@@ -264,17 +280,24 @@ function drawStation(a){const x=a.x,y=a.y,c=a.t.col,bob=Math.sin(a.fr)*0.8,yy=y-
  if(a.flash>0){ctx.save();ctx.globalAlpha=Math.min(1,a.flash);ctx.strokeStyle=GOLD2;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,feet-ih*0.5,ih*0.5+6,0,7);ctx.stroke();ctx.restore();}
  if(im&&im.complete&&im.naturalWidth){ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=6;ctx.shadowOffsetY=3;ctx.drawImage(im,x-25,feet-ih,50,ih);ctx.restore();}
  else{ctx.fillStyle=c;rr(x-12,yy-9,24,20,7);ctx.fill();ctx.fillStyle='#eef2f8';rr(x-9,yy-24,18,15,5);ctx.fill();}
- // مكتب مودرن فاتح (خشب فاتح + حافة زرقاء) — يغطي أسفل الجسم
- const dw=64,dx=x-dw/2,dyk=yy+8;
- let dg=ctx.createLinearGradient(0,dyk,0,dyk+18);dg.addColorStop(0,'#e8ebf0');dg.addColorStop(1,'#c3ccd8');
- ctx.fillStyle=dg;rr(dx,dyk,dw,17,4);ctx.fill();
+ // مكتب مودرن مرتّب + ستات-أب كامل — يغطي أسفل الجسم
+ const dw=76,dx=x-dw/2,dyk=yy+9;
+ let dg=ctx.createLinearGradient(0,dyk,0,dyk+18);dg.addColorStop(0,'#eff2f6');dg.addColorStop(1,'#c7d0dc');
+ ctx.fillStyle=dg;rr(dx,dyk,dw,18,4);ctx.fill();
  ctx.fillStyle=GOLD;ctx.fillRect(dx,dyk,dw,2);
- // شاشة على المكتب (توهّج بلون الموظف)
- ctx.fillStyle='#223040';rr(x-11,dyk-11,22,13,2);ctx.fill();ctx.fillStyle=hexA(c,.9);rr(x-9,dyk-9,18,9,1);ctx.fill();
- ctx.fillStyle='rgba(255,255,255,.6)';ctx.fillRect(x-7,dyk-7,10,1.4);ctx.fillRect(x-7,dyk-4,13,1.4);
- // كيبورد + كوب
- ctx.fillStyle='#aeb7c4';rr(x-10,dyk+7,20,5,1);ctx.fill();
- ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(dx+dw-9,dyk+9,3,0,7);ctx.fill();
+ // شاشة بستاند + توهّج بلون الموظف
+ ctx.fillStyle='#39434f';ctx.fillRect(x-2,dyk-2,4,4);ctx.fillStyle='#2b3440';rr(x-14,dyk-15,28,15,2);ctx.fill();ctx.fillStyle=hexA(c,.92);rr(x-12,dyk-13,24,11,1);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.65)';ctx.fillRect(x-9,dyk-10,13,1.4);ctx.fillRect(x-9,dyk-7,17,1.4);ctx.fillRect(x-9,dyk-4,9,1.4);
+ // كيبورد + ماوس
+ ctx.fillStyle='#b4bdc9';rr(x-12,dyk+8,24,5,1);ctx.fill();ctx.beginPath();ctx.ellipse(x+17,dyk+10,3,4,0,0,7);ctx.fill();
+ // كوب قهوة
+ ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(dx+8,dyk+9,3.5,0,7);ctx.fill();ctx.strokeStyle=GOLD;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(dx+11.5,dyk+9,1.8,0,7);ctx.stroke();
+ // نبتة مكتب (يسار)
+ ctx.fillStyle='#c98a4e';rr(dx+3,dyk-7,6,7,1);ctx.fill();ctx.fillStyle='#3a9a56';ctx.beginPath();ctx.arc(dx+6,dyk-9,5,0,7);ctx.fill();ctx.fillStyle='#46b36a';ctx.beginPath();ctx.arc(dx+3,dyk-11,3,0,7);ctx.fill();
+ // لمبة مكتب (يمين)
+ ctx.strokeStyle='#7a8698';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(dx+dw-8,dyk);ctx.lineTo(dx+dw-8,dyk-11);ctx.lineTo(dx+dw-15,dyk-14);ctx.stroke();ctx.fillStyle='#ffd98a';ctx.beginPath();ctx.arc(dx+dw-16,dyk-14,2.6,0,7);ctx.fill();
+ // أوراق
+ ctx.fillStyle='#fff';rr(dx+dw-17,dyk+7,11,6,1);ctx.fill();ctx.strokeStyle='#cdd6e0';ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(dx+dw-15,dyk+10);ctx.lineTo(dx+dw-8,dyk+10);ctx.stroke();
  a._sx=x;a._sy=feet-ih+2;}
 const STC={working:['#dff0ff','rgba(90,200,255,.5)'],learning:['#e6dcff','rgba(155,123,255,.7)'],meeting:['#cfe4ff','rgba(79,159,255,.7)'],waiting:['#ffd98a','rgba(240,180,58,.85)']};
 function drawBub(a){let t=a.task,st=a.status;
