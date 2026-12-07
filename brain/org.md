@@ -33,6 +33,13 @@
 - نورة (مشرفة المحتوى، مشرف) - brain/team/noura.md
 - زياد (مراقب التكرار، مراقب) - brain/team/ziad.md
 - ريم (كاتبة محتوى، موظف) - brain/team/reem.md
+- تركي (باحث الترند، موظف) - brain/team/turki.md
+- نواف (محلل المنافسين، موظف) - brain/team/nawaf.md
+- مها (محللة الأداء، موظف) - brain/team/maha.md
+- وليد (منفذ الفيديو، موظف) - brain/team/waleed.md
+- جود (مصممة البوستات، موظف) - brain/team/jood.md
+- ماجد (كاتب الكابشن، موظف) - brain/team/majed.md
+- مكتبة القسم: brain/library/content/
 
 ### قسم التسويق
 جذب لاعبين جدد: سكربتات تيك توك وانستقرام، مواسم مثل رمضان، رسائل المتجر
