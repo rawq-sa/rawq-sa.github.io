@@ -163,7 +163,7 @@ body{background:radial-gradient(120% 70% at 50% 20%,#0a2038 0%,#040d1a 48%,#0105
 .reply .rh{font-size:11px;letter-spacing:2px;color:var(--cy2);margin-bottom:8px;display:flex;justify-content:space-between}.reply .rx{cursor:pointer;color:var(--dim)}
 </style></head><body><div class="wrap">
 <div class="top"><div class="clock"><div class="t" id="clock">—</div><div class="s" id="date">—</div></div>
-<div class="statep"><span class="lbl" id="state">جاهز</span></div><div class="tR" id="intel2">العقل المحلي · Qwen · صوت حامد</div></div>
+<div class="statep"><span class="lbl" id="state">جاهز</span></div><div class="tR"><button id="spk" style="background:#15306b;border:1px solid #3b82ff;color:#eaf2ff;border-radius:12px;padding:7px 13px;font-size:13px;cursor:pointer;font-family:inherit">🔇 الصوت مغلق</button></div></div>
 <div class="grid">
 <div class="col"><div class="panel"><h3>الأنظمة</h3>
 <div class="it">المايكروفون <small id="s-mic" class="mut">جاهز</small></div>
@@ -204,7 +204,10 @@ function tick(){const d=new Date();$('clock').textContent=d.toLocaleTimeString('
 const hh=(new Date().getUTCHours()+3)%24;$('st').textContent=hh<12?'صباح الخير يا باسل':hh<18?'مساء الخير يا باسل':'مساء النور يا باسل';
 let aud=null,fallbackVoice=null;function pv(){try{fallbackVoice=speechSynthesis.getVoices().find(v=>/^ar/i.test(v.lang))||null}catch(e){}}pv();if('speechSynthesis'in window)speechSynthesis.onvoiceschanged=pv;
 function speakFallback(tx){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(tx);if(fallbackVoice)u.voice=fallbackVoice;u.lang='ar-SA';u.rate=.98;u.onstart=()=>setMode('speak');u.onend=()=>setMode('idle');speechSynthesis.speak(u)}catch(e){setMode('idle')}}
-async function speak(tx){if(!tx)return;try{if(aud){aud.pause();aud=null}}catch(e){}
+let speakOn=false;try{speakOn=localStorage.getItem('najm_voice')==='1'}catch(e){}
+const spk=$('spk');function updSpk(){spk.textContent=speakOn?'🔊 الصوت مشغّل':'🔇 الصوت مغلق';spk.style.opacity=speakOn?'1':'.65'}updSpk();
+spk.onclick=()=>{speakOn=!speakOn;try{localStorage.setItem('najm_voice',speakOn?'1':'0')}catch(e){}updSpk();if(!speakOn){try{speechSynthesis.cancel()}catch(e){}try{if(aud){aud.pause();aud=null}}catch(e){}setMode('idle')}};
+async function speak(tx){if(!tx||!speakOn)return;try{if(aud){aud.pause();aud=null}}catch(e){}
 try{const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:tx})});
 if(r.status===200){const b=await r.blob();aud=new Audio(URL.createObjectURL(b));aud.onplay=()=>setMode('speak');aud.onended=()=>{setMode('idle');aud=null};await aud.play();return}}catch(e){}
 speakFallback(tx);}
