@@ -1,14 +1,15 @@
 {
-  "updated": "2026-12-06",
-  "next_id": 9,
+  "updated": "2026-12-07",
+  "next_id": 10,
   "tasks": [
-    {"id": 1, "dept": "product", "title": "تفعيل الثيمات ولوحات الأسماء (موقّفة لين تجهز الرسومات)", "priority": "medium", "status": "open", "source": "app.js:140", "created": "2026-12-06"},
-    {"id": 2, "dept": "product", "title": "إضافة لعبة ضومنة (مذكورة كطموح، غير موجودة)", "priority": "medium", "status": "open", "created": "2026-12-06"},
-    {"id": 3, "dept": "product", "title": "اعتماد وإضافة دفعة محتوى فيصل للّعبة (studio/content-draft.md)", "priority": "high", "status": "waiting_founder", "created": "2026-12-06"},
-    {"id": 4, "dept": "growth", "title": "تفعيل حملة إحالات (نظام referrals موجود في Firestore)", "priority": "high", "status": "open", "created": "2026-12-06"},
-    {"id": 5, "dept": "growth", "title": "اعتماد نشر سكربتات تيك توك (studio/marketing.md)", "priority": "high", "status": "waiting_founder", "created": "2026-12-06"},
-    {"id": 6, "dept": "bi", "title": "تحليل تحويل الاشتراكات VIP/King", "priority": "high", "status": "blocked_access", "blocker": "صلاحية قراءة Firebase", "created": "2026-12-06"},
-    {"id": 7, "dept": "qa", "title": "مراجعة بلاغات اللاعبين (مجموعة reports)", "priority": "high", "status": "blocked_access", "blocker": "صلاحية قراءة Firebase", "created": "2026-12-06"},
-    {"id": 8, "dept": "bi", "title": "تسجيل التقييم وعدد التقييمات يومياً من App Store", "priority": "medium", "status": "blocked_access", "blocker": "رابط/صلاحية App Store", "created": "2026-12-06"}
+    {"id": 3, "dept": "content", "title": "دفعة محتوى فيصل — معتمدة داخلياً من نجم (جودة)، تنتظر باسل لإضافتها للّعبة المباشرة", "priority": "high", "status": "waiting_founder", "source": "studio/content-draft.md", "note": "نجم اعتمد الجودة 🟢 — الإضافة للّعبة المباشرة 🔴 قرار باسل (pending: ct-2026-12-06)", "created": "2026-12-06"},
+    {"id": 5, "dept": "growth", "title": "سكربتات تيك توك سارة — معتمدة داخلياً من نجم (جودة)، تنتظر نشر باسل", "priority": "high", "status": "waiting_founder", "source": "studio/marketing.md", "note": "النشر الخارجي 🔴 قرار باسل (pending: mk-2026-12-06)", "created": "2026-12-06"},
+    {"id": 6, "dept": "bi", "title": "تحليل تحويل الاشتراكات VIP/King", "priority": "high", "status": "blocked_access", "blocker": "صلاحية قراءة Firebase (jalsa-c4e8f)", "created": "2026-12-06"},
+    {"id": 7, "dept": "qa", "title": "مراجعة بلاغات اللاعبين (مجموعة reports)", "priority": "high", "status": "blocked_access", "blocker": "صلاحية قراءة Firebase (jalsa-c4e8f)", "created": "2026-12-06"},
+    {"id": 9, "dept": "product", "title": "تصميم خطة تنفيذ 'تحدي اليوم' (Daily Challenge) — الفكرة #١ أولوية، سبيك بدون لمس كود اللعبة", "priority": "high", "status": "open", "source": "studio/ideas.md", "note": "أعلى رافعة احتفاظ — خطوة أولى تصميمية يجهّزها قسم المنتج", "created": "2026-12-07"},
+    {"id": 4, "dept": "growth", "title": "تفعيل حملة إحالات (referrals موجود في Firestore)", "priority": "high", "status": "waiting_founder", "blocker": "صلاحية Firebase للتنفيذ + منح مكافآت = قرار باسل", "note": "مرفوعة لباسل في pending (gr-2026-12-07) — أرخص قناة نمو", "created": "2026-12-06"},
+    {"id": 8, "dept": "bi", "title": "تسجيل التقييم وعدد التقييمات يومياً من App Store", "priority": "medium", "status": "blocked_access", "blocker": "الرابط معروف (id6835195359) — الناقص: موافقة وصول للجلب أو مفتاح App Store Connect API", "note": "نجم كشف أن الرابط موجود بالكود — خفّ البلوكر", "created": "2026-12-06"},
+    {"id": 1, "dept": "product", "title": "تفعيل الثيمات ولوحات الأسماء (موقّفة لين تجهز الرسومات)", "priority": "medium", "status": "open", "source": "app.js:140", "note": "يتقاطع مع فكرة 'روق موود'", "created": "2026-12-06"},
+    {"id": 2, "dept": "product", "title": "إضافة لعبة ضومنة (مذكورة كطموح، غير موجودة)", "priority": "low", "status": "open", "created": "2026-12-06"}
   ]
 }
