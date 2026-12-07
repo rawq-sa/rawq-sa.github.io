@@ -4439,6 +4439,10 @@ const IAP_ALL = ["t_royal", "b_royal", "f_gold", "f_fire", "f_sadu", "e_royal", 
 const IAP_LIST = [
   { id: "starter", name: "عرض البداية 🎁", desc: "إطار ذهبي + ظهر ورق ملكي + VIP أسبوع. مرة وحدة بس", sar: "4.99", tag: "وفّر ٨٤٪", g: ["starter"], pv: `<span class="sp-king">🎁</span>` },
   { id: "vip.sub.month", sub: 1, name: "VIP شهري", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "14.99", pv: { days: 30, grants: [] } },
+  // القديمة: تطلع بس لين آبل تعتمد الاشتراكات الجديدة (بعدها تختفي لحالها)
+  { id: "vip.month", legacy: 1, name: "VIP شهر", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "29.99", pv: { days: 30, grants: [] } },
+  { id: "vip.quarter", legacy: 1, name: "VIP ٣ شهور", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "69.99", hot: 1, pv: { days: 90, grants: [] } },
+  { id: "vip.year", legacy: 1, name: "VIP سنة", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "199.99", pv: { days: 365, grants: [] } },
   { id: "vip.sub.year", sub: 1, name: "VIP سنوي", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "99.00", tag: "وفّر ٤٥٪", hot: 1, pv: { days: 365, grants: [] } },
   { id: "king", name: "باقة الملك", desc: "كل الحصريات للأبد + VIP سنة + شارة الملك 👑", sar: "199.99", tag: "أفضل قيمة 👑", hot: 1, g: ["king"], pv: { id: "king" } },
   { id: "entry_royal", name: "الدخلة الملكية", desc: "لما تدخل أي غرفة يطلع للكل إعلان دخولك 👑", sar: "24.99", g: ["e_royal"] },
@@ -4545,7 +4549,7 @@ function iapDetail(id) {
   let grants = (it.g || []).filter(g => g !== "king" && g !== "starter"); const extra = []; let addSum = 0;
   if (id === "king") { grants = [...new Set(IAP_LIST.filter(x => x.g && x.id !== "king" && x.id !== "starter").flatMap(x => x.g))]; extra.push("👑 شارة الملك جنب اسمك", "⭐ VIP سنة كاملة · خبرة ×١٫٥"); addSum = 99; }
   if (id === "starter") { grants = ["f_gold", "b_royal"]; extra.push("⭐ VIP أسبوع"); }
-  if (id.startsWith("vip.")) extra.push(...VIP_PERKS.map(x => "✓ " + x), "يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل");
+  if (id.startsWith("vip.")) extra.push(...VIP_PERKS.map(x => "✓ " + x), ...(it.sub ? ["يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل"] : []));
   const parts = grants.map(single), sum = parts.every(Boolean) && grants.length > 1 ? parts.reduce((a, x) => a + +x.sar, 0) + addSum : 0;
   const have = it.g ? it.g.every(g => owned.has(g)) : false;
   sheet(`<div class="sd"><div class="sd-h"><div class="s-pv">${typeof it.pv === "string" ? it.pv : shopPreview(it.pv || { grants: it.g })}</div><div><b>${esc(it.name)}</b><span class="hint">${esc(it.desc)}</span></div></div>
@@ -4572,13 +4576,14 @@ function iapShop() {
       const pvOf = it => typeof it.pv === "string" ? it.pv : shopPreview(it.pv || { grants: it.g });
       const haveOf = it => it.g ? it.g.every(g => mine.has(g)) : false;
       const buyBtn = (it, cls = "") => haveOf(it) ? `<span class="s-own">✓ عندك</span>` : `<button class="btn small ${cls}" data-iap="${it.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === it.id ? "لحظة…" : `<span class="s-price">${esc(priceOf(it))}</span>`}</button>`;
-      const vips = list.filter(x => x.id.startsWith("vip.")), pick = vips.find(x => x.id === ui.vipPick) || vips.find(x => x.hot) || vips[0];
-      const LBL = { "vip.sub.month": "شهري", "vip.sub.year": "سنوي · وفّر ٤٥٪" };
+      const subOk = !!iapPrices && list.some(x => x.sub && iapPrices[IAP_PID(x.id)]);
+      const vips = list.filter(x => x.id.startsWith("vip.") && (subOk ? x.sub : x.legacy)), pick = vips.find(x => x.id === ui.vipPick) || vips.find(x => x.hot) || vips[0];
+      const LBL = { "vip.sub.month": "شهري", "vip.sub.year": "سنوي · وفّر ٤٥٪", "vip.month": "شهر", "vip.quarter": "٣ شهور 🔥", "vip.year": "سنة · وفّر ٤٤٪" };
       const vipCard = pick ? `<div class="svip" data-sd="${pick.id}"><div class="svip-h"><div class="s-pv">${pvOf(pick)}</div><div><b>VIP روق</b><span class="s-desc">${esc(pick.desc)}</span></div></div>
         <div class="svip-opts" role="radiogroup" aria-label="مدة VIP">${vips.map(x => `<button type="button" class="svo ${x === pick ? "on" : ""}" role="radio" aria-checked="${x === pick}" data-vp="${x.id}"><span>${LBL[x.id] || esc(x.name)}</span><b>${esc(priceOf(x))}</b></button>`).join("")}</div>
         <ul class="sd-ex">${VIP_PERKS.map(x => `<li>✓ ${esc(x)}</li>`).join("")}</ul>
         ${vipOn(p) && !isKing(p) ? "" : `<button class="btn" data-iap="${pick.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === pick.id ? "لحظة…" : `اشترك · ${esc(priceOf(pick))}`}</button>`}
-        <p class="hint center">أول أسبوع مجاني للمشتركين الجدد. يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p></div>` : "";
+        ${subOk ? `<p class="hint center">أول أسبوع مجاني للمشتركين الجدد. يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p>` : ""}</div>` : "";
       const row = it => `<div class="srow ${it.hot ? "hot" : ""}" data-sd="${it.id}"><div class="s-pv">${pvOf(it)}</div><div class="srow-t"><b>${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span></div>${buyBtn(it)}</div>`;
       const card = it => `<div class="sitem" data-sd="${it.id}">${it.tag ? `<span class="s-hot">${it.tag}</span>` : ""}<div class="s-pv">${pvOf(it)}</div><b class="s-name">${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span>${buyBtn(it)}</div>`;
       const grid = c => { const xs = list.filter(x => catOf(x.id) === c); return xs.length ? `<div class="shop sgrid">${xs.map(card).join("")}</div>` : ""; };
@@ -4588,7 +4593,7 @@ function iapShop() {
       return tabs + `<div class="sbody">${body}</div>`;
     })()}
     <button class="btn ghost" id="iapRestore" ${iapBusy ? "disabled" : ""}>${iapBusy === "restore" ? "لحظة…" : "استرجع مشترياتي"}</button>
-    <p class="hint center">الدفع عن طريق حساب آبل. اشتراك VIP يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p>
+    <p class="hint center">الدفع عن طريق حساب آبل.</p>
   </section>`;
   onAll("[data-iap]", b => iapBuy(b.dataset.iap));
   V.querySelectorAll("[data-sd]").forEach(el => el.addEventListener("click", e => { if (e.target.closest("[data-iap],[data-vp],button")) return; iapDetail(el.dataset.sd); }));
