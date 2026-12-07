@@ -111,10 +111,6 @@ export const Dakheel = () => (
     <Sequence from={180} durationInFrames={105}><Questions /></Sequence>
     <Sequence from={285} durationInFrames={60}><Reveal /></Sequence>
     <Sequence from={345}><Outro /></Sequence>
-    <Sequence from={4}><Audio src={staticFile("vo/Dakheel-1.wav")} /></Sequence>
-    <Sequence from={82}><Audio src={staticFile("vo/Dakheel-2.wav")} /></Sequence>
-    <Sequence from={186}><Audio src={staticFile("vo/Dakheel-3.wav")} /></Sequence>
-    <Sequence from={290}><Audio src={staticFile("vo/Dakheel-4.wav")} /></Sequence>
-    <Sequence from={350}><Audio src={staticFile("vo/Dakheel-5.wav")} /></Sequence>
+    <Audio src={staticFile("vo/Dakheel.wav")} />
   </AbsoluteFill>
 );
