@@ -9,6 +9,7 @@ import base64, json, os, sys, time, threading, urllib.request, urllib.error, cty
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW_CORE = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/core.py"
+RAW_HUD = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/najm_hud.py"
 CFG = {}
 with open(os.path.join(HERE, "config.txt"), encoding="utf-8") as f:
     for line in f:
@@ -251,9 +252,32 @@ def run_task(page, task):
                             part.clear(); part.update({"type": "text", "text": "(صورة قديمة)"})
     return "failed", "طولت المهمة وما خلصت، جرب تقسمها."
 
+def start_local_hud():
+    # نجم المحلي: واجهة مركز القيادة بعقل Ollama وصوت حامد، على http://localhost:8765
+    # معزول في عملية مستقلة — لو تعطّل ما يأثر على وكيل نجم.
+    try:
+        p = os.path.join(HERE, "najm_hud.py")
+        try:
+            req = urllib.request.Request(RAW_HUD, headers={"User-Agent": "Mozilla/5.0 NajmPC"})
+            data = urllib.request.urlopen(req, timeout=20).read()
+            if data and b"def serve" in data:
+                with open(p, "wb") as f:
+                    f.write(data)
+        except Exception:
+            pass
+        if os.path.exists(p):
+            if os.name == "nt":
+                subprocess.Popen([sys.executable, p], creationflags=0x08000000)
+            else:
+                subprocess.Popen([sys.executable, p])
+            log("نجم المحلي شغّال على http://localhost:8765")
+    except Exception as e:
+        log("ما قدرت أشغّل نجم المحلي:", str(e)[:80])
+
 def main():
     if not PASS:
         print("config.txt ناقص: لازم NAJM_PASS"); input(); return
+    start_local_hud()
     from playwright.sync_api import sync_playwright
     log("نجم كمبيوتر شغال ✓  (سكّر النافذة عشان توقفه)")
     def _cdp(pw):
