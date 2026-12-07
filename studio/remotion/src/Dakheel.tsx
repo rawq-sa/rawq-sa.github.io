@@ -13,7 +13,7 @@ const F = (s: number) => Math.round(s * FPS);
 const CAPS: { from: number; to: number; text: string; size: number; top: number }[] = [
   { from: 0.05, to: 1.83, text: "واحد فيكم ما يعرف السالفة", size: 118, top: 560 },
   { from: 2.42, to: 3.57, text: "كل واحد يشوف جواله", size: 84, top: 150 },
-  { from: 3.9, to: 5.82, text: "بس واحد بس… هو الدخيل!", size: 84, top: 150 },
+  { from: 3.9, to: 5.82, text: "بس واحد… هو الدخيل!", size: 84, top: 150 },
   { from: 6.75, to: 8.08, text: "تبدا الأسئلة", size: 92, top: 150 },
   { from: 8.3, to: 9.66, text: "والدخيل يحاول يمشّيها 😅", size: 84, top: 150 },
   { from: 10.24, to: 11.85, text: "طيب… مين الدخيل؟!", size: 130, top: 1260 },
