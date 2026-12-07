@@ -1,5 +1,5 @@
 import { Composition } from "remotion";
-import { Dakheel } from "./Dakheel";
+import { Dakheel, DAKHEEL_FRAMES } from "./Dakheel";
 export const Root = () => (
-  <Composition id="Dakheel" component={Dakheel} durationInFrames={420} fps={30} width={1080} height={1920} />
+  <Composition id="Dakheel" component={Dakheel} durationInFrames={DAKHEEL_FRAMES} fps={30} width={1080} height={1920} />
 );

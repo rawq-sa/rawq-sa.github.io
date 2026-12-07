@@ -1,3 +1,4 @@
+import TL from "./Dakheel.timeline.json";
 import { AbsoluteFill, Sequence, Img, Audio, staticFile, useCurrentFrame, useVideoConfig, spring, interpolate } from "remotion";
 
 const C = { bg: "#1c1530", surface: "#2a2146", line: "#3d3263", ink: "#f7f0e3", muted: "#b8adcf", gold: "#f2b134", rose: "#ef6f6c", mint: "#74d6b8" };
@@ -102,15 +103,19 @@ const Outro = () => {
   );
 };
 
+// كل مشهد يبدأ مع جملته في الصوت
+const F = (s: number) => Math.round(s * 30);
+const at = TL.map((x, i) => F(i === 0 ? 0 : x.start - 0.1));
+export const DAKHEEL_FRAMES = F(TL[TL.length - 1].end + 1.2);
 export const Dakheel = () => (
   <AbsoluteFill>
     <style>{fonts}</style>
     <Bg />
-    <Sequence durationInFrames={75}><Hook /></Sequence>
-    <Sequence from={75} durationInFrames={105}><Phones /></Sequence>
-    <Sequence from={180} durationInFrames={105}><Questions /></Sequence>
-    <Sequence from={285} durationInFrames={60}><Reveal /></Sequence>
-    <Sequence from={345}><Outro /></Sequence>
+    <Sequence durationInFrames={at[1]}><Hook /></Sequence>
+    <Sequence from={at[1]} durationInFrames={at[2] - at[1]}><Phones /></Sequence>
+    <Sequence from={at[2]} durationInFrames={at[3] - at[2]}><Questions /></Sequence>
+    <Sequence from={at[3]} durationInFrames={at[4] - at[3]}><Reveal /></Sequence>
+    <Sequence from={at[4]}><Outro /></Sequence>
     <Audio src={staticFile("vo/Dakheel.wav")} />
   </AbsoluteFill>
 );
