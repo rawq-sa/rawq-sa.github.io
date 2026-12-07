@@ -1,4 +1,4 @@
-import { AbsoluteFill, Sequence, Img, staticFile, useCurrentFrame, useVideoConfig, spring, interpolate } from "remotion";
+import { AbsoluteFill, Sequence, Img, Audio, staticFile, useCurrentFrame, useVideoConfig, spring, interpolate } from "remotion";
 
 const C = { bg: "#1c1530", surface: "#2a2146", line: "#3d3263", ink: "#f7f0e3", muted: "#b8adcf", gold: "#f2b134", rose: "#ef6f6c", mint: "#74d6b8" };
 const fonts = `
@@ -96,7 +96,7 @@ const Outro = () => {
     <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", gap: 46, padding: 80 }}>
       <Img src={staticFile("icon-512.png")} style={{ width: 300, height: 300, borderRadius: 70, transform: `scale(${a})` }} />
       <div style={{ ...display, fontSize: 130, color: C.gold, transform: `scale(${b})` }}>العبوها في روق</div>
-      <div style={{ ...body, fontSize: 56, opacity: b }}>ألعاب جماعية للشلة · مجاناً على App Store</div>
+      <div style={{ ...body, fontSize: 56, opacity: b }}>ألعاب جماعية للشلة<br />مجاناً على <span dir="ltr" style={{ whiteSpace: "nowrap" }}>App Store</span></div>
       <div style={{ ...body, fontSize: 54, color: C.bg, background: C.mint, padding: "26px 48px", borderRadius: 40, transform: `scale(${c})` }}>منشن صاحبك اللي ينكشف دايم 👇</div>
     </AbsoluteFill>
   );
@@ -111,5 +111,10 @@ export const Dakheel = () => (
     <Sequence from={180} durationInFrames={105}><Questions /></Sequence>
     <Sequence from={285} durationInFrames={60}><Reveal /></Sequence>
     <Sequence from={345}><Outro /></Sequence>
+    <Sequence from={4}><Audio src={staticFile("vo/Dakheel-1.wav")} /></Sequence>
+    <Sequence from={82}><Audio src={staticFile("vo/Dakheel-2.wav")} /></Sequence>
+    <Sequence from={186}><Audio src={staticFile("vo/Dakheel-3.wav")} /></Sequence>
+    <Sequence from={290}><Audio src={staticFile("vo/Dakheel-4.wav")} /></Sequence>
+    <Sequence from={350}><Audio src={staticFile("vo/Dakheel-5.wav")} /></Sequence>
   </AbsoluteFill>
 );

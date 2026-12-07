@@ -22,6 +22,16 @@ jobs:
         with:
           node-version: 20
       - run: sudo apt-get update && sudo apt-get install -y fonts-noto-color-emoji
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Voice-over (Piper)
+        run: |
+          pip install -q piper-tts==1.2.0
+          curl -sL -o /tmp/voice.onnx https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx
+          curl -sL -o /tmp/voice.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json
+          mkdir -p public/vo
+          if [ -f "vo/${{ inputs.comp || 'Dakheel' }}.json" ]; then python vo/make.py "${{ inputs.comp || 'Dakheel' }}"; fi
       - run: npm install --no-audit --no-fund
       - run: npx remotion render src/index.ts ${{ inputs.comp || 'Dakheel' }} out/video.mp4 --codec h264 --crf 20
       - uses: actions/upload-artifact@v4
