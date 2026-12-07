@@ -1,0 +1,9 @@
+name = "jalsah-push"
+account_id = "36194524e6e7ceef355bde8ad305f7ec"
+main = "push-worker.js"
+compatibility_date = "2024-09-23"
+workers_dev = true
+keep_vars = true
+
+[triggers]
+crons = ["*/2 * * * *"]

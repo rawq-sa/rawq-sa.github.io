@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:L;src:url(../../get/fonts/Lalezar-Regular.ttf)}@font-face{font-family:P;src:url(../../get/fonts/IBMPlexSansArabic-Bold.ttf);font-weight:700}@font-face{font-family:P;src:url(../../get/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:500}
+*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3b2a63,#1c1530 65%);color:#f7f0e3;font-family:P,sans-serif}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;opacity:0;text-align:center;padding:0 80px}
+.big{font-family:L;font-size:190px;line-height:1.05;color:#f2b134}.mid{font-family:L;font-size:120px;line-height:1.1}.sm{font-size:56px;font-weight:500;color:#d8cfe8}
+.card{background:#2a2146;border:6px solid #f2b134;border-radius:48px;padding:40px 60px;font-family:L;font-size:96px}
+.ring{width:300px;height:300px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:L;font-size:170px}
+.slots{display:grid;grid-template-columns:1fr;gap:22px;width:820px}.slot{height:120px;border-radius:30px;background:#2a2146;border:4px dashed #6a5f8f;display:flex;align-items:center;justify-content:center;font-size:66px;font-weight:700}
+.slot.on{background:#74d6b8;color:#12352b;border:4px solid #74d6b8}
+img{display:block}.tag{font-size:48px;font-weight:700;background:#f2b134;color:#241a08;border-radius:99px;padding:18px 50px}
+</style></head><body>
+<div class="s" id="a"><div class="sm">تحدي</div><div class="big" id="ah">عندك ١٠ ثواني</div><div class="mid">اذكر ٥ أشياء</div></div>
+<div class="s" id="b" style="gap:46px"><div class="card">أكلات شعبية سعودية</div><div class="ring" id="ring">١٠</div><div class="slots" id="slots"></div></div>
+<div class="s" id="c"><img src="../../img/gi/five.webp" style="width:420px;height:420px;object-fit:contain"><div class="mid">تقدر تكملها؟</div><div class="sm">لعبة «خمسة بعشر» في روق</div></div>
+<div class="s" id="d"><img src="../../icon-512.png" style="width:380px;height:380px;border-radius:84px"><div class="big" style="font-size:230px">روق</div><div class="sm">ألعاب جماعية لك ولربعك</div><div class="tag">حمّل روق مجاناً من آب ستور</div></div>
+<script>
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const W=['كبسة','جريش','مرقوق','سليق','مطازيز'];
+const S=document.getElementById('slots');W.forEach(()=>{const d=document.createElement('div');d.className='slot';S.append(d)});
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=x=>1-Math.pow(1-cl(x,0,1),3);
+function vis(id,t,a,b){const e=document.getElementById(id);const o=Math.min(ease((t-a)/0.35),ease((b-t)/0.3));e.style.opacity=o;e.style.transform=`scale(${0.92+0.08*o})`;}
+window.render=t=>{
+ vis('a',t,0,2.6);vis('b',t,2.6,9.2);vis('c',t,9.2,11.4);vis('d',t,11.4,14.5);
+ document.getElementById('ah').style.transform=`scale(${1+0.04*Math.sin(t*9)})`;
+ const left=cl(Math.ceil(10-(t-2.9)*10/6),0,10), r=document.getElementById('ring');
+ r.textContent=AR(left);const p=cl((t-2.9)/6,0,1);r.style.background=`conic-gradient(${left<=3?'#ef6f6c':'#f2b134'} ${360*(1-p)}deg,#3d3263 0)`;
+ [...S.children].forEach((d,i)=>{const on=t>3.6+i*1.05;d.className='slot'+(on?' on':'');d.textContent=on?W[i]:'';});
+};
+render(0);
+</script></body></html>

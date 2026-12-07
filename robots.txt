@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rawq-sa.github.io/sitemap.xml

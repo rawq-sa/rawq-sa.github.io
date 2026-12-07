@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="نجم">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/icon180.png">
+<link rel="icon" href="/icon180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>نجم</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:#f3e7cf;font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 16px) 24px calc(env(safe-area-inset-bottom) + 24px)}
+.top{display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:19px;font-weight:600;letter-spacing:1px}
+.dot{display:flex;align-items:center;gap:7px;color:#8a8170;font-size:13px}
+.dot i{width:7px;height:7px;border-radius:50%;background:#d9b46a;display:inline-block}
+.dot.off i{background:#6b3a2a}
+.stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+canvas{width:min(84vw,370px);height:min(84vw,370px)}
+#st{font-size:21px;margin-top:22px;text-align:center;min-height:30px}
+#sub{color:#7d7566;font-size:14px;margin-top:8px;text-align:center;min-height:20px}
+#say{max-height:28vh;overflow:auto;margin-top:18px;font-size:16px;line-height:1.8;color:#e9dcc2;text-align:center;padding:0 4px;-webkit-user-select:text;user-select:text}
+#sent{font-size:13px;text-align:center;margin-top:10px;min-height:18px;color:#7fbf8a}
+#sent.off{color:#c9a15a}
+#heard{color:#8a8170;font-size:14px;text-align:center;margin-top:10px;min-height:20px}
+.bar{display:flex;justify-content:center;align-items:center;gap:26px}
+.sm{width:48px;height:48px;border-radius:50%;border:1px solid #2a2620;background:transparent;color:#8a8170;display:flex;align-items:center;justify-content:center}
+.sm svg,.mic svg{width:22px;height:22px}
+.mic{width:78px;height:78px;border-radius:50%;background:#f3e7cf;border:none;color:#000;display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.mic:active{transform:scale(.94)}
+.mic.on{background:#d9b46a}
+.mic svg{width:30px;height:30px}
+.kb{display:none;gap:10px;margin-bottom:16px}
+.kb.show{display:flex}
+.kb input{flex:1;height:48px;border-radius:24px;border:1px solid #2a2620;background:#0d0c0a;color:#f3e7cf;padding:0 18px;font-size:16px;font-family:inherit;outline:none}
+.kb button{width:48px;height:48px;border-radius:50%;border:none;background:#f3e7cf;color:#000;display:flex;align-items:center;justify-content:center}
+.lock{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;z-index:5}
+.lock input{width:min(320px,100%);height:52px;border-radius:26px;border:1px solid #2a2620;background:#0d0c0a;color:#f3e7cf;text-align:center;font-size:16px;outline:none}
+.lock button{width:min(320px,100%);height:52px;border-radius:26px;border:none;background:#f3e7cf;color:#000;font-size:17px;font-weight:600;font-family:inherit}
+.lock p{color:#8a8170;margin:0;font-size:14px}
+#err{color:#c98a6a;font-size:14px;min-height:20px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="lock" id="lock" hidden>
+  <div class="brand" style="font-size:28px">نجم</div>
+  <p>اكتب رمز التحقق من تطبيق كلمات السر</p>
+  <input id="pass" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="٠٠٠٠٠٠" style="letter-spacing:8px;font-size:24px">
+  <button id="go">دخول</button>
+  <div id="err"></div>
+</div>
+<div class="app">
+  <div class="top">
+    <div class="brand">نجم</div>
+    <div class="dot" id="net"><i></i><span>متصل</span></div>
+  </div>
+  <div class="stage">
+    <canvas id="orb" width="680" height="680"></canvas>
+    <div id="st">هلا باسل</div>
+    <div id="sub">اضغط وتكلم</div>
+    <div id="heard"></div>
+    <div id="say"></div>
+    <div id="sent"></div>
+  </div>
+  <div class="kb" id="kb">
+    <input id="txt" placeholder="اكتب لنجم" enterkeyhint="send">
+    <button id="send" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l-6 6 6 6"/></svg></button>
+  </div>
+  <div class="bar">
+    <button class="sm" id="kbtn" aria-label="كتابة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+    <button class="mic" id="mic" aria-label="تكلم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></svg></button>
+    <button class="sm" id="clr" aria-label="محادثة جديدة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
+</div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let PASS=store.get('najm_sess')||'';store.del('najm_pass');
+let hist=[];try{hist=JSON.parse(store.get('najm_hist')||'[]')}catch(e){hist=[]}
+
+/* الكرة */
+const c=$('orb'),x=c.getContext('2d'),W=680,H=W/2,N=1700,P=[];
+for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=i*2.39996;P.push([Math.cos(t)*r,y,Math.sin(t)*r])}
+let t=0,ang=0,amp=.06,target=.06,spin=.3,spinT=.3,mode='idle',level=0,hudA=0,hudB=0;
+function setMode(m){mode=m;
+  if(m==='idle'){target=.06;spinT=.3}
+  if(m==='listen'){target=.2;spinT=.45}
+  if(m==='think'){target=.12;spinT=.7}
+  if(m==='speak'){target=.16;spinT=.5}
+  $('mic').classList.toggle('on',m==='listen');
+}
+const TH={rim:[185,232,255],glow:[74,166,255],core:[14,31,58],spark:[180,220,255]};
+const rgba=(c,a)=>'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')';
+function frame(){
+  t+=.012;spin+=(spinT-spin)*.03;ang+=spin*.012;hudA+=spin*.02;hudB-=spin*.014;
+  let a2=target;if(mode==='speak')a2=target+Math.abs(Math.sin(t*9))*.1;if(mode==='listen')a2=target+level*.25;
+  amp+=(a2-amp)*.08;
+  x.clearRect(0,0,W,W);
+  const cx=H,cy=H,rad=200*(1+(amp-.06)*1.1),glowA=.32+(amp-.06)*1.8;
+  // توهج خارجي يتنفّس مع الكلام
+  let g=x.createRadialGradient(cx,cy,rad*.4,cx,cy,rad*2);
+  g.addColorStop(0,rgba(TH.glow,Math.min(glowA,.6)));g.addColorStop(.5,rgba(TH.glow,.1));g.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g;x.fillRect(0,0,W,W);
+  // جسم الكرة الزجاجي الداكن
+  x.save();x.beginPath();x.arc(cx,cy,rad,0,6.283);x.clip();
+  let body=x.createRadialGradient(cx-rad*.3,cy-rad*.35,rad*.1,cx,cy,rad);
+  body.addColorStop(0,rgba(TH.core,.92));body.addColorStop(.7,'rgba(2,5,12,.94)');body.addColorStop(1,'rgba(0,0,0,.55)');
+  x.fillStyle=body;x.fillRect(0,0,W,W);
+  // نجوم داخلية تملأ الكرة وتدور
+  const ca=Math.cos(ang),sa=Math.sin(ang),cb=Math.cos(.35),sb=Math.sin(.35);
+  x.globalCompositeOperation='lighter';
+  for(let i=0;i<N;i++){let [a,b,d]=P[i];
+    const nn=Math.sin(a*3+t*1.6)*Math.cos(b*4-t*1.3)*.05,kk=1+nn;
+    let X=(a*kk)*ca-(d*kk)*sa,Z=(a*kk)*sa+(d*kk)*ca,Y=(b*kk)*cb-Z*sb;Z=b*kk*sb+Z*cb;
+    const s=1/(1.9-Z*.6),px=cx+X*rad*.93*s,py=cy+Y*rad*.93*s,al=.18+.55*(Z+1)/2,pu=.7+.3*Math.sin(t*3+i);
+    x.fillStyle=rgba(TH.spark,(al*pu).toFixed(2));
+    x.beginPath();x.arc(px,py,1.5*s+.3,0,6.283);x.fill()}
+  x.globalCompositeOperation='source-over';
+  // خط زجاجي واحد خفيف يلتف داخل الكرة
+  x.strokeStyle=rgba(TH.rim,.18);x.lineWidth=1.5;
+  x.beginPath();x.ellipse(cx,cy,rad*.9,rad*.3,ang*.5,0,6.283);x.stroke();
+  x.restore();
+  // حافة لامعة
+  let rim=x.createRadialGradient(cx,cy,rad*.8,cx,cy,rad);
+  rim.addColorStop(0,'rgba(0,0,0,0)');rim.addColorStop(.86,rgba(TH.rim,0));rim.addColorStop(.97,rgba(TH.rim,.85));rim.addColorStop(1,rgba(TH.rim,.1));
+  x.fillStyle=rim;x.beginPath();x.arc(cx,cy,rad,0,6.283);x.fill();
+  // لمعة علوية
+  x.save();x.beginPath();x.arc(cx,cy,rad,0,6.283);x.clip();
+  let hl=x.createRadialGradient(cx-rad*.33,cy-rad*.42,2,cx-rad*.33,cy-rad*.42,rad*.6);
+  hl.addColorStop(0,'rgba(255,255,255,.5)');hl.addColorStop(.3,rgba(TH.rim,.18));hl.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=hl;x.fillRect(0,0,W,W);x.restore();
+  // حلقات جارفس حول الكرة
+  const boost=Math.min((amp-.06)*4,.5),CY=[90,214,255],GD=[232,199,102],R0=212;
+  x.save();x.translate(cx,cy);
+  // حلقة خارجية منقّطة ثابتة
+  x.strokeStyle=rgba(CY,.18+boost*.3);x.lineWidth=1;x.setLineDash([2,9]);
+  x.beginPath();x.arc(0,0,R0*1.46,0,6.283);x.stroke();x.setLineDash([]);
+  // حلقة سماوية مقطّعة تدور + تكّات
+  x.save();x.rotate(hudA);
+  x.strokeStyle=rgba(CY,.8+boost);x.lineWidth=2;x.setLineDash([54,34]);
+  x.beginPath();x.arc(0,0,R0*1.3,0,6.283);x.stroke();x.setLineDash([]);
+  x.lineWidth=1.4;x.strokeStyle=rgba(CY,.55+boost);
+  for(let i=0;i<60;i++){const an=i/60*6.283,r1=R0*1.37,r2=R0*(i%5===0?1.43:1.4);
+    x.beginPath();x.moveTo(Math.cos(an)*r1,Math.sin(an)*r1);x.lineTo(Math.cos(an)*r2,Math.sin(an)*r2);x.stroke()}
+  x.fillStyle=rgba(CY,.9);for(const an of [0,2.094,4.188]){x.beginPath();x.arc(Math.cos(an)*R0*1.3,Math.sin(an)*R0*1.3,2.6,0,6.283);x.fill()}
+  x.restore();
+  // أقواس ذهبية تدور عكس
+  x.save();x.rotate(hudB);
+  x.strokeStyle=rgba(GD,.9);x.lineWidth=2.6;x.lineCap='round';
+  x.beginPath();x.arc(0,0,R0*1.17,-.55,.95);x.stroke();
+  x.beginPath();x.arc(0,0,R0*1.17,2.3,3.25);x.stroke();
+  x.fillStyle=rgba(GD,.95);x.beginPath();x.arc(Math.cos(.95)*R0*1.17,Math.sin(.95)*R0*1.17,3,0,6.283);x.fill();
+  x.restore();
+  // حلقة داخلية رفيعة
+  x.strokeStyle=rgba(CY,.3+boost*.4);x.lineWidth=1;
+  x.beginPath();x.arc(0,0,R0*1.06,0,6.283);x.stroke();
+  x.restore();
+  requestAnimationFrame(frame)}
+frame();
+
+/* الصوت */
+let voice=null;
+function pickVoice(){const v=speechSynthesis.getVoices().filter(v=>/^ar/i.test(v.lang));const sc=x=>(/SA/i.test(x.lang)?4:0)+(/enhanced|premium|محسن/i.test(x.name+x.voiceURI)?3:0)+(/majed|ماجد/i.test(x.name)?2:0);v.sort((a,b)=>sc(b)-sc(a));voice=v[0]||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+/* الصوت عبر Web Audio: يتفعّل بلمسة وحدة وما يتعارض مع المايك */
+let actx=null,src=null,azureOk=true,unlockedTTS=false;
+function audioCtx(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume().catch(()=>{})}catch(e){}return actx}
+function stopAudio(){try{src&&src.stop()}catch(e){}src=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
+function doneSpeak(){setMode('idle');$('st').textContent='تحت أمرك';$('sub').textContent=wakeOn?'قل: يا نجم':'اضغط وتكلم';startWake()}
+async function speak(text){
+  if(azureOk){try{
+    const r=await fetch('/tts',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text})});
+    if(r.status===200){const ctx=audioCtx();const buf=await ctx.decodeAudioData(await r.arrayBuffer());
+      if(ctx.state!=='running')await ctx.resume();
+      stopAudio();src=ctx.createBufferSource();src.buffer=buf;src.connect(ctx.destination);
+      src.onended=()=>{src=null;doneSpeak()};setMode('speak');src.start(0);return}
+    if(r.status===204)azureOk=false;
+  }catch(e){}}
+  speakDevice(text)}
+function speakDevice(text){
+  if(!('speechSynthesis' in window)){doneSpeak();return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);u.lang='ar-SA';if(voice)u.voice=voice;u.rate=.95;
+  u.onstart=()=>setMode('speak');
+  u.onend=u.onerror=doneSpeak;
+  speechSynthesis.speak(u);
+}
+function unlockTTS(){if(unlockedTTS||!('speechSynthesis' in window))return;unlockedTTS=true;const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}
+
+/* الإرسال */
+async function ask(text,voice){
+  text=(text||'').trim();if(!text)return;
+  $('heard').textContent=text;$('say').textContent='';$('sent').textContent='';$('sent').className='';
+  $('st').textContent='لحظة';$('sub').textContent='';setMode('think');
+  try{
+    const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Session '+PASS},body:JSON.stringify({text,history:hist.slice(-12)})});
+    if(r.status===401){store.del('najm_sess');PASS='';showLock('انتهت الجلسة، اكتب الرمز من جديد');setMode('idle');return}
+    const reply=(await r.text()).trim();
+    hist.push({role:'user',content:text},{role:'assistant',content:reply});hist=hist.slice(-20);store.set('najm_hist',JSON.stringify(hist));
+    $('say').textContent=reply;$('st').textContent='نجم';
+    const sent=(r.headers.get('X-Najm-Sent')||'').split(',');
+    if(sent.includes('pc')){$('sent').textContent='✓ انرسل لنجم كمبيوتر'}
+    else if(sent.includes('pc-offline')){$('sent').textContent='✓ انحفظ، بس نجم كمبيوتر مو شغال';$('sent').className='off'}
+    else if(sent.includes('claude')){$('sent').textContent='✓ انحفظ في صندوق طلبات Claude'}
+    if(voice)speak(reply);else doneSpeak();
+  }catch(e){setMode('idle');$('st').textContent='ما في اتصال';$('sub').textContent='تأكد من النت وجرب مرة ثانية'}
+}
+
+/* السماع: يكمل يسمعك لين تسكت ثانية ونص، وإذا فشل أول مرة يعيد لحاله */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,finalTxt='',listening=false,silenceT=null,maxT=null,retried=false,heardAny=false,startWatch=null;
+function clearTimers(){clearTimeout(silenceT);clearTimeout(maxT)}
+function killRec(){clearTimeout(startWatch);clearTimers();if(rec){try{rec.onend=rec.onerror=rec.onresult=rec.onstart=null;rec.abort()}catch(e){}rec=null}listening=false}
+// كلمة التنبيه: "يا نجم" يفتح المايك بدون زر
+let wakeOn=(store.get('najm_wake')!=='0'),wakeRec=null;
+const WAKE=/(^|\s)(يا\s*)?نجم\b/;
+function afterWake(s){const m=s.match(/(يا\s*)?نجم[\s،,:.-]*/);if(!m)return'';return s.slice(m.index+m[0].length).trim();}
+function stopWake(){if(wakeRec){try{wakeRec.onend=wakeRec.onresult=wakeRec.onerror=null;wakeRec.abort()}catch(e){}wakeRec=null}}
+function startWake(){
+  if(!wakeOn||!SR)return;
+  if(listening||mode==='think'||mode==='speak'||document.hidden)return;
+  stopWake();
+  try{wakeRec=new SR()}catch(e){return}
+  wakeRec.lang='ar-SA';wakeRec.interimResults=false;wakeRec.continuous=true;wakeRec.maxAlternatives=1;
+  wakeRec.onresult=e=>{let s='';for(let i=e.resultIndex;i<e.results.length;i++)s+=e.results[i][0].transcript;s=s.trim();
+    if(!s||!WAKE.test(s))return;
+    const cmd=afterWake(s);stopWake();audioCtx();stopAudio();
+    if(cmd){finalTxt='';heardAny=false;$('heard').textContent=cmd;ask(cmd,true)}else{listen()}};
+  wakeRec.onerror=()=>{};
+  wakeRec.onend=()=>{wakeRec=null;if(wakeOn&&!listening&&mode!=='think'&&mode!=='speak'&&!document.hidden)setTimeout(startWake,500)};
+  try{wakeRec.start()}catch(e){setTimeout(startWake,900)}
+}
+function startRec(){
+  stopWake();try{if(rec){rec.onend=null;rec.abort()}}catch(e){}
+  rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  // حارس: إذا المايك ما صحّى خلال ثانية (يصير بعد الرجوع للتطبيق)، يعيد من جديد مرة
+  clearTimeout(startWatch);startWatch=setTimeout(()=>{if(!listening&&mode==='listen'){if(!retried){retried=true;try{rec.abort()}catch(e){}setTimeout(()=>{try{startRec()}catch(e){}},200)}else{setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent='المايك احتاج ثانية، جرب مرة ثانية'}}},1200);
+  rec.onstart=()=>{listening=true;clearTimeout(startWatch);setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='تكلم، وإذا خلصت اسكت';
+    clearTimers();maxT=setTimeout(()=>{try{rec.stop()}catch(e){}},heardAny?20000:7000)};
+  rec.onresult=e=>{let s='';for(let i=0;i<e.results.length;i++){s+=e.results[i][0].transcript}
+    if(s.trim()){heardAny=true;finalTxt=s;$('heard').textContent=s;level=.6+Math.random()*.4;
+      clearTimeout(silenceT);silenceT=setTimeout(()=>{try{rec.stop()}catch(e){}},1500);
+      clearTimeout(maxT);maxT=setTimeout(()=>{try{rec.stop()}catch(e){}},20000)}};
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){finalTxt='';retried=true;listening=false;clearTimers();setMode('idle');$('st').textContent='المايك مقفل';$('sub').textContent='اسمح للمايك من الإعدادات أو اكتب';openKb()}};
+  rec.onend=()=>{listening=false;level=0;clearTimers();
+    if(finalTxt.trim()){const t=finalTxt;finalTxt='';ask(t,true);return}
+    if(!retried&&mode==='listen'){retried=true;setTimeout(()=>{try{startRec()}catch(e){}},150);return}
+    if(mode==='listen'){setMode('idle');$('st').textContent='ما سمعت شي';$('sub').textContent=wakeOn?'قل: يا نجم':'اضغط وتكلم';startWake()}};
+  rec.start();
+}
+// لما تطلع من التطبيق وترجع: آبل توقف المايك والصوت، فنصفّرها عشان أول ضغطة تشتغل
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){killRec();if(mode==='listen'){setMode('idle');$('st').textContent='اضغط وتكلم';$('sub').textContent=''}}
+  else{try{if(actx&&actx.state!=='running')actx.resume()}catch(e){}if(mode==='idle')startWake()}
+});
+if(document.hidden){}else{setTimeout(startWake,1500)}
+function listen(){
+  audioCtx();stopAudio();stopWake();
+  if(listening){clearTimers();try{rec.stop()}catch(e){}return}
+  killRec();
+  if(!SR){openKb();$('sub').textContent='استخدم المايك اللي في الكيبورد';return}
+  finalTxt='';retried=false;heardAny=false;$('heard').textContent='';$('say').textContent='';
+  setMode('listen');$('st').textContent='أسمعك';$('sub').textContent='';
+  try{startRec()}catch(e){openKb()}
+}
+function openKb(){$('kb').classList.add('show');setTimeout(()=>$('txt').focus(),50)}
+$('mic').onclick=listen;
+$('kbtn').onclick=()=>{audioCtx();unlockTTS();const k=$('kb');k.classList.toggle('show');if(k.classList.contains('show'))$('txt').focus()};
+function sendTxt(){audioCtx();unlockTTS();const v=$('txt').value;$('txt').value='';$('txt').blur();ask(v,false)}
+$('send').onclick=sendTxt;
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();sendTxt()}});
+$('clr').onclick=()=>{hist=[];store.del('najm_hist');$('heard').textContent='';$('say').textContent='';$('sent').textContent='';$('st').textContent='محادثة جديدة';$('sub').textContent='اضغط وتكلم';stopAudio();setMode('idle')};
+
+/* الدخول */
+function showLock(msg){$('lock').hidden=false;$('err').textContent=msg||''}
+$('go').onclick=async()=>{const v=$('pass').value.replace(/\D/g,'');if(v.length!==6){$('err').textContent='الرمز ٦ أرقام';return}
+  $('go').disabled=true;$('err').textContent='';
+  try{const r=await fetch('/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:v})});const d=await r.json().catch(()=>({}));
+    if(r.ok&&d.token){PASS=d.token;store.set('najm_sess',d.token);$('pass').value='';$('lock').hidden=true;audioCtx();greet()}
+    else $('err').textContent=d.error||'الرمز غلط أو انتهى، جرب الرمز الجديد';}
+  catch(e){$('err').textContent='ما في اتصال'}
+  $('go').disabled=false};
+$('pass').addEventListener('input',()=>{$('err').textContent='';if($('pass').value.replace(/\D/g,'').length===6)$('go').click()});
+function greet(){const h=(new Date().getUTCHours()+3)%24;$('st').textContent=h<12?'صباح الخير يا باسل':h<18?'مساء الخير يا باسل':'مساء النور يا باسل'}
+if(!PASS)showLock();else greet();
+
+/* الشبكة */
+function net(){const on=navigator.onLine;$('net').classList.toggle('off',!on);$('net').querySelector('span').textContent=on?'متصل':'غير متصل'}
+addEventListener('online',net);addEventListener('offline',net);net();
+})();
+</script>
+</body>
+</html>

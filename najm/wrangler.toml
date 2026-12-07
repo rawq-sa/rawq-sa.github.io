@@ -1,0 +1,8 @@
+name = "najm"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "NAJM_KV"
+id = "e9a98577b2b54edc853cf60e50cedaa1"
