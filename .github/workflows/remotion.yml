@@ -31,7 +31,7 @@ jobs:
           curl -sL -o /tmp/voice.onnx https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx
           curl -sL -o /tmp/voice.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json
           mkdir -p public/vo
-          if [ -f "vo/${{ inputs.comp || 'Dakheel' }}.json" ]; then python vo/make.py "${{ inputs.comp || 'Dakheel' }}"; fi
+          N="${{ inputs.comp || 'Dakheel' }}"; if [ ! -f "public/vo/$N.mp3" ] && [ -f "vo/$N.json" ]; then python vo/make.py "${{ inputs.comp || 'Dakheel' }}"; fi
       - run: npm install --no-audit --no-fund
       - run: npx remotion render src/index.ts ${{ inputs.comp || 'Dakheel' }} out/video.mp4 --codec h264 --crf 20
       - uses: actions/upload-artifact@v4
