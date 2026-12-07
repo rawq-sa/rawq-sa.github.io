@@ -56,10 +56,10 @@ const Caption = ({ c }: { c: typeof CAPS[0] }) => {
       {words.map((w, i) => {
         const start = t0 + i * per;
         if (f < start) return null;
-        const s = spring({ frame: f - start, fps, config: { damping: 11, stiffness: 220 } });
+        const s = spring({ frame: f - start, fps, config: { damping: 9, stiffness: 420 } });
         const on = f >= start && f < start + per + (i === words.length - 1 ? 12 : 0);
         return (
-          <span key={i} style={{ display: "inline-block", margin: "0 10px 14px", transform: `scale(${0.5 + s * 0.5 + (on ? 0.06 : 0)}) rotate(${on ? -3 : 0}deg)`,
+          <span key={i} style={{ display: "inline-block", margin: "0 10px 14px", transform: `scale(${0.82 + s * 0.18 + (on ? 0.08 : 0)}) rotate(${on ? -3 : 0}deg)`,
             color: on ? "#111" : C.ink, background: on ? C.gold : "transparent", padding: on ? "0 18px 8px" : "0", borderRadius: 18,
             boxShadow: on ? `0 12px 40px ${C.gold}66` : "none", textShadow: on ? "none" : "0 8px 0 #0009" }}>{w}</span>
         );
