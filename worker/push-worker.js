@@ -190,7 +190,7 @@ const IAP = {
   "sa.rawq.app.vip.year": { d: 365, n: "اشتراك VIP سنة", p: "199.99" },
   // اشتراكات VIP اللي تتجدد لحالها: المدة تجي من تاريخ الانتهاء اللي ترسله آبل
   "sa.rawq.app.vip.sub.month": { sub: 1, n: "اشتراك VIP شهري", p: "14.99" },
-  "sa.rawq.app.vip.sub.year": { sub: 1, n: "اشتراك VIP سنوي", p: "99.00" },
+  "sa.rawq.app.vip.sub.year": { sub: 1, n: "اشتراك VIP سنوي", p: "99.99" },
   "sa.rawq.app.king": { g: [...ALL_VIP, "king"], d: 365, n: "باقة الملك 👑", p: "199.99" },
   "sa.rawq.app.bk_najdi": { g: ["bk_najdi"], n: "ورق البلوت النجدي", p: "19.99" },
   "sa.rawq.app.col_g": { g: ["fr_roses", "fr_butterfly", "fr_princess", "fr_sakura", "fr_hearts", "fr_moon"], n: "مجموعة البنات", p: "49.99" },

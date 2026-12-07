@@ -4443,7 +4443,7 @@ const IAP_LIST = [
   { id: "vip.month", legacy: 1, name: "VIP شهر", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "29.99", pv: { days: 30, grants: [] } },
   { id: "vip.quarter", legacy: 1, name: "VIP ٣ شهور", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "69.99", hot: 1, pv: { days: 90, grants: [] } },
   { id: "vip.year", legacy: 1, name: "VIP سنة", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "199.99", pv: { days: 365, grants: [] } },
-  { id: "vip.sub.year", sub: 1, name: "VIP سنوي", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "99.00", tag: "وفّر ٤٥٪", hot: 1, pv: { days: 365, grants: [] } },
+  { id: "vip.sub.year", sub: 1, name: "VIP سنوي", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "99.99", tag: "وفّر ٤٤٪", hot: 1, pv: { days: 365, grants: [] } },
   { id: "king", name: "باقة الملك", desc: "كل الحصريات للأبد + VIP سنة + شارة الملك 👑", sar: "199.99", tag: "أفضل قيمة 👑", hot: 1, g: ["king"], pv: { id: "king" } },
   { id: "entry_royal", name: "الدخلة الملكية", desc: "لما تدخل أي غرفة يطلع للكل إعلان دخولك 👑", sar: "24.99", g: ["e_royal"] },
   { id: "table_royal", name: "الطاولة الملكية", desc: "مخمل أحمر وإطار ذهبي يلمع", sar: "19.99", g: ["t_royal"] },
@@ -4578,7 +4578,7 @@ function iapShop() {
       const buyBtn = (it, cls = "") => haveOf(it) ? `<span class="s-own">✓ عندك</span>` : `<button class="btn small ${cls}" data-iap="${it.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === it.id ? "لحظة…" : `<span class="s-price">${esc(priceOf(it))}</span>`}</button>`;
       const subOk = !!iapPrices && list.some(x => x.sub && iapPrices[IAP_PID(x.id)]);
       const vips = list.filter(x => x.id.startsWith("vip.") && (subOk ? x.sub : x.legacy)), pick = vips.find(x => x.id === ui.vipPick) || vips.find(x => x.hot) || vips[0];
-      const LBL = { "vip.sub.month": "شهري", "vip.sub.year": "سنوي · وفّر ٤٥٪", "vip.month": "شهر", "vip.quarter": "٣ شهور 🔥", "vip.year": "سنة · وفّر ٤٤٪" };
+      const LBL = { "vip.sub.month": "شهري", "vip.sub.year": "سنوي · وفّر ٤٤٪", "vip.month": "شهر", "vip.quarter": "٣ شهور 🔥", "vip.year": "سنة · وفّر ٤٤٪" };
       const vipCard = pick ? `<div class="svip" data-sd="${pick.id}"><div class="svip-h"><div class="s-pv">${pvOf(pick)}</div><div><b>VIP روق</b><span class="s-desc">${esc(pick.desc)}</span></div></div>
         <div class="svip-opts" role="radiogroup" aria-label="مدة VIP">${vips.map(x => `<button type="button" class="svo ${x === pick ? "on" : ""}" role="radio" aria-checked="${x === pick}" data-vp="${x.id}"><span>${LBL[x.id] || esc(x.name)}</span><b>${esc(priceOf(x))}</b></button>`).join("")}</div>
         <ul class="sd-ex">${VIP_PERKS.map(x => `<li>✓ ${esc(x)}</li>`).join("")}</ul>
