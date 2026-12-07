@@ -288,11 +288,30 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-def serve():
+def _free_port():
+    # يطرد أي نسخة قديمة ماسكة المنفذ عشان الجديدة تاخذ مكانها
     try:
-        srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    except OSError:
-        return  # المنفذ مشغول (نسخة ثانية شغّالة) — نطلع بهدوء
+        out = subprocess.run(["netstat", "-ano", "-p", "tcp"], capture_output=True, text=True, timeout=10).stdout
+        mypid = os.getpid()
+        for line in out.splitlines():
+            if (":%d " % PORT) in line and "LISTENING" in line.upper():
+                pid = line.split()[-1]
+                if pid.isdigit() and int(pid) != mypid:
+                    subprocess.run(["taskkill", "/f", "/pid", pid], capture_output=True, timeout=10)
+        import time as _t; _t.sleep(1.5)
+    except Exception:
+        pass
+
+def serve():
+    srv = None
+    for _ in range(3):
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+            break
+        except OSError:
+            _free_port()
+    if srv is None:
+        return
     threading.Thread(target=ensure_edge, daemon=True).start()  # نجهّز الصوت بالخلفية
     srv.serve_forever()
 
