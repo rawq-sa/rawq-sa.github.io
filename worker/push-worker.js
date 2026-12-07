@@ -26,6 +26,11 @@ export default {
     };
     const out = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { ...cors, "Content-Type": "application/json" } });
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (req.method === "POST" && new URL(req.url).pathname === "/apple") {
+      // إشعارات آبل (App Store Server Notifications V2): تجديد الاشتراك يمدد VIP لحاله
+      try { await appleNotify(env, await req.json()); } catch (e) { console.error("apple", e); if (e === 400) return new Response("bad", { status: 400 }); }
+      return new Response("ok");
+    }
     if (req.method !== "POST") return new Response("rawq push server OK", { headers: { ...cors, "Content-Type": "text/plain; charset=utf-8" } });
     if (!env.SA_JSON) return out({ ok: false, err: "no-secret" }, 500);
     try {
@@ -183,10 +188,13 @@ const IAP = {
   "sa.rawq.app.vip.month": { d: 30, n: "اشتراك VIP شهر", p: "29.99" },
   "sa.rawq.app.vip.quarter": { d: 90, n: "اشتراك VIP ٣ شهور", p: "69.99" },
   "sa.rawq.app.vip.year": { d: 365, n: "اشتراك VIP سنة", p: "199.99" },
-  "sa.rawq.app.king": { g: [...ALL_VIP, "king"], d: 365, n: "باقة الملك 👑", p: "299.99" },
+  // اشتراكات VIP اللي تتجدد لحالها: المدة تجي من تاريخ الانتهاء اللي ترسله آبل
+  "sa.rawq.app.vip.sub.month": { sub: 1, n: "اشتراك VIP شهري", p: "14.99" },
+  "sa.rawq.app.vip.sub.year": { sub: 1, n: "اشتراك VIP سنوي", p: "99.00" },
+  "sa.rawq.app.king": { g: [...ALL_VIP, "king"], d: 365, n: "باقة الملك 👑", p: "199.99" },
   "sa.rawq.app.bk_najdi": { g: ["bk_najdi"], n: "ورق البلوت النجدي", p: "19.99" },
-  "sa.rawq.app.col_g": { g: ["fr_roses", "fr_butterfly", "fr_princess", "fr_sakura", "fr_hearts", "fr_moon"], n: "مجموعة البنات", p: "99.99" },
-  "sa.rawq.app.col_b": { g: ["fr_flame", "fr_falcon", "fr_lightning", "fr_desert", "fr_galaxy", "fr_crown"], n: "مجموعة العيال", p: "99.99" },
+  "sa.rawq.app.col_g": { g: ["fr_roses", "fr_butterfly", "fr_princess", "fr_sakura", "fr_hearts", "fr_moon"], n: "مجموعة البنات", p: "49.99" },
+  "sa.rawq.app.col_b": { g: ["fr_flame", "fr_falcon", "fr_lightning", "fr_desert", "fr_galaxy", "fr_crown"], n: "مجموعة العيال", p: "49.99" },
   "sa.rawq.app.fr_roses": { g: ["fr_roses"], n: "إطار ورود وردية", p: "21.99" },
   "sa.rawq.app.fr_butterfly": { g: ["fr_butterfly"], n: "إطار فراشات", p: "21.99" },
   "sa.rawq.app.fr_princess": { g: ["fr_princess"], n: "إطار تاج الأميرة", p: "21.99" },
@@ -223,7 +231,8 @@ async function iapGrant(env, uid, { jws }) {
     const newOwned = [...new Set([...owned, ...(item.g || [])])].slice(0, 40);
     const curVip = Number(f.vipUntil?.integerValue || f.vipUntil?.doubleValue || 0);
     const addDays = fresh ? (item.d || 0) : 0;
-    const vipUntil = addDays ? Math.max(curVip, Date.now()) + addDays * 864e5 : curVip;
+    const exp = item.sub ? Number(tx.expiresDate) || 0 : 0;
+    const vipUntil = exp ? Math.max(curVip, exp) : addDays ? Math.max(curVip, Date.now()) + addDays * 864e5 : curVip;
     const writes = [{
       update: { name: FSN + `users/${uid}`, fields: { owned: { arrayValue: { values: newOwned.map(x => ({ stringValue: x })) } }, vipUntil: { integerValue: String(Math.round(vipUntil)) } } },
       updateMask: { fieldPaths: ["owned", "vipUntil"] },
@@ -232,6 +241,10 @@ async function iapGrant(env, uid, { jws }) {
     if (fresh) writes.push({
       update: { name: FSN + `iapTx/${tid}`, fields: { uid: { stringValue: uid }, product: { stringValue: tx.productId }, env: { stringValue: String(tx.environment || "") }, at: { integerValue: String(Date.now()) } } },
       currentDocument: { exists: false }
+    });
+    // نربط رقم الاشتراك الأصلي باللاعب عشان التجديدات اللي ترسلها آبل لحالها نعرف لمين
+    if (item.sub && tx.originalTransactionId) writes.push({
+      update: { name: FSN + `iapOrig/${String(tx.originalTransactionId).replace(/[^0-9A-Za-z_-]/g, "")}`, fields: { uid: { stringValue: uid }, product: { stringValue: tx.productId } } }
     });
     const r = await fetch(FS.replace(/documents\/$/, "documents:commit"), {
       method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" }, body: JSON.stringify({ writes })
@@ -244,6 +257,35 @@ async function iapGrant(env, uid, { jws }) {
     if (fresh && await fsGet(at, `iapTx/${tid}`)) return { ok: true, product: tx.productId, fresh: false };
   }
   throw 409;
+}
+async function appleNotify(env, body) {
+  if (!env.SA_JSON || typeof body?.signedPayload !== "string" || body.signedPayload.length > 60000) throw 400;
+  const root = env.IAP_ROOT_SHA256 || APPLE_ROOT_G3_SHA256;
+  const n = await verifyAppleJws(body.signedPayload, root);
+  const ti = n?.data?.signedTransactionInfo; if (typeof ti !== "string") return;
+  if (n.data.bundleId && n.data.bundleId !== BUNDLE) throw 400;
+  const tx = await verifyAppleJws(ti, root);
+  const item = IAP[tx.productId];
+  if (tx.bundleId !== BUNDLE || !item?.sub || !tx.originalTransactionId) return;
+  const at = await accessToken(env);
+  const link = await fsGet(at, `iapOrig/${String(tx.originalTransactionId).replace(/[^0-9A-Za-z_-]/g, "")}`);
+  const uid = link?.fields?.uid?.stringValue; if (!uid) return;
+  const t = n.notificationType;
+  const exp = Number(tx.expiresDate) || 0;
+  for (let i = 0; i < 3; i++) {
+    const u = await fsGet(at, `users/${uid}`); if (!u) return;
+    const cur = Number(u.fields?.vipUntil?.integerValue || u.fields?.vipUntil?.doubleValue || 0);
+    let vip = cur;
+    if (["SUBSCRIBED", "DID_RENEW", "OFFER_REDEEMED", "RENEWAL_EXTENDED"].includes(t) && !tx.revocationDate) vip = Math.max(cur, exp);
+    else if (t === "REFUND" || t === "REVOKE") vip = Math.min(cur, Date.now());
+    if (vip === cur) return;
+    const r = await fetch(FS.replace(/documents\/$/, "documents:commit"), {
+      method: "POST", headers: { Authorization: "Bearer " + at, "Content-Type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name: FSN + `users/${uid}`, fields: { vipUntil: { integerValue: String(Math.round(vip)) } } }, updateMask: { fieldPaths: ["vipUntil"] }, currentDocument: { updateTime: u.updateTime } }] })
+    });
+    if (r.ok) { if (t === "DID_RENEW") await notifyOwner(at, u.fields?.username?.stringValue || "لاعب", { ...item, n: "تجديد " + item.n }, tx.environment).catch(() => {}); return; }
+    if (r.status !== 400 && r.status !== 409 && r.status !== 412) throw new Error("commit " + r.status);
+  }
 }
 // إشعار لصاحب روق (b_1) مع كل شراء جديد
 async function notifyOwner(at, buyer, item, envName) {

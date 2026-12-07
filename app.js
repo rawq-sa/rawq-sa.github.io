@@ -4438,10 +4438,9 @@ async function redeemCode(raw, picks) {
 const IAP_ALL = ["t_royal", "b_royal", "f_gold", "f_fire", "f_sadu", "e_royal", "ns_rainbow"];
 const IAP_LIST = [
   { id: "starter", name: "عرض البداية 🎁", desc: "إطار ذهبي + ظهر ورق ملكي + VIP أسبوع. مرة وحدة بس", sar: "4.99", tag: "وفّر ٨٤٪", g: ["starter"], pv: `<span class="sp-king">🎁</span>` },
-  { id: "vip.month", name: "VIP شهر", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "29.99", pv: { days: 30, grants: [] } },
-  { id: "vip.quarter", name: "VIP ٣ شهور", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "69.99", tag: "الأكثر طلبًا 🔥", hot: 1, pv: { days: 90, grants: [] } },
-  { id: "vip.year", name: "VIP سنة", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "199.99", tag: "وفّر ٤٤٪", pv: { days: 365, grants: [] } },
-  { id: "king", name: "باقة الملك", desc: "كل الحصريات للأبد + VIP سنة + شارة الملك 👑", sar: "299.99", tag: "أفضل قيمة 👑", hot: 1, g: ["king"], pv: { id: "king" } },
+  { id: "vip.sub.month", sub: 1, name: "VIP شهري", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "14.99", pv: { days: 30, grants: [] } },
+  { id: "vip.sub.year", sub: 1, name: "VIP سنوي", desc: "كل الحصريات + شارة VIP + خبرة ×١٫٥", sar: "99.00", tag: "وفّر ٤٥٪", hot: 1, pv: { days: 365, grants: [] } },
+  { id: "king", name: "باقة الملك", desc: "كل الحصريات للأبد + VIP سنة + شارة الملك 👑", sar: "199.99", tag: "أفضل قيمة 👑", hot: 1, g: ["king"], pv: { id: "king" } },
   { id: "entry_royal", name: "الدخلة الملكية", desc: "لما تدخل أي غرفة يطلع للكل إعلان دخولك 👑", sar: "24.99", g: ["e_royal"] },
   { id: "table_royal", name: "الطاولة الملكية", desc: "مخمل أحمر وإطار ذهبي يلمع", sar: "19.99", g: ["t_royal"] },
   { id: "frames3", name: "باقة الإطارات الثلاثة", desc: "الذهبي والناري والسدو مع بعض", sar: "34.99", tag: "وفّر ٢٢٪", g: ["f_gold", "f_fire", "f_sadu"] },
@@ -4450,8 +4449,8 @@ const IAP_LIST = [
   { id: "frame_sadu", name: "إطار سدو", desc: "إطار يدور حول صورتك ويشوفه الكل", sar: "14.99", g: ["f_sadu"] },
   { id: "back_royal", name: "ظهر الورق الملكي", desc: "عنابي بتاج ذهبي في أونو", sar: "9.99", g: ["b_royal"] },
   { id: "bk_najdi", name: "ورق البلوت النجدي ☕", desc: "ورق بلوت أخضر وذهبي بطابع سعودي", sar: "19.99", g: ["bk_najdi"] },
-  { id: "col_g", name: "مجموعة البنات 💗", desc: "٦ إطارات مرسومة ومتحركة", sar: "99.99", g: ["fr_roses", "fr_butterfly", "fr_princess", "fr_sakura", "fr_hearts", "fr_moon"] },
-  { id: "col_b", name: "مجموعة العيال ⚡", desc: "٦ إطارات مرسومة ومتحركة", sar: "99.99", g: ["fr_flame", "fr_falcon", "fr_lightning", "fr_desert", "fr_galaxy", "fr_crown"] },
+  { id: "col_g", name: "مجموعة البنات 💗", desc: "٦ إطارات مرسومة ومتحركة", sar: "49.99", g: ["fr_roses", "fr_butterfly", "fr_princess", "fr_sakura", "fr_hearts", "fr_moon"] },
+  { id: "col_b", name: "مجموعة العيال ⚡", desc: "٦ إطارات مرسومة ومتحركة", sar: "49.99", g: ["fr_flame", "fr_falcon", "fr_lightning", "fr_desert", "fr_galaxy", "fr_crown"] },
   { id: "fr_roses", name: "إطار ورود وردية", desc: "إطار متحرك حول صورتك يشوفه الكل", sar: "21.99", g: ["fr_roses"] },
   { id: "fr_butterfly", name: "إطار فراشات", desc: "إطار متحرك حول صورتك يشوفه الكل", sar: "21.99", g: ["fr_butterfly"] },
   { id: "fr_princess", name: "إطار تاج الأميرة", desc: "إطار متحرك حول صورتك يشوفه الكل", sar: "21.99", g: ["fr_princess"] },
@@ -4470,6 +4469,7 @@ const IAP_LIST = [
   { id: "pl_galaxy", name: "لوحة المجرة", desc: "تطلع خلف اسمك في قائمة اللاعبين", sar: "21.99", g: ["pl_galaxy"] }
 ];
 const IAP_PID = id => "sa.rawq.app." + id;
+const VIP_PERKS = ["شارة VIP جنب اسمك يشوفها ربعك", "الطاولة الملكية والدخلة الملكية وظهر الورق الملكي", "الإطار الذهبي والناري والسدو", "ستايل الاسم «الشفق»", "خبرة أسرع ×١٫٥"];
 let iapPrices = null, iapBusy = null;
 const iCall = (m, o = {}) => window.Capacitor.nativePromise ? window.Capacitor.nativePromise("NativePurchases", m, o) : window.Capacitor.Plugins.NativePurchases[m](o);
 // رقم ثابت يربط الشراء بحساب روق (السيرفر يحسبه بنفس الطريقة)
@@ -4483,8 +4483,9 @@ async function iapLoadPrices() {
   if (iapPrices || !IAP_ON) return;
   iapPrices = {};
   try {
-    const r = await iCall("getProducts", { productIdentifiers: IAP_LIST.map(x => IAP_PID(x.id)), productType: "inapp" });
-    (r?.products || []).forEach(x => { const id = x.identifier || x.productIdentifier; if (id && x.priceString) iapPrices[id] = x.priceString; });
+    const ask = (xs, t) => xs.length ? iCall("getProducts", { productIdentifiers: xs.map(x => IAP_PID(x.id)), productType: t }).catch(e => { console.warn("iap prices " + t, e); return null; }) : null;
+    const rs = await Promise.all([ask(IAP_LIST.filter(x => !x.sub), "inapp"), ask(IAP_LIST.filter(x => x.sub), "subs")]);
+    rs.flatMap(r => r?.products || []).forEach(x => { const id = x.identifier || x.productIdentifier; if (id && x.priceString) iapPrices[id] = x.priceString; });
     if (screen === "shop") render(false);
   } catch (e) { console.warn("iap prices", e); }
 }
@@ -4515,7 +4516,7 @@ async function iapBuy(id) {
   if (iapBusy) return;
   iapBusy = id; render(false);
   try {
-    const r = await iCall("purchaseProduct", { productIdentifier: IAP_PID(id), productType: "inapp", quantity: 1, appAccountToken: await iapAcct(me.uid) });
+    const r = await iCall("purchaseProduct", { productIdentifier: IAP_PID(id), productType: IAP_LIST.find(x => x.id === id)?.sub ? "subs" : "inapp", quantity: 1, appAccountToken: await iapAcct(me.uid) });
     const jws = r?.jwsRepresentation || r?.transaction?.jwsRepresentation;
     if (!jws) throw new Error("no-jws");
     try { await iapSend(jws, true); }
@@ -4530,9 +4531,9 @@ async function iapRestore() {
   iapBusy = "restore"; render(false);
   try {
     await iCall("restorePurchases").catch(() => {});
-    const r = await iCall("getPurchases", { productType: "inapp" });
+    const rs = await Promise.all(["inapp", "subs"].map(t => iCall("getPurchases", { productType: t }).catch(() => null)));
     let n = 0;
-    for (const x of r?.purchases || []) { if (!x.jwsRepresentation) continue; try { if (await iapSend(x.jwsRepresentation, false)) n++; } catch (e) { console.warn(e); } }
+    for (const x of rs.flatMap(r => r?.purchases || [])) { if (!x.jwsRepresentation) continue; try { if (await iapSend(x.jwsRepresentation, false)) n++; } catch (e) { console.warn(e); } }
     toast(n ? "✅ رجّعنا مشترياتك" : "ما لقينا مشتريات على حساب آبل هذا");
   } catch (e) { console.error(e); toast("ما زبط الاسترجاع، جرّب مرة ثانية"); }
   iapBusy = null; render(false);
@@ -4542,9 +4543,9 @@ function iapDetail(id) {
   const owned = new Set(me.owned || []), price = iapPrices?.[IAP_PID(id)] || `${it.sar} ر.س`;
   const single = g => IAP_LIST.find(x => x.g?.length === 1 && x.g[0] === g && x.id !== "king" && x.id !== "starter");
   let grants = (it.g || []).filter(g => g !== "king" && g !== "starter"); const extra = []; let addSum = 0;
-  if (id === "king") { grants = [...new Set(IAP_LIST.filter(x => x.g && x.id !== "king" && x.id !== "starter").flatMap(x => x.g))]; extra.push("👑 شارة الملك جنب اسمك", "⭐ VIP سنة كاملة · خبرة ×١٫٥"); addSum = 199.99; }
+  if (id === "king") { grants = [...new Set(IAP_LIST.filter(x => x.g && x.id !== "king" && x.id !== "starter").flatMap(x => x.g))]; extra.push("👑 شارة الملك جنب اسمك", "⭐ VIP سنة كاملة · خبرة ×١٫٥"); addSum = 99; }
   if (id === "starter") { grants = ["f_gold", "b_royal"]; extra.push("⭐ VIP أسبوع"); }
-  if (id.startsWith("vip.")) extra.push(...it.desc.split("+").map(x => "✓ " + x.trim()));
+  if (id.startsWith("vip.")) extra.push(...VIP_PERKS.map(x => "✓ " + x), "يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل");
   const parts = grants.map(single), sum = parts.every(Boolean) && grants.length > 1 ? parts.reduce((a, x) => a + +x.sar, 0) + addSum : 0;
   const have = it.g ? it.g.every(g => owned.has(g)) : false;
   sheet(`<div class="sd"><div class="sd-h"><div class="s-pv">${typeof it.pv === "string" ? it.pv : shopPreview(it.pv || { grants: it.g })}</div><div><b>${esc(it.name)}</b><span class="hint">${esc(it.desc)}</span></div></div>
@@ -4572,20 +4573,22 @@ function iapShop() {
       const haveOf = it => it.g ? it.g.every(g => mine.has(g)) : false;
       const buyBtn = (it, cls = "") => haveOf(it) ? `<span class="s-own">✓ عندك</span>` : `<button class="btn small ${cls}" data-iap="${it.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === it.id ? "لحظة…" : `<span class="s-price">${esc(priceOf(it))}</span>`}</button>`;
       const vips = list.filter(x => x.id.startsWith("vip.")), pick = vips.find(x => x.id === ui.vipPick) || vips.find(x => x.hot) || vips[0];
-      const LBL = { "vip.month": "شهر", "vip.quarter": "٣ شهور 🔥", "vip.year": "سنة · وفّر ٤٤٪" };
+      const LBL = { "vip.sub.month": "شهري", "vip.sub.year": "سنوي · وفّر ٤٥٪" };
       const vipCard = pick ? `<div class="svip" data-sd="${pick.id}"><div class="svip-h"><div class="s-pv">${pvOf(pick)}</div><div><b>VIP روق</b><span class="s-desc">${esc(pick.desc)}</span></div></div>
         <div class="svip-opts" role="radiogroup" aria-label="مدة VIP">${vips.map(x => `<button type="button" class="svo ${x === pick ? "on" : ""}" role="radio" aria-checked="${x === pick}" data-vp="${x.id}"><span>${LBL[x.id] || esc(x.name)}</span><b>${esc(priceOf(x))}</b></button>`).join("")}</div>
-        <button class="btn" data-iap="${pick.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === pick.id ? "لحظة…" : `اشترك · ${esc(priceOf(pick))}`}</button></div>` : "";
+        <ul class="sd-ex">${VIP_PERKS.map(x => `<li>✓ ${esc(x)}</li>`).join("")}</ul>
+        ${vipOn(p) && !isKing(p) ? "" : `<button class="btn" data-iap="${pick.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === pick.id ? "لحظة…" : `اشترك · ${esc(priceOf(pick))}`}</button>`}
+        <p class="hint center">أول أسبوع مجاني للمشتركين الجدد. يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p></div>` : "";
       const row = it => `<div class="srow ${it.hot ? "hot" : ""}" data-sd="${it.id}"><div class="s-pv">${pvOf(it)}</div><div class="srow-t"><b>${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span></div>${buyBtn(it)}</div>`;
       const card = it => `<div class="sitem" data-sd="${it.id}">${it.tag ? `<span class="s-hot">${it.tag}</span>` : ""}<div class="s-pv">${pvOf(it)}</div><b class="s-name">${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span>${buyBtn(it)}</div>`;
       const grid = c => { const xs = list.filter(x => catOf(x.id) === c); return xs.length ? `<div class="shop sgrid">${xs.map(card).join("")}</div>` : ""; };
-      const vipSec = `${list.filter(x => x.id === "king").map(row).join("")}${vipCard}${list.filter(x => x.id === "starter").map(row).join("")}`;
+      const vipSec = `${list.filter(x => x.id === "starter").map(row).join("")}${vipCard}${list.filter(x => x.id === "king").map(row).join("")}`;
       const tabs = `<div class="scats" role="tablist">${CATS.filter(c => c[0] === "all" || list.some(x => catOf(x.id) === c[0])).map(([k, t]) => `<button role="tab" data-scat="${k}" aria-selected="${k === cat}">${t}</button>`).join("")}</div>`;
       const body = cat === "all" ? vipSec + CATS.slice(2).map(([k, t]) => list.some(x => catOf(x.id) === k) ? `<h3 class="s-sec">${t}</h3>${grid(k)}` : "").join("") : cat === "vip" ? vipSec : grid(cat);
       return tabs + `<div class="sbody">${body}</div>`;
     })()}
     <button class="btn ghost" id="iapRestore" ${iapBusy ? "disabled" : ""}>${iapBusy === "restore" ? "لحظة…" : "استرجع مشترياتي"}</button>
-    <p class="hint center">الدفع عن طريق حساب آبل. اشتراكات VIP ما تتجدد لحالها، وتقدر تمددها متى ما تبي.</p>
+    <p class="hint center">الدفع عن طريق حساب آبل. اشتراك VIP يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p>
   </section>`;
   onAll("[data-iap]", b => iapBuy(b.dataset.iap));
   V.querySelectorAll("[data-sd]").forEach(el => el.addEventListener("click", e => { if (e.target.closest("[data-iap],[data-vp],button")) return; iapDetail(el.dataset.sd); }));
