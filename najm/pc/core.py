@@ -257,14 +257,15 @@ def start_local_hud():
     # معزول في عملية مستقلة — لو تعطّل ما يأثر على وكيل نجم.
     try:
         p = os.path.join(HERE, "najm_hud.py")
-        try:
-            req = urllib.request.Request(RAW_HUD, headers={"User-Agent": "Mozilla/5.0 NajmPC"})
-            data = urllib.request.urlopen(req, timeout=20).read()
-            if data and b"def serve" in data:
-                with open(p, "wb") as f:
-                    f.write(data)
-        except Exception:
-            pass
+        if not os.path.exists(p):   # ينزّله فقط لو مو موجود — النسخة المحلية هي الأساس
+            try:
+                req = urllib.request.Request(RAW_HUD, headers={"User-Agent": "Mozilla/5.0 NajmPC"})
+                data = urllib.request.urlopen(req, timeout=20).read()
+                if data and b"def serve" in data:
+                    with open(p, "wb") as f:
+                        f.write(data)
+            except Exception:
+                pass
         if os.path.exists(p):
             if os.name == "nt":
                 subprocess.Popen([sys.executable, p], creationflags=0x08000000)
@@ -366,8 +367,7 @@ def main():
                     req = urllib.request.Request(RAW_CORE, headers={"User-Agent": "Mozilla/5.0 NajmPC"})
                     new = urllib.request.urlopen(req, timeout=15).read()
                     if new and b"def main" in new and hashlib.md5(new).hexdigest() != hashlib.md5(cur).hexdigest():
-                        log("فيه تحديث جديد، بحدّث نفسي")
-                        os._exit(42)
+                        log("فيه تحديث على GitHub (متوقّف مؤقتاً — النسخة المحلية هي الأساس)")
                 except Exception:
                     pass
             time.sleep(4)
