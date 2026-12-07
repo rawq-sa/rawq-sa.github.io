@@ -4,7 +4,7 @@
 يفتح على http://localhost:8765
 معزول تماماً عن وكيل نجم (core.py): لو وقف هذا ما يأثر على الوكيل.
 """
-import json, sys, subprocess, threading, asyncio, urllib.request
+import json, sys, os, re, glob, subprocess, threading, asyncio, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8765
@@ -51,6 +51,74 @@ def tts_hamed(text):
         return loop.run_until_complete(go()) or None
     finally:
         loop.close()
+
+# ===== فتح البرامج والألعاب (مجاني — بدون ذكاء) — نفس منطق نجم القديم =====
+APP_URIS = {"discord": "discord://", "spotify": "spotify:", "steam": "steam://open/main", "whatsapp": "whatsapp://", "telegram": "tg://", "epic": "com.epicgames.launcher://open", "netflix": "netflix://"}
+WEB_WORDS = ["يوتيوب", "youtube", "قوقل", "جوجل", "google", "تويتر", "twitter", " اكس", "موقع", "http", "رابط", "قوغل"]
+APP_WORDS = {
+    "واتساب": "whatsapp", "واتس اب": "whatsapp", "whatsapp": "whatsapp",
+    "انستقرام": "instagram", "انستغرام": "instagram", "انستا": "instagram", "instagram": "instagram",
+    "ديسكورد": "discord", "discord": "discord",
+    "تيليقرام": "telegram", "تيليجرام": "telegram", "تلقرام": "telegram", "telegram": "telegram",
+    "سبوتيفاي": "spotify", "سبوتفاي": "spotify", "spotify": "spotify",
+    "ستيم": "steam", "steam": "steam",
+    "فالورانت": "valorant", "valorant": "valorant",
+    "نتفلكس": "netflix", "نيتفلكس": "netflix", "netflix": "netflix",
+    "ايبك": "epic", "ايبك قيمز": "epic games launcher", "epic": "epic",
+    "اوبرا": "opera", "opera": "opera",
+    "فايف ام": "fivem", "فايف إم": "fivem", "فايفم": "fivem", "فايف": "fivem", "fivem": "fivem",
+    "روكستار": "rockstar games launcher", "rockstar": "rockstar games launcher",
+    "قراند": "gta", "جي تي ايه": "gta", "gta": "gta",
+    "اوبي اس": "obs", "obs": "obs",
+    "تيم فيور": "teamviewer", "تيم فيوور": "teamviewer", "teamviewer": "teamviewer",
+    "تيك توك لايف": "tiktok live studio", "tiktok live": "tiktok live studio",
+    "روبلوكس": "roblox", "roblox": "roblox", "فورتنايت": "fortnite", "fortnite": "fortnite",
+}
+def openapp(name):
+    n = (name or "").strip().lower()
+    toks = [t for t in n.split() if t]
+    dirs = [os.path.expandvars("%APPDATA%/Microsoft/Windows/Start Menu/Programs"),
+            os.path.expandvars("%ProgramData%/Microsoft/Windows/Start Menu/Programs"),
+            os.path.expandvars("%USERPROFILE%/Desktop"),
+            os.path.expandvars("%PUBLIC%/Desktop")]
+    hit, hit_score = None, -1
+    for d in dirs:
+        try:
+            for f in glob.glob(d + "/**/*.lnk", recursive=True):
+                base = os.path.splitext(os.path.basename(f))[0].lower()
+                if toks and all(t in base for t in toks):
+                    score = 100 - len(base)
+                    if score > hit_score:
+                        hit, hit_score = f, score
+        except Exception:
+            pass
+    if hit:
+        try:
+            os.startfile(hit); return "فتحت " + os.path.splitext(os.path.basename(hit))[0]
+        except Exception as e:
+            return "ما قدرت أفتحه: " + str(e)[:80]
+    for k, uri in APP_URIS.items():
+        if k in n:
+            try:
+                os.startfile(uri); return "فتحت " + name
+            except Exception:
+                pass
+    try:
+        os.startfile(name); return "فتحت " + name
+    except Exception:
+        return "ما لقيت تطبيق بهالاسم: " + name
+def detect_app(txt):
+    txt = (txt or "").lower()
+    if not re.search(r"(افتح|افتحلي|شغل|شغّل|فتح|ابي افتح|ابغى افتح)", txt):
+        return None
+    if any(w in txt for w in WEB_WORDS):
+        return None
+    if ("كناري" in txt or "canary" in txt) and ("ديسكورد" in txt or "discord" in txt):
+        return "discord canary"
+    for ar, en in APP_WORDS.items():
+        if ar in txt:
+            return en
+    return None
 
 def ask_ollama(messages):
     body = json.dumps({"model": MODEL, "messages": messages, "stream": False}).encode()
@@ -180,6 +248,20 @@ class Handler(BaseHTTPRequestHandler):
             body = {}
         if self.path == "/chat":
             msgs = body.get("messages") or []
+            last_user = ""
+            for m in reversed(msgs):
+                if m.get("role") == "user":
+                    last_user = m.get("content", ""); break
+            # 1) أمر فتح برنامج/لعبة — مجاني بدون ذكاء
+            appkey = detect_app(last_user)
+            if appkey:
+                try:
+                    r = openapp(appkey)
+                except Exception as e:
+                    r = "ما قدرت أفتحه: " + str(e)[:80]
+                self._send(200, "application/json; charset=utf-8", json.dumps({"reply": r, "action": "open"}).encode("utf-8"))
+                return
+            # 2) محادثة عادية — العقل المحلي
             if not any(m.get("role") == "system" for m in msgs):
                 msgs = [{"role": "system", "content": SYS}] + msgs
             try:
