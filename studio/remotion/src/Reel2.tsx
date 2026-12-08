@@ -74,7 +74,7 @@ const S2 = () => {
   const flip = iv(f, 0, 9, -95, 0, Easing.out(Easing.back(1.4)));
   const sh = f >= 9 && f < 17 ? Math.sin(f * 2.9) * (17 - f) * 2.4 : 0;
   return <AbsoluteFill style={{ transform: `translate(${sh}px,${sh * 0.5}px)` }}>
-    <Shot src="imp" len={54} focus={38} extra={`rotateY(${flip}deg)`} a={{ cx: 784, cy: 640, z: 1.5, rx: -12, rz: 5 }} b={{ cx: 784, cy: 640, z: 1.62, rx: -9, rz: 3 }} />
+    <Shot src="imp" len={54} focus={38} extra={`rotateY(${flip}deg)`} a={{ cx: 784, cy: 640, z: 1.3, rx: -12, rz: 4 }} b={{ cx: 784, cy: 640, z: 1.4, rx: -9, rz: 2 }} />
     <Type text="إلا واحد." at={14} size={62} style={{ top: 330, left: 150 }} />
   </AbsoluteFill>;
 };
