@@ -16,7 +16,7 @@ add(whoosh(.3,800,6000),fr(42)-.15,.5); add(thud(52,.6),fr(51),1.0)          # �
 add(thud(48,.8),fr(192),.9); add(whoosh(.4,300,2500),fr(192)-.3,.4)          # كشف سارة
 for c in (273,288,303,318,333): add(whoosh(.2,900,6000),fr(c)-.1,.32)
 add(whoosh(.3),fr(258)-.15,.45)
-add(tap(),fr(138+26),.7); add(tap(),fr(348+22),.7)
+add(tap(),fr(34),.6); add(tap(),fr(138+26),.7); add(tap(),fr(348+22),.7)
 n=int(SR*1.2); x=rng.standard_normal(n); b,a=ss.butter(2,[300/(SR/2),5000/(SR/2)],'band'); x=ss.lfilter(b,a,x)*np.linspace(0,1,n)**3
 add(x/np.abs(x).max(),fr(390)-1.2,.3); add(thud(45,2.2),fr(390),1.0)
 t=np.arange(int(SR*3))/SR; add((np.sin(2*np.pi*660*t)+.5*np.sin(2*np.pi*990*t))*np.exp(-t*1.4)*.08,fr(396),1)

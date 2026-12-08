@@ -12,7 +12,7 @@ const ease = Easing.bezier(0.22, 1, 0.36, 1);
 const iv = (f: number, a: number, b: number, x: number, y: number, e = ease) => interpolate(f, [a, b], [x, y], { ...clamp, easing: e });
 
 type Cam = { cx: number; cy: number; z: number; rx?: number; ry?: number; rz?: number; dx?: number; dy?: number };
-const SIZE: Record<string, [number, number]> = { start: [1568, 484] };
+const SIZE: Record<string, [number, number]> = { start: [1568, 484], pass: [1568, 1088], word: [1568, 1243], imp: [1568, 1243], play: [1568, 1360], rev: [1568, 1107] };
 
 const Shot: React.FC<{ src: string; a: Cam; b: Cam; len: number; dof?: number; focus?: number; e?: (t: number) => number; extra?: string; children?: React.ReactNode }> = ({ src, a, b, len, dof = 7, focus = 34, e = ease, extra = "", children }) => {
   const f = useCurrentFrame();
@@ -21,7 +21,7 @@ const Shot: React.FC<{ src: string; a: Cam; b: Cam; len: number; dof?: number; f
   const [w, h] = SIZE[src] ?? [1568, 764];
   const z = L("z"), cx = L("cx"), cy = L("cy");
   const focusMask = `radial-gradient(ellipse ${focus * 1.3}% ${focus * 1.6}% at ${(cx / w) * 100}% ${(cy / h) * 100}%, #000 40%, transparent 100%)`;
-  const edge = "linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%)";
+  const edge = "linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%)";
   return (
     <AbsoluteFill style={{ background: BG, perspective: 1200, overflow: "hidden" }}>
       <div style={{ position: "absolute", width: w * z, height: h * z, left: 540 - cx * z + L("dx"), top: 960 - cy * z + L("dy"),
@@ -63,8 +63,9 @@ const Vignette = () => <AbsoluteFill style={{ background: "radial-gradient(ellip
 
 // ١: الكلمة «باريستا»
 const S1 = () => <>
-  <Shot src="word" len={42} e={Easing.linear} focus={30} a={{ cx: 800, cy: 500, z: 1.55, rx: 30, rz: -10, dx: 70 }} b={{ cx: 780, cy: 500, z: 1.72, rx: 26, rz: -7, dx: -30 }} />
-  <Type text="الكل شاف الكلمة…" at={6} style={{ top: 560, right: 120 }} />
+  <Shot src="word" len={45} e={Easing.linear} focus={34} a={{ cx: 800, cy: 700, z: 1.5, rx: 26, rz: -9, dx: 60 }} b={{ cx: 780, cy: 720, z: 1.62, rx: 22, rz: -6, dx: -30 }} />
+  <Tap at={34} x={560} y={1640} from={[760, 1880]} />
+  <Type text="الكل شاف الكلمة…" at={6} style={{ top: 300, right: 120 }} />
 </>;
 
 // ٢: «أنت الدخيل» — الكرت ينقلب ويضرب
@@ -73,21 +74,21 @@ const S2 = () => {
   const flip = iv(f, 0, 9, -95, 0, Easing.out(Easing.back(1.4)));
   const sh = f >= 9 && f < 17 ? Math.sin(f * 2.9) * (17 - f) * 2.4 : 0;
   return <AbsoluteFill style={{ transform: `translate(${sh}px,${sh * 0.5}px)` }}>
-    <Shot src="imp" len={54} focus={34} extra={`rotateY(${flip}deg)`} a={{ cx: 784, cy: 480, z: 1.8, rx: -14, rz: 6 }} b={{ cx: 784, cy: 485, z: 1.95, rx: -10, rz: 4 }} />
-    <Type text="إلا واحد." at={14} size={60} style={{ bottom: 560, left: 150 }} />
+    <Shot src="imp" len={54} focus={38} extra={`rotateY(${flip}deg)`} a={{ cx: 784, cy: 640, z: 1.5, rx: -12, rz: 5 }} b={{ cx: 784, cy: 640, z: 1.62, rx: -9, rz: 3 }} />
+    <Type text="إلا واحد." at={14} size={62} style={{ top: 330, left: 150 }} />
   </AbsoluteFill>;
 };
 
 // ٣: الجوال يتمرر
 const S3 = () => <>
-  <Shot src="pass" len={42} focus={30} a={{ cx: 780, cy: 520, z: 1.5, ry: 34, rz: 8, dx: -900 }} b={{ cx: 780, cy: 530, z: 1.62, ry: 24, rz: 6, dx: 0 }} />
-  <Type text="اسألوا… وراقبوا" at={14} style={{ top: 520, left: 140 }} />
+  <Shot src="pass" len={42} focus={34} a={{ cx: 780, cy: 580, z: 1.75, ry: 32, rz: 8, dx: -900 }} b={{ cx: 780, cy: 590, z: 1.85, ry: 22, rz: 6, dx: 0 }} />
+  <Type text="اسألوا… وراقبوا" at={14} style={{ bottom: 330, left: 140 }} />
 </>;
 
 // ٤: «صوّتنا، اكشف الدخيل»
 const S4 = () => <>
-  <Shot src="vote" len={54} focus={30} a={{ cx: 820, cy: 450, z: 1.55, rx: 36, rz: -8, dy: 60 }} b={{ cx: 790, cy: 450, z: 1.7, rx: 30, rz: -6, dy: 0 }} />
-  <Tap at={26} x={600} y={940} from={[820, 1250]} />
+  <Shot src="play" len={54} focus={32} a={{ cx: 820, cy: 900, z: 1.55, rx: 30, rz: -8, dy: 60 }} b={{ cx: 790, cy: 920, z: 1.68, rx: 26, rz: -6, dy: 0 }} />
+  <Tap at={26} x={600} y={1150} from={[820, 1500]} />
 </>;
 
 // ٥: «الدخيل: سارة»
@@ -95,8 +96,8 @@ const S5 = () => {
   const f = useCurrentFrame();
   const punch = iv(f, 0, 6, 1.12, 1, Easing.out(Easing.cubic));
   return <AbsoluteFill style={{ transform: `scale(${punch})` }}>
-    <Shot src="reveal" len={66} e={Easing.out(Easing.quad)} focus={32} a={{ cx: 784, cy: 470, z: 1.7, rx: 12, rz: -5 }} b={{ cx: 784, cy: 470, z: 2.05, rx: 8, rz: -3 }} />
-    <Type text="طلعت سارة!" at={20} size={58} style={{ top: 520, right: 140 }} />
+    <Shot src="rev" len={66} e={Easing.out(Easing.quad)} focus={36} a={{ cx: 784, cy: 560, z: 1.65, rx: 12, rz: -5 }} b={{ cx: 784, cy: 560, z: 1.95, rx: 8, rz: -3 }} />
+    <Type text="طلعت نورة!" at={20} size={62} style={{ bottom: 360, right: 140 }} />
   </AbsoluteFill>;
 };
 
@@ -110,14 +111,14 @@ const CUTS: [string, Cam, Cam][] = [
   ["grid2", { cx: 1243, cy: 380, z: 2.1, ry: 30, rz: 14, dy: 90 }, { cx: 1243, cy: 380, z: 2.3, ry: 24, rz: 12, dy: -30 }],
 ];
 const S6 = () => <>
-  {CUTS.map(([src, a, b], i) => <Sequence key={i} from={i * 15} durationInFrames={15}><Shot src={src} a={a} b={b} len={15} focus={26} /></Sequence>)}
+  {CUTS.map(([src, a, b], i) => <Sequence key={i} from={i * 15} durationInFrames={15}><Shot src={src} a={{ ...a, z: a.z * 1.15 }} b={{ ...b, z: b.z * 1.15 }} len={15} focus={26} /></Sequence>)}
   <Type text="والسهرة ما تخلص" at={4} dur={10} style={{ top: 420, right: 120 }} />
 </>;
 
 // ٧: «ابدأ جلسة»
 const S7 = () => <>
-  <Shot src="start" len={42} focus={30} a={{ cx: 900, cy: 100, z: 1.7, rx: 30, rz: -6, dx: 60 }} b={{ cx: 880, cy: 102, z: 1.85, rx: 26, rz: -4, dx: 0 }} />
-  <Tap at={22} x={560} y={950} from={[760, 1250]} />
+  <Shot src="start" len={42} focus={30} a={{ cx: 900, cy: 110, z: 2.3, rx: 30, rz: -6, dx: 60 }} b={{ cx: 880, cy: 110, z: 2.5, rx: 26, rz: -4, dx: 0 }} />
+  <Tap at={22} x={420} y={960} from={[700, 1300]} />
 </>;
 
 // ٨: الشعار
