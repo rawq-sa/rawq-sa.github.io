@@ -16,6 +16,8 @@ jobs:
     defaults:
       run:
         working-directory: studio/remotion
+    env:
+      COMP: ${{ inputs.comp }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,16 +33,16 @@ jobs:
           curl -sL -o /tmp/voice.onnx https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx
           curl -sL -o /tmp/voice.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json
           mkdir -p public/vo
-          N="${{ inputs.comp || 'Dakheel' }}"; if [ ! -f "public/vo/$N.mp3" ] && [ -f "vo/$N.json" ]; then python vo/make.py "${{ inputs.comp || 'Dakheel' }}"; fi
+          if [ ! -f "public/vo/${COMP:-$(cat LATEST)}.mp3" ] && [ -f "vo/${COMP:-$(cat LATEST)}.json" ]; then python vo/make.py "${COMP:-$(cat LATEST)}"; fi
       - run: npm install --no-audit --no-fund
-      - run: npx remotion render src/index.ts ${{ inputs.comp || 'Dakheel' }} out/video.mp4 --codec h264 --crf 20
+      - run: npx remotion render src/index.ts ${COMP:-$(cat LATEST)} out/video.mp4 --codec h264 --crf 20
       - uses: actions/upload-artifact@v4
         with:
           name: video
           path: studio/remotion/out/video.mp4
       - name: Save video to the videos branch
         run: |
-          N="${{ inputs.comp || 'Dakheel' }}"
+          N="${COMP:-$(cat LATEST)}"
           cp out/video.mp4 /tmp/$N.mp4
           git config user.name "rawq-studio"; git config user.email "studio@rawq.sa"
           git fetch origin videos || true
