@@ -10,6 +10,7 @@ import base64, json, os, sys, time, threading, urllib.request, urllib.error, cty
 HERE = os.path.dirname(os.path.abspath(__file__))
 RAW_CORE = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/core.py"
 RAW_HUD = "https://raw.githubusercontent.com/rawq-sa/rawq-sa.github.io/main/najm/pc/najm_hud.py"
+CLOUD_ENABLED = False  # نجم السحابي القديم متوقّف — عشان ما يستهلك حد Cloudflare. النجم المحلي يشتغل دايم.
 CFG = {}
 with open(os.path.join(HERE, "config.txt"), encoding="utf-8") as f:
     for line in f:
@@ -276,9 +277,13 @@ def start_local_hud():
         log("ما قدرت أشغّل نجم المحلي:", str(e)[:80])
 
 def main():
+    start_local_hud()
+    if not CLOUD_ENABLED:
+        log("نجم السحابي متوقّف — ما يستهلك أي حد في Cloudflare. النجم المحلي شغّال على http://localhost:8765")
+        while True:
+            time.sleep(3600)
     if not PASS:
         print("config.txt ناقص: لازم NAJM_PASS"); input(); return
-    start_local_hud()
     from playwright.sync_api import sync_playwright
     log("نجم كمبيوتر شغال ✓  (سكّر النافذة عشان توقفه)")
     def _cdp(pw):
