@@ -14,7 +14,7 @@ const BW = "grayscale(1) contrast(1.45) brightness(1.05)";
 
 const Grain = () => {
   const f = useCurrentFrame();
-  return <AbsoluteFill style={{ opacity: 0.3, mixBlendMode: "screen", backgroundPosition: `${(f * 71) % 300}px ${(f * 37) % 300}px`, pointerEvents: "none",
+  return <AbsoluteFill style={{ opacity: 0.3, mixBlendMode: "screen", backgroundPosition: `${(Math.floor(f / 2) * 71) % 300}px ${(Math.floor(f / 2) * 37) % 300}px`, pointerEvents: "none",
     backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='1.1' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E")` }} />;
 };
 const Vignette = () => <AbsoluteFill style={{ background: "radial-gradient(circle, transparent 45%, #000 100%)", pointerEvents: "none" }} />;
