@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:L;src:url(../../../get/fonts/Lalezar-Regular.ttf)}@font-face{font-family:P;src:url(../../../get/fonts/IBMPlexSansArabic-Bold.ttf);font-weight:700}@font-face{font-family:P;src:url(../../../get/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:500}
+html{overflow:hidden;background:#1c1530}*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3b2a63,#1c1530 65%);color:#f7f0e3;font-family:P,sans-serif}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;opacity:0;text-align:center;padding:0 80px}
+.big{font-family:L;font-size:150px;line-height:1.15;color:#f2b134}.mid{font-family:L;font-size:110px;line-height:1.1}.sm{font-size:56px;font-weight:500;color:#d8cfe8}
+.q{background:#f7f0e3;color:#241a08;border-radius:48px;padding:44px 60px;font-family:L;font-size:96px;line-height:1.2;width:900px}
+.lbl{font-family:L;font-size:90px;color:#f2b134}
+.grid{display:flex;flex-wrap:wrap;justify-content:center;gap:40px;width:900px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:14px;width:250px}
+.av{width:180px;height:180px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:L;font-size:96px;color:#1c1530;position:relative}
+.n{font-size:50px;font-weight:700}
+.c{position:absolute;top:-16px;left:-16px;background:#e2574c;color:#fff;border-radius:99px;min-width:80px;height:80px;font-family:P;font-weight:700;font-size:50px;display:flex;align-items:center;justify-content:center;opacity:0}
+.tag{font-size:48px;font-weight:700;background:#f2b134;color:#241a08;border-radius:99px;padding:18px 50px}
+</style></head><body>
+<div class="s" id="a"><div class="mid">مين في شلتكم</div><div class="big">ياخذ آخر قطعة بدون ما يسأل؟ 👀</div></div>
+<div class="s" id="m"><div class="lbl">مين أكثر واحد؟</div><div class="q">ياخذ آخر قطعة بدون ما يسأل</div><div class="grid" id="g"></div></div>
+<div class="s" id="w"><div class="mid">بالإجماع 😂</div><div class="av" style="background:#9db7ff;width:300px;height:300px;font-size:160px">م</div><div class="big" style="font-size:130px">منصور</div></div>
+<div class="s" id="d"><img src="../../../icon-512.png" style="width:320px;height:320px;border-radius:72px"><div class="mid">منشن صاحبك 👇</div><div class="sm">وجربوا ٢٦٤ سؤال في «مين أكثر واحد؟»</div><div class="sm">وحدة من ١٢ لعبة في روق</div><div class="tag">حمّل روق مجاناً</div></div>
+<script>
+const P=[['ف','#f2b134','فهد'],['ن','#7fd1b9','نوف'],['م','#9db7ff','منصور'],['ع','#f49ac1','عبدالله'],['ر','#c9a0ff','ريم']];
+const g=document.getElementById('g');
+P.forEach(([l,c,n])=>{const e=document.createElement('div');e.className='pl';e.innerHTML=`<div class="av" style="background:${c}">${l}<div class="c">٠</div></div><div class="n">${n}</div>`;g.append(e)});
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=x=>1-Math.pow(1-cl(x,0,1),3);
+function op(t,a,b,fi=.25,fo=.2){return Math.min(ease((t-a)/fi),ease((b-t)/fo))}
+function vis(id,t,a,b){const e=document.getElementById(id);const o=op(t,a,b);e.style.opacity=o;e.style.transform=`scale(${0.92+0.08*o})`;}
+window.render=t=>{
+ vis('a',t,0,3);vis('m',t,3,8.6);vis('w',t,8.6,10.6);vis('d',t,10.6,15);
+ const votes=Math.max(0,Math.min(4,Math.floor((t-5)/0.6)+1));
+ [...g.children].forEach((e,k)=>{const c=e.querySelector('.c');if(k==2){c.style.opacity=votes>0?1:0;c.textContent=AR(votes);e.querySelector('.av').style.transform=`scale(${1+0.06*votes})`;}});
+};
+render(0);
+</script></body></html>
