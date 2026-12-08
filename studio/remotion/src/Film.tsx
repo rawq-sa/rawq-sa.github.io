@@ -21,8 +21,8 @@ const Grade = () => { const f = useCurrentFrame(); return <>
 </>; };
 const Spot = ({ x, w = 700, o = 1, c = "#ffffff" }: { x: number; w?: number; o?: number; c?: string }) =>
   <div style={{ position: "absolute", left: x - w / 2, top: -200, width: w, height: 1700, opacity: o, background: `linear-gradient(180deg, ${c}00, ${c}22 60%, ${c}33)`, clipPath: "polygon(44% 0, 56% 0, 100% 100%, 0 100%)", filter: "blur(14px)" }} />;
-const Thin = ({ t, top, size = 54, o = 1, color = "#ffffffd9", spacing = 0, font = "PlexM" }: { t: string; top: number; size?: number; o?: number; color?: string; spacing?: number; font?: string }) =>
-  <div style={{ position: "absolute", top, width: "100%", textAlign: "center", fontFamily: font, fontSize: size, color, opacity: o, letterSpacing: spacing, direction: "rtl", transform: `translateY(${(1 - o) * 18}px)`, filter: `blur(${(1 - o) * 6}px)` }}>{t}</div>;
+const Thin = ({ t, top, size = 54, o = 1, color = "#ffffffd9", spacing = 0, font = "PlexM", dir = "rtl" }: { t: string; top: number; size?: number; o?: number; color?: string; spacing?: number; font?: string; dir?: "rtl" | "ltr" }) =>
+  <div style={{ position: "absolute", top, width: "100%", textAlign: "center", fontFamily: font, fontSize: size, color, opacity: o, letterSpacing: spacing, direction: dir, transform: `translateY(${(1 - o) * 18}px)`, filter: `blur(${(1 - o) * 6}px)` }}>{t}</div>;
 const Phone = ({ img, w = 380, glow = GOLD, on = 1 }: { img: string; w?: number; glow?: string; on?: number }) =>
   <div style={{ width: w, height: w * 2.13, borderRadius: w * 0.17, padding: w * 0.035, background: "linear-gradient(150deg,#2a2735,#07060b)", boxShadow: `0 0 ${120 * on}px ${glow}55, 0 60px 120px #000, inset 0 0 0 2px #ffffff18` }}>
     <div style={{ width: "100%", height: "100%", borderRadius: w * 0.14, overflow: "hidden", background: `url(${staticFile(img)}) center/cover`, filter: `brightness(${0.25 + on * 0.75})` }} />
@@ -104,7 +104,7 @@ const S4 = () => {
   const rise = iv(f, 6, F(1.8), 260, 0), lit = iv(f, 6, F(1.2), 0, 1);
   const scan = iv(f, F(0.4), F(1.6), -400, 1500, INOUT);
   const word = iv(f, F(1.4), F(2.4), 0, 1);
-  const m1 = fade(f, F(3.6), F(6.0), 14), m2 = fade(f, F(6.1), F(8.4), 14), final = iv(f, F(8.5), F(9.3), 0, 1);
+  const m1 = fade(f, F(3.4), F(5.4), 14), m2 = fade(f, F(5.5), F(7.4), 14), final = iv(f, F(7.5), F(8.2), 0, 1);
   const logoUp = iv(f, F(3.4), F(4.2), 0, 1, INOUT);
   return <AbsoluteFill style={{ background: "#000" }}>
     {!black && <>
@@ -119,8 +119,8 @@ const S4 = () => {
         <div style={{ position: "absolute", top: 1180, width: "100%", textAlign: "center", fontFamily: "Lalezar", fontSize: 190, color: "#f6ead2", opacity: word, letterSpacing: iv(f, F(1.4), F(2.6), 40, 4),
           textShadow: "0 1px 0 #c79a45, 0 2px 0 #b88c3d, 0 3px 0 #a87e36, 0 4px 0 #98712f, 0 5px 0 #886428, 0 6px 0 #775722, 0 7px 0 #664a1c, 0 24px 40px #000" }}>روّق</div>
       </AbsoluteFill>
-      <Thin t="More Than Games." top={1420} size={66} o={m1} spacing={4} color="#ffffffe6" />
-      <Thin t="Closer Than Ever." top={1420} size={66} o={m2} spacing={4} color={GOLD} />
+      <Thin t="More Than Games." top={1420} size={66} o={m1} spacing={4} color="#ffffffe6" dir="ltr" />
+      <Thin t="Closer Than Ever." top={1420} size={66} o={m2} spacing={4} color={GOLD} dir="ltr" />
       <div style={{ position: "absolute", top: 1440, width: "100%", textAlign: "center", fontFamily: "PlexM", fontSize: 46, letterSpacing: 18, color: "#ffffffcc", opacity: final, direction: "ltr" }}>RAWQ — روّق</div>
     </>}
     <AbsoluteFill style={{ background: "#000", opacity: iv(f, F(8.6), F(9), 0, 1) * 0 }} />
