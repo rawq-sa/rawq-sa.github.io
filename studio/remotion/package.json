@@ -1,11 +1,14 @@
 {
   "name": "rawq-remotion",
   "private": true,
-  "scripts": { "render": "remotion render src/index.ts" },
+  "scripts": {
+    "render": "remotion render src/index.ts"
+  },
   "dependencies": {
     "@remotion/cli": "^4.0.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "remotion": "^4.0.0"
+    "remotion": "^4.0.0",
+    "@remotion/motion-blur": "^4.0.0"
   }
 }

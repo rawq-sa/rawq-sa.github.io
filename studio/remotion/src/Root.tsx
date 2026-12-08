@@ -2,10 +2,12 @@ import { Composition } from "remotion";
 import { Dakheel, DAKHEEL_FRAMES } from "./Dakheel";
 import { Edit, EDIT_FRAMES } from "./Edit";
 import { Motion, MOTION_FRAMES } from "./Motion";
+import { Legend, LEGEND_FRAMES } from "./Legend";
 export const Root = () => (
   <>
     <Composition id="Dakheel" component={Dakheel} durationInFrames={DAKHEEL_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Edit" component={Edit} durationInFrames={EDIT_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Motion" component={Motion} durationInFrames={MOTION_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Legend" component={Legend} durationInFrames={LEGEND_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );
