@@ -5,6 +5,7 @@ import { Motion, MOTION_FRAMES } from "./Motion";
 import { Legend, LEGEND_FRAMES } from "./Legend";
 import { Premium, PREMIUM_FRAMES } from "./Premium";
 import { Film, FILM_FRAMES } from "./Film";
+import { Reel, REEL_FRAMES } from "./Reel";
 export const Root = () => (
   <>
     <Composition id="Dakheel" component={Dakheel} durationInFrames={DAKHEEL_FRAMES} fps={30} width={1080} height={1920} />
@@ -13,5 +14,6 @@ export const Root = () => (
     <Composition id="Legend" component={Legend} durationInFrames={LEGEND_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Premium" component={Premium} durationInFrames={PREMIUM_FRAMES} fps={30} width={1080} height={1920} />
     <Composition id="Film" component={Film} durationInFrames={FILM_FRAMES} fps={30} width={1080} height={1920} />
+    <Composition id="Reel" component={Reel} durationInFrames={REEL_FRAMES} fps={30} width={1080} height={1920} />
   </>
 );
