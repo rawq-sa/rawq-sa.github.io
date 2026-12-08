@@ -52,8 +52,8 @@ const Vignette = () => <AbsoluteFill style={{ background: "radial-gradient(ellip
 const S1 = () => (
   <>
     <Shot src="ph4.jpg" len={66} e={Easing.linear} dof={10} focus={14}
-      a={{ cx: 520, cy: 900, z: 3.1, rx: 34, rz: -12, dx: 120 }} b={{ cx: 420, cy: 885, z: 3.4, rx: 30, rz: -9, dx: -40 }} />
-    <Type text="واحد منكم…" at={10} style={{ top: 520, right: 110 }} />
+      a={{ cx: 470, cy: 900, z: 2.15, rx: 44, rz: -14, dx: 90 }} b={{ cx: 440, cy: 890, z: 2.4, rx: 38, rz: -10, dx: -30 }} />
+    <Type text="واحد منكم…" at={10} size={56} style={{ top: 470, right: 110 }} />
   </>
 );
 
@@ -62,7 +62,7 @@ const S2 = () => (
   <>
     <Shot src="ph2.jpg" len={42} dof={8} focus={18}
       a={{ cx: 640, cy: 920, z: 2.6, ry: -42, rz: 8, dx: 1300 }} b={{ cx: 600, cy: 925, z: 2.8, ry: -30, rz: 5, dx: 0 }} />
-    <Type text="ما يعرف الكلمة" at={14} size={40} style={{ bottom: 470, right: 90 }} />
+    <Type text="ما يعرف الكلمة" at={14} size={52} style={{ bottom: 470, right: 90 }} />
   </>
 );
 
@@ -77,9 +77,9 @@ const S3 = () => {
   return (
     <>
       <Shot src="ph4.jpg" len={78} dof={9} focus={16}
-        a={{ cx: 600, cy: 1560, z: 2.7, rx: 26, rz: -5, dy: 60 }} b={{ cx: 560, cy: 1550, z: 2.95, rx: 22, rz: -3, dy: 0 }}>
+        a={{ cx: 600, cy: 1560, z: 2.5, rx: 36, rz: -9, dy: 60 }} b={{ cx: 560, cy: 1550, z: 2.75, rx: 30, rz: -6, dy: 0 }}>
         <div style={{ position: "absolute", left: 200, top: 1492, width: 620, height: 116, borderRadius: 30,
-          boxShadow: `0 0 ${60 * glow}px ${26 * glow}px #f5c042${Math.round(glow * 170).toString(16).padStart(2, "0")}`, background: `rgba(255,230,150,${0.22 * glow})` }} />
+          boxShadow: `0 0 ${60 * glow}px ${26 * glow}px #f5c042${Math.round(glow * 170).toString(16).padStart(2, "0")}`, background: `rgba(255,230,150,${0.3 * glow})` }} />
       </Shot>
       {fingerOn && <div style={{ position: "absolute", left: fx - 55, top: fy - 55, width: 110, height: 110, borderRadius: 99,
         background: "rgba(255,255,255,.42)", border: "2px solid rgba(255,255,255,.6)", transform: `scale(${f >= TAP ? 0.82 : 1})`, opacity: iv(f, TAP + 6, TAP + 14, 1, 0), boxShadow: "0 6px 30px #0006" }} />}
@@ -103,7 +103,7 @@ const S4 = () => (
     {CUTS.map(([a, b, t], i) => (
       <Sequence key={i} from={i * 15} durationInFrames={15}>
         <Shot src="ph2.jpg" a={a} b={b} len={15} dof={8} focus={15} />
-        {t && <Type text={t} at={2} dur={8} size={38} style={{ top: 300, right: 120 }} />}
+        {t && <Type text={t} at={2} dur={8} size={50} style={{ top: 300, right: 120 }} />}
       </Sequence>
     ))}
   </>
@@ -122,7 +122,7 @@ const S5 = () => {
         <Img src={staticFile("card9.png")} style={{ position: "absolute", width: 180, height: 254, left: 390 + (1 - p) * 120, top: 380 + (1 - p) * 1400,
           transform: `rotate(${-14 + (1 - p) * 70}deg) scale(${1 + (1 - p) * 0.9})`, filter: `drop-shadow(0 ${8 + (1 - p) * 60}px ${10 + (1 - p) * 30}px #000a)`, opacity: f >= 6 ? 1 : 0 }} />
       </Shot>
-      <Type text="أو أونو." at={LAND + 4} size={42} style={{ top: 330, right: 120 }} />
+      <Type text="أو أونو." at={LAND + 4} size={54} style={{ top: 330, right: 120 }} />
     </AbsoluteFill>
   );
 };
