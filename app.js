@@ -2136,6 +2136,7 @@ async function awardXp() {
     await updateDoc(doc(db, "users", me.uid), { xp: (me.xp || 0) + add, xpAt: serverTimestamp(), stats: s, ...mu });
     me.xp = (me.xp || 0) + add; me.stats = s; Object.assign(me, mu);
     maybeAskRating(won);
+    setTimeout(maybeWelcomeOffer, 3500);
     if (s.games <= 3) setTimeout(refCheck, 4000);
     const fresh = achGot(s, me.xp, me.username).filter(x => !before.includes(x.id));
     setTimeout(() => {
@@ -4320,6 +4321,38 @@ function maybeAskRating(won) {
     try { const p = window.Capacitor.nativePromise ? window.Capacitor.nativePromise("InAppReview", "requestReview", {}) : window.Capacitor.Plugins.InAppReview.requestReview(); p?.catch?.(() => {}); } catch (e) {}
   }, 2500);
 }
+/* ================= عرض الترحيب (نفس منتج starter، نافذة مرة وحدة بعد أول قيم + عداد ٤٨ ساعة) ================= */
+const WO_MS = 48 * 3600e3;
+const woLeft = () => { const at = me?.uid ? store.get("woAt:" + me.uid, 0) : 0; return at ? at + WO_MS - Date.now() : 0; };
+const woOn = () => IAP_ON && !(me?.owned || []).includes("starter") && woLeft() > 0;
+const woFmt = ms => { const t = Math.max(0, Math.floor(ms / 1000)); return [Math.floor(t / 3600), Math.floor(t / 60) % 60, t % 60].map(x => String(x).padStart(2, "0")).join(":"); };
+let woTick = 0;
+function woTicker() {
+  if (woTick) return;
+  woTick = setInterval(() => {
+    const els = document.querySelectorAll("[data-wo-t]"), l = woLeft();
+    if (!els.length || l <= 0) { clearInterval(woTick); woTick = 0; if (l <= 0) els.forEach(e => e.closest("[data-wo]")?.remove()); return; }
+    els.forEach(e => e.textContent = woFmt(l));
+  }, 1000);
+}
+function maybeWelcomeOffer() {
+  if (!IAP_ON || !me?.uid || (me.owned || []).includes("starter") || store.get("woAt:" + me.uid, 0)) return;
+  if (document.getElementById("gSheet")) return; // فيه نافذة ثانية مفتوحة، نجرب بعد القيم الجاي
+  const it = IAP_LIST.find(x => x.id === "starter"); if (!it) return;
+  store.set("woAt:" + me.uid, Date.now());
+  iapLoadPrices();
+  const price = iapPrices?.[IAP_PID("starter")] || `${it.sar} ر.س`;
+  const el = sheet(`<div class="wo">
+    <span class="wo-rib">مرة وحدة بس · للاعبين الجدد</span>
+    <span class="sp-king">🎁</span><h2 class="wo-h">هدية الترحيب</h2><p class="hint">عشان أول قيم لك في روق</p>
+    <div class="sd-grid">${[["f_gold", "إطار ذهبي"], ["b_royal", "ظهر الورق الملكي"]].map(([g, t]) => `<div class="sd-it">${shopPreview({ grants: [g] })}<span>${t}</span></div>`).join("")}<div class="sd-it"><span class="wo-vip">VIP</span><span>VIP أسبوع</span></div></div>
+    <div class="wo-p"><b>${esc(price)}</b><span class="s-hot wo-tag">${esc(it.tag || "")}</span></div>
+    <p class="wo-t" data-wo>ينتهي بعد <b data-wo-t>${woFmt(woLeft())}</b></p>
+    <button class="btn" id="woBuy">خذها الحين</button>
+    <button class="btn ghost small" data-close>بعدين</button></div>`);
+  el.querySelector("#woBuy")?.addEventListener("click", () => { el.remove(); iapBuy("starter"); });
+  woTicker();
+}
 /* ================= سلسلة الأيام ================= */
 const dayKey = ms => new Date(ms + 3 * 3600e3).toISOString().slice(0, 10); // بتوقيت السعودية
 const streakNow = () => { const last = me?.streakAt?.toMillis?.() || 0; if (!last) return 0; const d = (Date.parse(dayKey(Date.now())) - Date.parse(dayKey(last))) / 864e5; return d <= 1 ? me.streak || 0 : 0; };
@@ -4585,7 +4618,7 @@ function iapShop() {
         <ul class="sd-ex">${VIP_PERKS.map(x => `<li>✓ ${esc(x)}</li>`).join("")}</ul>
         ${vipOn(p) && !isKing(p) ? "" : `<button class="btn" data-iap="${pick.id}" ${iapBusy ? "disabled" : ""}>${iapBusy === pick.id ? "لحظة…" : `اشترك · ${esc(priceOf(pick))}`}</button>`}
         ${subOk ? `<p class="hint center">أول أسبوع مجاني للمشتركين الجدد. يتجدد لحاله، وتقدر تلغيه أي وقت من إعدادات آبل.</p>` : ""}</div>` : "";
-      const row = it => `<div class="srow ${it.hot ? "hot" : ""}" data-sd="${it.id}"><div class="s-pv">${pvOf(it)}</div><div class="srow-t"><b>${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span></div>${buyBtn(it)}</div>`;
+      const row = it => `<div class="srow ${it.hot || (it.id === "starter" && woOn()) ? "hot" : ""}" data-sd="${it.id}">${it.id === "starter" && woOn() ? `<span class="wo-badge" data-wo>هدية الترحيب · ${esc(it.tag || "")}</span><span class="wo-timer" data-wo>⏱ <b data-wo-t>${woFmt(woLeft())}</b></span>` : ""}<div class="s-pv">${pvOf(it)}</div><div class="srow-t"><b>${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span></div>${buyBtn(it)}</div>`;
       const card = it => `<div class="sitem" data-sd="${it.id}">${it.tag ? `<span class="s-hot">${it.tag}</span>` : ""}<div class="s-pv">${pvOf(it)}</div><b class="s-name">${esc(it.name)}</b><span class="s-desc">${esc(it.desc)}</span>${buyBtn(it)}</div>`;
       const grid = c => { const xs = list.filter(x => catOf(x.id) === c); return xs.length ? `<div class="shop sgrid">${xs.map(card).join("")}</div>` : ""; };
       const vipSec = `${list.filter(x => x.id === "starter").map(row).join("")}${vipCard}${list.filter(x => x.id === "king").map(row).join("")}`;
@@ -4596,6 +4629,7 @@ function iapShop() {
     <button class="btn ghost" id="iapRestore" ${iapBusy ? "disabled" : ""}>${iapBusy === "restore" ? "لحظة…" : "استرجع مشترياتي"}</button>
     <p class="hint center">الدفع عن طريق حساب آبل.</p>
   </section>`;
+  if (woOn()) woTicker();
   onAll("[data-iap]", b => iapBuy(b.dataset.iap));
   V.querySelectorAll("[data-sd]").forEach(el => el.addEventListener("click", e => { if (e.target.closest("[data-iap],[data-vp],button")) return; iapDetail(el.dataset.sd); }));
   onAll("[data-scat]", b => { ui.shopCat = b.dataset.scat; render(false); window.scrollTo(0, 0); });
