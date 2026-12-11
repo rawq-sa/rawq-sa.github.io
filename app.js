@@ -2145,6 +2145,7 @@ async function awardXp() {
     me.xp = (me.xp || 0) + add; me.stats = s; Object.assign(me, mu);
     maybeAskRating(won);
     setTimeout(maybeWelcomeOffer, 3500);
+    if (!room.public && !isHost()) setTimeout(pubNudge, 6500);
     if (s.games <= 3) setTimeout(refCheck, 4000);
     const fresh = achGot(s, me.xp, me.username).filter(x => !before.includes(x.id));
     setTimeout(() => {
@@ -4256,6 +4257,25 @@ async function pollPubPlay(force) {
 const PUB_GAMES = ["bal", "jak", "uno", "imp", "draw", "qad", "kal", "most", "who", "tf", "hhnj"].filter(g => GAMES[g] && CATALOG.find(c => c.id === g)?.online);
 const pubWaiting = () => { const now = Date.now(); return (pubRooms || []).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && Object.keys(r.players || {}).length < maxPlayers(r.game)); };
 const pubOneLeft = r => { const n = Object.keys(r.players || {}).length; return n === minPlayers(r.game) - 1 || (maxPlayers(r.game) <= 4 && n === maxPlayers(r.game) - 1); };
+// بعد جولة في غرفة خاصة: اقتراح خفيف «تكمل مع ناس جدد؟» إذا فيه غرف عامة تنتظر (مو للمضيف عشان ما تنحذف غرفة الشلة)
+async function pubNudge() {
+  if (!room || !roomCode || room.public || isHost() || screen !== "room" || me?.guest) return;
+  if (Date.now() - store.get("pubNudgeAt", 0) < 6 * 3600e3 || document.getElementById("gSheet") || document.getElementById("pubNudge")) return;
+  let L;
+  try { const q = await getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))); const now = Date.now();
+    L = q.docs.map(d => ({ code: d.id, ...d.data() })).filter(r => r.code !== roomCode && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && !r.kicked?.[me.uid] && Object.keys(r.players || {}).length < maxPlayers(r.game)); }
+  catch (e) { return; }
+  if (!L.length || !room || room.public || screen !== "room" || !END_PHASES[room.phase] && room.phase !== "lobby") return;
+  L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
+  const best = L[0], one = pubOneLeft(best);
+  store.set("pubNudgeAt", Date.now());
+  const el = document.createElement("div");
+  el.id = "pubNudge"; el.className = "pub-nudge"; el.setAttribute("role", "status");
+  el.innerHTML = `<span class="pn-ic" aria-hidden="true">🌍</span><span class="pn-t"><b>تكمل مع ناس جدد؟</b><small>${one ? `${GAMES[best.game]}: ناقصهم واحد! 🔥` : `${ar(L.length)} ${L.length === 1 ? "غرفة عامة تنتظر" : "غرف عامة تنتظر"} · ${GAMES[best.game]}`}</small></span><button class="btn small" data-pn="go">ادخل</button><button class="pn-x" data-pn="x" aria-label="إغلاق">✕</button>`;
+  document.body.appendChild(el);
+  const t = setTimeout(() => el.remove(), 15000);
+  el.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (!b) return; clearTimeout(t); el.remove(); if (b.dataset.pn === "go") joinRoom(best.code); });
+}
 function pubQuick() {
   const f = ui.pubF || "all", L = pubWaiting().filter(r => f === "all" || r.game === f && r.code !== roomCode);
   L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
