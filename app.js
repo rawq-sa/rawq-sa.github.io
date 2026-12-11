@@ -774,8 +774,8 @@ function startGlobal() {
   sub("me", onSnapshot(doc(db, "users", me.uid), snap => {
     if (!snap.exists() || !me?.uid) return;
     const d = snap.data(), was = JSON.stringify([me.owned, me.vipUntil]);
-    Object.assign(me, { owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null, comebackAt: d.comebackAt || 0 });
-    cbCheck();
+    Object.assign(me, { giftNote: d.giftNote || null, owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null, comebackAt: d.comebackAt || 0 });
+    cbCheck(); giftCheck();
     if (JSON.stringify([me.owned, me.vipUntil]) !== was) refresh();
   }));
 
@@ -3120,6 +3120,7 @@ function giveItem(id) {
   const gr = it.picks ? it.grants.filter(g => !NEWC.has(g)) : it.grants;
   if (gr.length) upd.owned = arrayUnion(...gr);
   if (it.days) upd.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + it.days * 86400000;
+  upd.giftNote = { n: it.name, at: Date.now() }; // عشان تطلع له نافذة «وصلتك هدية»
   playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`);
 }
 const tsDate = t => { const d = t?.toDate ? t.toDate() : typeof t === "number" ? new Date(t) : null; return d ? d.toLocaleDateString("ar-SA", { day: "numeric", month: "short", year: "numeric" }) : "—"; };
@@ -4124,6 +4125,23 @@ function botSheet(title, body) {
   document.body.appendChild(el);
   el.querySelector("#botOk").addEventListener("click", () => el.remove());
   el.querySelector("#botOk").focus({ preventScroll: true });
+}
+/* ---------- هدية من الإدارة: تطلع للاعب نافذة مرة وحدة ---------- */
+function giftCheck() {
+  const g = me?.giftNote; if (!g?.at || store.get("gnSeen", 0) === g.at || Date.now() - g.at > 14 * 864e5) return;
+  store.set("gnSeen", g.at);
+  setTimeout(() => {
+    document.getElementById("gnSheet")?.remove();
+    const el = document.createElement("div");
+    el.id = "gnSheet"; el.className = "sheet-bg"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "وصلتك هدية");
+    el.innerHTML = `<div class="sheet bot-sheet cb-sheet"><span class="bot-av" aria-hidden="true">🎁</span><b class="pf-name">وصلتك هدية من روق!</b>
+      <p class="pf-bio">«${esc(g.n || "هدية")}» صارت عندك</p><p class="hint">تلقاها في ملفك وفي المتجر، تقدر تلبسها على طول ✨</p>
+      <button class="btn" id="gnOk">شكرًا 🤍</button></div>`;
+    document.body.appendChild(el);
+    const close = () => el.remove();
+    el.querySelector("#gnOk").addEventListener("click", close);
+    el.addEventListener("click", e => { if (e.target === el) close(); });
+  }, 1600);
 }
 /* ---------- هدية الرجوع (السيرفر يعطي اللي غاب ٣ أيام عضوية مميزة يوم) ---------- */
 function cbCheck() {
