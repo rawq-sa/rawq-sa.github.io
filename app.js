@@ -534,7 +534,7 @@ async function refRecord() {
   } catch (e) { console.error(e); }
 }
 // نعطي الجائزة: كل طرف يستلم جائزته بنفسه، والقواعد تتأكد إن صاحبه لعب جولة
-async function refClaimOne(rid, side) {
+async function refClaimOne(rid, side) { store.set("buyAt", Date.now());
   const vip = Math.max(Date.now() - 120000, me.vipUntil || 0) + REF_DAYS * 864e5, refs = (me.refs || 0) + 1;
   const b = writeBatch(db);
   b.update(doc(db, "referrals", rid), { [side]: true });
@@ -774,7 +774,7 @@ function startGlobal() {
   sub("me", onSnapshot(doc(db, "users", me.uid), snap => {
     if (!snap.exists() || !me?.uid) return;
     const d = snap.data(), was = JSON.stringify([me.owned, me.vipUntil]);
-    Object.assign(me, { giftNote: d.giftNote || null, owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null, comebackAt: d.comebackAt || 0 });
+    Object.assign(me, { comebackAt: d.comebackAt || me.comebackAt || 0, owned: d.owned || [], vipUntil: d.vipUntil || 0, warns: d.warns || 0, mutedUntil: d.mutedUntil || 0, refs: d.refs || 0, xp: Math.max(me.xp || 0, d.xp || 0), frame: d.frame || "", look: d.look || me.look, banner: d.banner || "", mon: d.mon || me.mon || null, monPrev: d.monPrev || me.monPrev || null, comebackAt: d.comebackAt || 0 });
     cbCheck(); giftCheck();
     if (JSON.stringify([me.owned, me.vipUntil]) !== was) refresh();
   }));
@@ -3120,8 +3120,7 @@ function giveItem(id) {
   const gr = it.picks ? it.grants.filter(g => !NEWC.has(g)) : it.grants;
   if (gr.length) upd.owned = arrayUnion(...gr);
   if (it.days) upd.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + it.days * 86400000;
-  playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`).then(() => // نافذة «وصلتك هدية» (لو القواعد ما تسمح، الهدية نفسها وصلت)
-    updateDoc(doc(db, "users", p.uid), { giftNote: { n: it.name, at: Date.now() } }).catch(e => console.warn("giftNote", e)));
+  playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`);
 }
 const tsDate = t => { const d = t?.toDate ? t.toDate() : typeof t === "number" ? new Date(t) : null; return d ? d.toLocaleDateString("ar-SA", { day: "numeric", month: "short", year: "numeric" }) : "—"; };
 const tsAgo = t => { const ms = t?.toMillis ? t.toMillis() : 0; if (!ms) return "—"; const m = Math.round((Date.now() - ms) / 60000);
@@ -4126,21 +4125,29 @@ function botSheet(title, body) {
   el.querySelector("#botOk").addEventListener("click", () => el.remove());
   el.querySelector("#botOk").focus({ preventScroll: true });
 }
-/* ---------- هدية من الإدارة: تطلع للاعب نافذة مرة وحدة ---------- */
+/* ---------- هدية من الإدارة: نقارن أغراض اللاعب بآخر مرة شافها هالجهاز ---------- */
 function giftCheck() {
-  const g = me?.giftNote; if (!g?.at || store.get("gnSeen", 0) === g.at || Date.now() - g.at > 14 * 864e5) return;
-  store.set("gnSeen", g.at);
+  if (!me?.uid || me.guest) return;
+  const k = "gk:" + me.uid, prev = store.get(k, null), owned = [...(me.owned || [])], vip = me.vipUntil || 0;
+  store.set(k, { o: owned, v: vip });
+  if (!prev) return; // أول مرة على هالجهاز
+  if (Date.now() - store.get("buyAt", 0) < 15 * 60e3) return; // اشترى أو استخدم كود من هنا
+  const neu = owned.filter(x => !prev.o.includes(x));
+  const vipUp = vip - Math.max(prev.v, Date.now()) > 2 * 864e5 && Date.now() - (me.comebackAt || 0) > 864e5;
+  if (!neu.length && !vipUp) return;
+  const nm = id => SHOP.find(x => (x.grants || []).includes(id))?.name || FRAMES[id] || DECO_NAMES[id] || "";
+  const names = [...new Set(neu.map(nm).filter(Boolean))]; if (vipUp) names.push("عضوية VIP ⭐");
+  if (!names.length) return;
   setTimeout(() => {
     document.getElementById("gnSheet")?.remove();
     const el = document.createElement("div");
     el.id = "gnSheet"; el.className = "sheet-bg"; el.setAttribute("role", "alertdialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "وصلتك هدية");
     el.innerHTML = `<div class="sheet bot-sheet cb-sheet"><span class="bot-av" aria-hidden="true">🎁</span><b class="pf-name">وصلتك هدية من روق!</b>
-      <p class="pf-bio">«${esc(g.n || "هدية")}» صارت عندك</p><p class="hint">تلقاها في ملفك وفي المتجر، تقدر تلبسها على طول ✨</p>
+      <ul class="cb-list">${names.slice(0, 5).map(n => `<li>✨ ${esc(n)}</li>`).join("")}</ul><p class="hint">تلقاها في ملفك وفي المتجر، تقدر تستخدمها على طول</p>
       <button class="btn" id="gnOk">شكرًا 🤍</button></div>`;
     document.body.appendChild(el);
-    const close = () => el.remove();
-    el.querySelector("#gnOk").addEventListener("click", close);
-    el.addEventListener("click", e => { if (e.target === el) close(); });
+    el.querySelector("#gnOk").addEventListener("click", () => el.remove());
+    el.addEventListener("click", e => { if (e.target === el) el.remove(); });
   }, 1600);
 }
 /* ---------- هدية الرجوع (السيرفر يعطي اللي غاب ٣ أيام عضوية مميزة يوم) ---------- */
@@ -4513,7 +4520,7 @@ function fmtCode(raw) {
   const s = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   return s.match(/.{1,4}/g)?.join("-") || "";
 }
-async function redeemCode(raw, picks) {
+async function redeemCode(raw, picks) { store.set("buyAt", Date.now());
   const code = fmtCode(raw);
   if (code.length !== 14) return toast("اكتب الكود كامل (١٢ حرف ورقم)");
   try {
@@ -4635,7 +4642,7 @@ async function iapRetry() {
   if (!IAP_ON || !me?.uid || me.guest) return;
   for (const jws of iapPend()) { try { await iapSend(jws, true); } catch (e) { break; } }
 }
-async function iapBuy(id) {
+async function iapBuy(id) { store.set("buyAt", Date.now());
   if (iapBusy) return;
   iapBusy = id; render(false);
   try {
