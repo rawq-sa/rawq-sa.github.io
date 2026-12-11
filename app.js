@@ -534,7 +534,7 @@ async function refRecord() {
   } catch (e) { console.error(e); }
 }
 // نعطي الجائزة: كل طرف يستلم جائزته بنفسه، والقواعد تتأكد إن صاحبه لعب جولة
-async function refClaimOne(rid, side) { store.set("buyAt", Date.now());
+async function refClaimOne(rid, side) {
   const vip = Math.max(Date.now() - 120000, me.vipUntil || 0) + REF_DAYS * 864e5, refs = (me.refs || 0) + 1;
   const b = writeBatch(db);
   b.update(doc(db, "referrals", rid), { [side]: true });
@@ -3118,7 +3118,7 @@ function giveItem(id) {
   const it = SHOP.find(x => x.id === id), p = adm.player; if (!it || !p) return;
   const upd = {};
   const gr = it.picks ? it.grants.filter(g => !NEWC.has(g)) : it.grants;
-  if (gr.length) upd.owned = arrayUnion(...gr);
+  upd.owned = arrayUnion(...gr, `gn_${Date.now()}_${it.id}`); // العلامة تطلّع له نافذة «وصلتك هدية»
   if (it.days) upd.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + it.days * 86400000;
   playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`);
 }
@@ -3127,7 +3127,7 @@ const tsAgo = t => { const ms = t?.toMillis ? t.toMillis() : 0; if (!ms) return 
   return m < 3 ? "أونلاين الحين" : m < 60 ? `قبل ${ar(m)} دقيقة` : m < 1440 ? `قبل ${ar(Math.round(m / 60))} ساعة` : `قبل ${ar(Math.round(m / 1440))} يوم`; };
 function playerCard(p) {
   const vip = (p.vipUntil || 0) > Date.now(), muted = (p.mutedUntil || 0) > Date.now();
-  const items = (p.owned || []).map(id => SHOP.find(x => x.id === id)?.name || FRAMES[id] || DECO_NAMES[id] || id);
+  const items = (p.owned || []).filter(id => !/^gn_/.test(id)).map(id => SHOP.find(x => x.id === id)?.name || FRAMES[id] || DECO_NAMES[id] || id);
   const row = (k, v) => `<div class="pk"><span>${k}</span><b>${v}</b></div>`;
   return `<div class="pcard apc">
     <div class="row-h"><div class="pc-who">${avatar(p.username, p.photo, 44)}<div><b dir="ltr">${at(p.username)}</b><span class="hint">${tsAgo(p.lastSeen)}</span></div></div>
@@ -4125,18 +4125,15 @@ function botSheet(title, body) {
   el.querySelector("#botOk").addEventListener("click", () => el.remove());
   el.querySelector("#botOk").focus({ preventScroll: true });
 }
-/* ---------- هدية من الإدارة: نقارن أغراض اللاعب بآخر مرة شافها هالجهاز ---------- */
+/* ---------- هدية من الإدارة: «أعطه» يضيف علامة gn_<وقت>_<الغرض> في أغراضه، وتطلع له نافذة مرة وحدة ---------- */
 function giftCheck() {
   if (!me?.uid || me.guest) return;
-  const k = "gk:" + me.uid, prev = store.get(k, null), owned = [...(me.owned || [])], vip = me.vipUntil || 0;
-  store.set(k, { o: owned, v: vip });
-  if (!prev) return; // أول مرة على هالجهاز
-  if (Date.now() - store.get("buyAt", 0) < 15 * 60e3) return; // اشترى أو استخدم كود من هنا
-  const neu = owned.filter(x => !prev.o.includes(x));
-  const vipUp = vip - Math.max(prev.v, Date.now()) > 2 * 864e5 && Date.now() - (me.comebackAt || 0) > 864e5;
-  if (!neu.length && !vipUp) return;
-  const nm = id => SHOP.find(x => (x.grants || []).includes(id))?.name || FRAMES[id] || DECO_NAMES[id] || "";
-  const names = [...new Set(neu.map(nm).filter(Boolean))]; if (vipUp) names.push("عضوية VIP ⭐");
+  const k = "gnSeen:" + me.uid, seen = store.get(k, 0);
+  const marks = (me.owned || []).filter(x => /^gn_\d+_/.test(x)).map(x => { const [, t, id] = x.match(/^gn_(\d+)_(.+)$/); return { t: +t, id }; })
+    .filter(m => m.t > seen && Date.now() - m.t < 14 * 864e5);
+  if (!marks.length) return;
+  store.set(k, Math.max(...marks.map(m => m.t)));
+  const names = [...new Set(marks.map(m => SHOP.find(x => x.id === m.id)?.name).filter(Boolean))];
   if (!names.length) return;
   setTimeout(() => {
     document.getElementById("gnSheet")?.remove();
@@ -4520,7 +4517,7 @@ function fmtCode(raw) {
   const s = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
   return s.match(/.{1,4}/g)?.join("-") || "";
 }
-async function redeemCode(raw, picks) { store.set("buyAt", Date.now());
+async function redeemCode(raw, picks) {
   const code = fmtCode(raw);
   if (code.length !== 14) return toast("اكتب الكود كامل (١٢ حرف ورقم)");
   try {
@@ -4642,7 +4639,7 @@ async function iapRetry() {
   if (!IAP_ON || !me?.uid || me.guest) return;
   for (const jws of iapPend()) { try { await iapSend(jws, true); } catch (e) { break; } }
 }
-async function iapBuy(id) { store.set("buyAt", Date.now());
+async function iapBuy(id) {
   if (iapBusy) return;
   iapBusy = id; render(false);
   try {
