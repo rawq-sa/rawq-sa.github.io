@@ -3082,7 +3082,8 @@ async function playerUpdate(upd, msg) {
 function setLevel(L) {
   const p = adm.player; L = Math.round(Number(L)); if (!p) return;
   if (!(L >= 1 && L <= MAXL)) return toast(`المستوى من ١ إلى ${ar(MAXL)}`);
-  playerUpdate({ xp: lvlXp(L) }, `صار @${p.username} مستوى ${ar(L)} ⭐`);
+  const up = L > lvlOf(p.xp || 0); // نافذة الهدية بس لو رفعناه
+  playerUpdate(up ? { xp: lvlXp(L), owned: arrayUnion(`gn_${Date.now()}_lvl${L}`) } : { xp: lvlXp(L) }, `صار @${p.username} مستوى ${ar(L)} ⭐`);
 }
 // التوثيق: قائمة يوزرات في config/verified
 async function setVerified(name, on) {
@@ -4133,7 +4134,7 @@ function giftCheck() {
     .filter(m => m.t > seen && Date.now() - m.t < 14 * 864e5);
   if (!marks.length) return;
   store.set(k, Math.max(...marks.map(m => m.t)));
-  const names = [...new Set(marks.map(m => SHOP.find(x => x.id === m.id)?.name).filter(Boolean))];
+  const names = [...new Set(marks.map(m => /^lvl\d+$/.test(m.id) ? `المستوى ${ar(+m.id.slice(3))} ⭐` : SHOP.find(x => x.id === m.id)?.name).filter(Boolean))];
   if (!names.length) return;
   setTimeout(() => {
     document.getElementById("gnSheet")?.remove();
