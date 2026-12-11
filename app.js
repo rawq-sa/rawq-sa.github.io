@@ -4258,7 +4258,7 @@ VIEWS.pub = () => {
     ${picker}
     ${pubRooms === null ? `<div class="spinner" aria-label="جاري التحميل"></div>` : `
       <div class="pub-sec"><b>تنتظر لاعبين ⏳</b><span>${ar(wait.length)} غرفة</span></div>
-      ${wait.length ? `<div class="list">${wait.map(roomRow).join("")}</div>` : `<div class="card pub-empty"><span class="big">🌙</span><span class="mid">ما فيه غرف تنتظر الحين</span><span class="hint">سوّ وحدة، وأول ما أحد يدخل «غرف عامة» بيشوفها 👇</span></div>`}
+      ${wait.length ? `<div class="list">${wait.map(roomRow).join("")}</div>` : ui.pubNew ? "" : `<div class="card pub-empty"><span class="big">🌙</span><span class="mid">ما فيه غرف تنتظر الحين</span><span class="hint">سوّ وحدة، وأول ما أحد يدخل «غرف عامة» بيشوفها 👇</span></div>`}
       ${play.length ? `<div class="pub-sec"><b class="pub-live">يلعبون الحين 🎮</b><span>${ar(play.length)} غرفة · ${ar(nPlay)} لاعب</span></div>
       <div class="list">${play.map(r => `<div class="pubroom play"><span class="pr-ic">${icon(r.game)}</span><div class="pr-t"><b>${GAMES[r.game]}</b><span class="pr-n">${ar(Object.keys(r.players || {}).length)} لاعب · يلعبون</span></div><span class="tag">انتظر الجولة الجاية</span></div>`).join("")}</div>` : ""}`}
     <div class="foot">
