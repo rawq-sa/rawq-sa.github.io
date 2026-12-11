@@ -91,6 +91,7 @@ const ACH = [
   { id: "lvl10", tier: "s", svg: '<path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3l-5.5 2.9 1-6.2L3 9.6l6.2-.9z"/>', t: "نجم صاعد", d: "وصّل المستوى ١٠", ok: (s, xp) => lvlOf(xp) >= 10 },
   { id: "lvl25", tier: "g", svg: '<circle cx="12" cy="12" r="9.5"/><path d="M12 6.5l1.7 3.5 3.8.5-2.8 2.7.7 3.8L12 15.2 8.6 17l.7-3.8-2.8-2.7 3.8-.5z"/>', t: "نجم روق", d: "وصّل المستوى ٢٥", ok: (s, xp) => lvlOf(xp) >= 25 },
   { id: "lvl50", tier: "g", svg: '<path d="M6.5 4h11l3.5 5-9 11L3 9z"/><path d="M3 9h18M9.5 4L12 20l2.5-16"/>', t: "خرافي", d: "وصّل المستوى ٥٠", ok: (s, xp) => lvlOf(xp) >= 50 },
+  { id: "social", tier: "s", svg: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.7-3 3-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/><path d="M14 14.6c.6-.1 1.3-.1 2-.1 2.5 0 4.8 1.5 5.5 4.5"/>', t: "اجتماعي", d: "العب ٥ جولات في غرف عامة", ok: s => (s.pub || 0) >= 5 },
   { id: "g1000", tier: "g", svg: '<path d="M3 11l9-7 9 7"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/>', t: "ساكن روق", d: "العب ١٠٠٠ جولة", ok: s => (s.games || 0) >= 1000 },
   { id: "win100", tier: "g", svg: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 21l5-2.5 5 2.5-1.5-7"/><path d="M12 6.5v5M10 8.5h4" />', t: "الملك", d: "افز في ١٠٠ جولة", ok: s => (s.wins || 0) >= 100 }
 ];
@@ -206,6 +207,7 @@ const CATALOG = [
   { id: "five", icon: "five", title: "خمسة بعشر", desc: "اذكر خمسة أشياء من الفئة خلال عشر ثواني.", online: false, local: "l-five", min: 2 }
 ];
 const minPlayers = g => CATALOG.find(c => c.id === g)?.min || 3;
+const maxPlayers = g => ({ bal: 4, jak: 4, uno: 8, qad: 8 })[g] || 12;
 
 // شريط السدو: لعبة سعودية ١٠٠٪
 const SA_RIBBON = `<svg class="sa-rib" viewBox="0 0 320 90" role="img" aria-label="لعبة سعودية ١٠٠٪: بلهجتنا وسوالفنا وألعابنا الشعبية" direction="rtl"><defs><linearGradient id="sag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#e6b54a"/><stop offset="1" stop-color="#a8761c"/></linearGradient><linearGradient id="sagg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b6b40"/><stop offset="1" stop-color="#05452a"/></linearGradient><pattern id="sasd" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" fill="#8e1d26"/><path d="M0 14 L8 3 L16 14Z" fill="#f2b134"/><path d="M4 14 L8 8 L12 14Z" fill="#1a0f0a"/></pattern></defs><rect x="4" y="10" width="312" height="70" rx="35" fill="url(#sag)"/><rect x="8" y="14" width="304" height="62" rx="31" fill="url(#sagg)"/><rect x="238" y="14" width="74" height="62" rx="31" fill="url(#sasd)"/><rect x="238" y="14" width="22" height="62" fill="url(#sasd)"/><circle cx="275" cy="45" r="22" fill="#04361f" stroke="url(#sag)" stroke-width="2"/><text x="275" y="53" text-anchor="middle" font-family="Lalezar,'IBM Plex Sans Arabic',sans-serif" font-size="22" fill="url(#sag)">روق</text><text x="125" y="44" text-anchor="middle" font-family="Lalezar,'IBM Plex Sans Arabic',sans-serif" font-size="27" fill="#fff6dc">لعبة سعودية <tspan fill="url(#sag)">١٠٠٪</tspan></text><text x="125" y="64" text-anchor="middle" font-family="'IBM Plex Sans Arabic',sans-serif" font-size="12.5" fill="#bfe8cf">بلهجتنا • سوالفنا • ألعابنا الشعبية</text></svg>`;
@@ -331,7 +333,7 @@ function go(name) {
   if (IN_APP && !IAP_ON && name === "shop") return;
   stopLocalTimers();
   if (screen === "dm" && name !== "dm") { off("dm"); ui.dmWith = null; }
-  if (name !== "pub") { off("pub"); pubRooms = null; }
+  if (name !== "pub") { off("pub"); pubRooms = null; ui.pubNew = false; }
   if (name !== "room") { document.getElementById("chatPanel")?.remove(); document.getElementById("chatFab")?.remove(); document.getElementById("rxBar")?.remove(); }
   screen = name;
   render(true);
@@ -906,7 +908,7 @@ async function joinRoom(raw) {
     if (!r.players[me.uid]) {
       if (r.kicked?.[me.uid]) return toast("المضيف طردك من هالغرفة 🚫");
       if (r.phase !== "lobby") return toast("اللعبة بدأت، انتظروا الجولة الجاية");
-      if (Object.keys(r.players).length >= 12) return toast("الغرفة مليانة");
+      if (Object.keys(r.players).length >= maxPlayers(r.game)) return toast("الغرفة مليانة");
       await updateDoc(doc(db, "rooms", code), { [`players.${me.uid}`]: { name: me.username, at: Date.now(), ...(me.guest ? { g: true } : {}) } });
     }
     enterRoom(code);
@@ -958,7 +960,7 @@ function enterRoom(code, keep = false) {
     if (screen === "room") render(false); else renderHeader();
   }, e => { console.error(e); exitRoomLocal("انقطع الاتصال بالغرفة"); }));
   clearInterval(ui.pingTimer);
-  ui.pingTimer = setInterval(() => { if (roomCode && isHost() && room?.listed) updateDoc(roomRef(), { ping: Date.now() }).catch(() => {}); }, 45000);
+  ui.pingTimer = setInterval(() => { if (roomCode && isHost() && room?.public) updateDoc(roomRef(), { ping: Date.now() }).catch(() => {}); }, 45000);
   go("room");
 }
 function exitRoomLocal(msg) {
@@ -2122,7 +2124,7 @@ async function awardXp() {
   const base = Math.min(45, 10 + Math.min(gained, 4) * 5 + ((game === "uno" || game === "jak") && won ? 15 : 0));
   const boost = vipOn(me) && !STAFF(me.username), add = boost ? Math.min(68, Math.round(base * 1.5)) : base;
   const s = { ...(me.stats || {}) };
-  s.games = (s.games || 0) + 1; s["g_" + game] = (s["g_" + game] || 0) + 1;
+  s.games = (s.games || 0) + 1; s["g_" + game] = (s["g_" + game] || 0) + 1; if (room.public) s.pub = (s.pub || 0) + 1;
   if (won) { s.wins = (s.wins || 0) + 1; s["w_" + game] = (s["w_" + game] || 0) + 1; }
   if (won && (game === "bal" || game === "jak") && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot)) {
     const wk = wkKey();
@@ -4215,29 +4217,60 @@ function watchPub() {
     if (screen === "pub") render(false);
   }, e => { console.error(e); pubRooms = []; if (screen === "pub") render(false); }));
 }
+let pubPlay = null, pubPlayAt = 0;
+async function pollPubPlay(force) {
+  if (!force && Date.now() - pubPlayAt < 30000) return; pubPlayAt = Date.now();
+  try { const q = await getDocs(query(collection(db, "rooms"), where("public", "==", true), limit(40))); pubPlay = q.docs.map(d => ({ code: d.id, ...d.data() })); }
+  catch (e) { console.error(e); pubPlay = []; }
+  if (screen === "pub") render(false);
+}
+const PUB_GAMES = ["bal", "jak", "uno", "imp", "draw", "qad", "kal", "most", "who", "tf", "hhnj"].filter(g => GAMES[g] && CATALOG.find(c => c.id === g)?.online);
+const pubWaiting = () => { const now = Date.now(); return (pubRooms || []).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && Object.keys(r.players || {}).length < maxPlayers(r.game)); };
+const pubOneLeft = r => { const n = Object.keys(r.players || {}).length; return n === minPlayers(r.game) - 1 || (maxPlayers(r.game) <= 4 && n === maxPlayers(r.game) - 1); };
+function pubQuick() {
+  const f = ui.pubF || "all", L = pubWaiting().filter(r => f === "all" || r.game === f && r.code !== roomCode);
+  L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
+  if (L[0]) { joinRoom(L[0].code); return; }
+  ui.pubPick = f !== "all" ? f : (ui.pubPick || "bal"); ui.pubNew = true; render(false); toast("ما فيه غرفة تنتظر، سوّ وحدة والناس يدخلون عندك 👇");
+}
 VIEWS.pub = () => {
-  watchPub();
-  const now = Date.now();
-  const list = (pubRooms || []).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && Object.keys(r.players || {}).length < 12 && GAMES[r.game])
-    .sort((a, b) => Object.keys(b.players).length - Object.keys(a.players).length);
+  watchPub(); pollPubPlay();
+  const now = Date.now(), f = ui.pubF || "all";
   const icon = g => ICONS[CATALOG.find(c => c.id === g)?.icon || "imp"];
+  const wait = pubWaiting().filter(r => f === "all" || r.game === f)
+    .sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
+  const play = (pubPlay || []).filter(r => r.phase !== "lobby" && now - (r.ping || 0) < 120000 && GAMES[r.game] && (f === "all" || r.game === f));
+  const nPlay = play.reduce((a, r) => a + Object.keys(r.players || {}).length, 0);
+  const mins = r => { const t = r.createdAt?.toMillis?.(); if (!t) return ""; const m = Math.floor((now - t) / 60000); return m < 1 ? "توها" : `ينتظر من ${ar(m)} د`; };
+  const chips = [["all", "الكل"], ...PUB_GAMES.map(g => [g, GAMES[g]])].map(([k, t]) => `<button class="chip" data-pubf="${k}" aria-pressed="${f === k}">${t}</button>`).join("");
+  const roomRow = r => { const n = Object.keys(r.players).length, need = minPlayers(r.game), mx = maxPlayers(r.game), one = pubOneLeft(r);
+    return `<div class="pubroom ${one ? "one" : ""}"><span class="pr-ic">${icon(r.game)}</span>
+      <div class="pr-t"><b>${GAMES[r.game]}</b><span class="hint"><span dir="ltr">${at(r.hostName || r.players[r.host]?.name || "")}</span> · ${mins(r)}</span>
+      <span class="pr-n">${ar(n)} من ${ar(mx)}${one ? ` · <b class="pr-one">ناقصهم واحد! 🔥</b>` : n < need ? ` · يحتاجون ${ar(need - n)} 👀` : ""}</span><span class="pr-bar"><i style="width:${Math.round(n / mx * 100)}%"></i></span></div>
+      <button class="btn small" data-pjoin="${esc(r.code)}">${roomCode === r.code ? "ارجع" : "ادخل"}</button></div>`; };
+  const picker = ui.pubNew ? `<div class="field pub-new"><span class="label">سوّ غرفة عامة: اختار اللعبة</span>
+      <div class="pub-pick">${PUB_GAMES.map(g => { const mn = minPlayers(g), mx = maxPlayers(g); return `<button class="pp ${ui.pubPick === g ? "on" : ""}" data-ppick="${g}">${icon(g)}<b>${GAMES[g]}</b><small>${mn === mx ? ar(mx) : ar(mn) + "–" + ar(mx)} لاعبين</small></button>`; }).join("")}</div>
+      <button class="btn" id="pubGo">سوّ الغرفة 🌍</button></div>` : "";
   V.innerHTML = `<section>
-    <div><h2>غرف عامة 🌍</h2><p class="lead">ادخل أي غرفة والعب مع ناس جدد.</p></div>
-    ${pubRooms === null ? `<div class="spinner" aria-label="جاري التحميل"></div>`
-      : list.length ? `<div class="list">${list.map(r => {
-        const n = Object.keys(r.players).length, need = minPlayers(r.game);
-        return `<div class="pubroom"><span class="pr-ic">${icon(r.game)}</span>
-          <div class="pr-t"><b>${GAMES[r.game]}</b><span class="hint" dir="ltr">${at(r.hostName || r.players[r.host]?.name || "")}</span>
-          <span class="pr-n">${ar(n)} من ١٢ لاعب${n < need ? ` · يحتاجون ${ar(need - n)} 👀` : ""}</span></div>
-          <button class="btn small" data-pjoin="${esc(r.code)}">${roomCode === r.code ? "ارجع" : "ادخل"}</button></div>`;
-      }).join("")}</div>`
-      : `<div class="card" style="min-height:200px"><span class="big">🌙</span><span class="mid">ما فيه غرف عامة الحين</span><span class="hint">سوّ وحدة، وخل الناس يدخلون عندك!</span></div>`}
+    <div><h2>غرف عامة 🌍</h2><p class="lead">العب مع ناس جدد من كل مكان.</p></div>
+    <button class="pub-quick" id="pubQuick"><span><b>⚡ العب الحين</b><small>يدخلك أقرب غرفة فيها ناس</small></span><span aria-hidden="true">←</span></button>
+    <div class="pub-chips">${chips}</div>
+    ${picker}
+    ${pubRooms === null ? `<div class="spinner" aria-label="جاري التحميل"></div>` : `
+      <div class="pub-sec"><b>تنتظر لاعبين ⏳</b><span>${ar(wait.length)} غرفة</span></div>
+      ${wait.length ? `<div class="list">${wait.map(roomRow).join("")}</div>` : `<div class="card pub-empty"><span class="big">🌙</span><span class="mid">ما فيه غرف تنتظر الحين</span><span class="hint">سوّ وحدة، وأول ما أحد يدخل «غرف عامة» بيشوفها 👇</span></div>`}
+      ${play.length ? `<div class="pub-sec"><b class="pub-live">يلعبون الحين 🎮</b><span>${ar(play.length)} غرفة · ${ar(nPlay)} لاعب</span></div>
+      <div class="list">${play.map(r => `<div class="pubroom play"><span class="pr-ic">${icon(r.game)}</span><div class="pr-t"><b>${GAMES[r.game]}</b><span class="pr-n">${ar(Object.keys(r.players || {}).length)} لاعب · يلعبون</span></div><span class="tag">انتظر الجولة الجاية</span></div>`).join("")}</div>` : ""}`}
     <div class="foot">
-      <button class="btn" id="pubNew">${roomCode ? "ارجع لغرفتك" : "سوّ غرفة عامة"}</button>
+      ${ui.pubNew ? "" : `<button class="btn ghost" id="pubNew">${roomCode ? "ارجع لغرفتك" : "سوّ غرفة عامة"}</button>`}
       <p class="hint center">احترم الناس في الغرف العامة. أي أحد يسيء ينحظر 🚫</p>
     </div></section>`;
   onAll("[data-pjoin]", b => { b.disabled = true; joinRoom(b.dataset.pjoin); });
-  on("pubNew", "click", () => { if (roomCode) return go("room"); ui.makePublic = true; createRoom("draw"); });
+  onAll("[data-pubf]", b => { ui.pubF = b.dataset.pubf; render(false); });
+  onAll("[data-ppick]", b => { ui.pubPick = b.dataset.ppick; render(false); });
+  on("pubQuick", "click", () => { if (roomCode) return go("room"); pubQuick(); });
+  on("pubNew", "click", () => { if (roomCode) return go("room"); ui.pubNew = true; ui.pubPick = ui.pubPick || (f !== "all" ? f : "bal"); render(false); });
+  on("pubGo", "click", () => { if (roomCode) return go("room"); ui.makePublic = true; ui.pubNew = false; createRoom(ui.pubPick || "bal"); });
 };
 
 /* ================= الإشعارات ================= */
@@ -4778,6 +4811,17 @@ const NEW_GAMES = ["qad", "bal"]; // «جديد» على لعبتين بس
 const gMax = id => id === "uno" || id === "qad" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
 // لعبة اليوم: تتغير كل يوم
 const featGame = () => { const on = CATALOG.filter(g => g.online); return on[Math.floor(Date.parse(dayKey(Date.now())) / 864e5) % on.length]; };
+let pubHome = null, pubHomeAt = 0;
+function pubHomeLine() {
+  if (Date.now() - pubHomeAt > 60000) { pubHomeAt = Date.now();
+    getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))).then(q => { const now = Date.now(); const L = q.docs.map(d => d.data()).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game]);
+      const one = L.find(r => { const n = Object.keys(r.players || {}).length; return n === minPlayers(r.game) - 1 || (maxPlayers(r.game) <= 4 && n === maxPlayers(r.game) - 1); });
+      pubHome = { rooms: L.length, ppl: L.reduce((a, r) => a + Object.keys(r.players || {}).length, 0), one: one ? GAMES[one.game] : "" };
+      const el = document.querySelector("#pubBtn span:last-child"); if (el) el.innerHTML = pubHomeLine(); }).catch(() => {}); }
+  if (pubHome?.one) return `<i class="pub-dot"></i>${pubHome.one}: ناقصهم واحد! 🔥`;
+  if (pubHome?.ppl >= 2) return `<i class="pub-dot"></i>${ar(pubHome.ppl)} ينتظرونك الحين`;
+  return "العب مع ناس جدد";
+}
 VIEWS.home = () => {
   const onl = [...friends.entries()].filter(([, f]) => isOnline(f));
   const L = myLvl(), a0 = lvlXp(L), a1 = lvlXp(L + 1), pc = STAFF(me.username) ? 100 : Math.round(((me.xp || 0) - a0) / Math.max(1, a1 - a0) * 100);
@@ -4813,7 +4857,7 @@ VIEWS.home = () => {
 
     <div class="h-tri">
       <button class="h-tile daily ${st.done ? "done" : ""}" id="dailyBtn"><span class="ht-ic" aria-hidden="true">📅</span><b>كلمة اليوم #${ar(n)}</b><span>${st.done ? (st.won ? "حليتها ✅" : "بكرة غيرها") : "خمّن قبل ربعك 🧠"}</span></button>
-      <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>العب مع ناس جدد</span></button>
+      <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
     <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>ترتيب الأسبوع</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
