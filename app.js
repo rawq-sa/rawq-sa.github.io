@@ -570,6 +570,12 @@ async function refCheck() {
     show(); render(false);
   }
 }
+// رابط الغرفة + رابط الدعوة بنفس الرابط: يدخل الغرفة على طول، وإذا سجّل تنحسب لك الدعوة
+const refOk = () => !!me?.username && !me.guest && /^[a-z0-9_-]{2,20}$/.test(me.username.toLowerCase());
+function lobWaMsg() {
+  const url = appLink() + "?r=" + roomCode + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `يا شباب تعالوا نلعب ${GAMES[room?.game] || ""} في روق 🎉\nاضغط الرابط وتدخل الغرفة على طول، تكتب اسمك بس:\n${url}\nأو كود الغرفة: ${roomCode}\n\n📲 تطبيق الآيفون: https://rawq-sa.github.io/get`;
+}
 function openInvite() {
   const el = sheet(`<div class="ref-sheet"><span class="rg-ic" aria-hidden="true">🎁</span><b class="pf-name">جيب ربعك لروق</b>
     <p class="pf-bio">أرسل رابطك لربعك. كل واحد يسجّل منه ويلعب جولة وحدة، <b>تاخذون أنتم الثنين VIP أسبوع ببلاش</b> 👑</p>
@@ -5516,6 +5522,7 @@ const ROOM_VIEWS = {
     V.innerHTML = `<section class="lob">
       <div class="lob-code"><span class="lob-lbl">كود الغرفة</span><button class="lob-pill" id="copyLink" dir="ltr" aria-label="انسخ الرابط">${esc(roomCode)}</button>
         <button class="lob-share" id="shareInv">${ICONS.share || "📤"} مشاركة</button></div>
+      ${n < 12 ? `<button class="lob-wa" id="lobWa"><i>${ICO_WA}</i><span><b>ادعُ الشلة بالواتساب</b><small>${refOk() ? "يدخلون الغرفة على طول · وكل واحد جديد = VIP أسبوع لك 👑" : "يدخلون الغرفة على طول بدون حساب"}</small></span></button>` : ""}
       <div class="lob-ps">${ps.map(u => `<div class="lob-p ${npArt(prof(u)) ? "np" : ""}">${npArt(prof(u))}<button class="lob-who" data-pf="${esc(u)}"><span class="lob-av">${u === room.host ? `<i class="lob-crown" aria-label="المضيف">👑</i>` : ""}${prof(u) ? avF(prof(u), 46) : avatar(pname(u), "", 46)}</span><span class="lob-nm${nsC(prof(u))}" dir="auto">${at(pname(u))}</span>${u === me.uid ? `<span class="lob-me">أنت</span>` : room.players[u]?.bot ? `<span class="lob-me">🤖 بوت</span>` : room.players[u]?.g ? `<span class="lob-me">ضيف</span>` : ""}</button>${host && u !== me.uid ? `<button class="lob-kick" data-kick="${esc(u)}" aria-label="اطرد ${esc(pname(u))}">✕</button>` : ""}</div>`).join("")}
         ${n < 12 ? `<button class="lob-p lob-add" id="addInv"><span class="lob-plus">＋</span><span class="lob-nm">دعوة</span></button>${host && (room.game === "bal" || room.game === "jak") && ps.length < 4 ? `<button class="lob-add" id="addBot">🤖 أضف بوت</button>` : ""}` : ""}</div>
       ${onlineFriends.length ? `<div class="lob-fr">${onlineFriends.map(([u, f]) => `<button class="chip" data-inv="${esc(u)}"><i class="dot on"></i> اعزم ${esc(f.username)}</button>`).join("")}</div>` : ""}
@@ -5539,6 +5546,7 @@ const ROOM_VIEWS = {
     const invite = async () => { const url = location.origin + location.pathname + "?r=" + roomCode, text = `تعال العب معنا ${GAMES[room.game] || ""} في روق 🎉\nكود الغرفة: ${roomCode}\n${url}`;
       if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e?.name === "AbortError") return; } }
       copyText(url, "انسخ رابط الدعوة"); };
+    on("lobWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lobWaMsg()), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("shareInv", "click", invite); on("addInv", "click", () => openInviteSheet());
     onAll("[data-gs]", b => setRoom({ game: b.dataset.gs }));
     on("copyLink", "click", () => copyText(location.origin + location.pathname + "?r=" + roomCode, "انسخ رابط الدعوة"));
