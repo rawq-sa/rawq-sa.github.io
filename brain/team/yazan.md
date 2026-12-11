@@ -32,3 +32,4 @@
 - ٢٠٢٦-١٢-٠٨: شغلت node --check على كل ملفات JS في المستودع: كلها سليمة.
 - ٢٠٢٦-١٢-٠٩: رفعت النسخ (content v35، app v245) في index.html وسطر الاستيراد في app.js، و node --check نجح. تعلمت: نسخة content.js مكتوبة في مكانين.
 - ٢٠٢٦-١٢-١٠: رفعت النسخ (content v36، app v246) في index.html وسطر الاستيراد في app.js.
+- ٢٠٢٦-١٢-١١: رفعت النسخ: content.js?v=37 و app.js?v=253 (index.html وسطر الاستيراد).
