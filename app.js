@@ -3120,8 +3120,8 @@ function giveItem(id) {
   const gr = it.picks ? it.grants.filter(g => !NEWC.has(g)) : it.grants;
   if (gr.length) upd.owned = arrayUnion(...gr);
   if (it.days) upd.vipUntil = Math.max(Date.now(), p.vipUntil || 0) + it.days * 86400000;
-  upd.giftNote = { n: it.name, at: Date.now() }; // عشان تطلع له نافذة «وصلتك هدية»
-  playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`);
+  playerUpdate(upd, `انعطى «${it.name}» لـ@${p.username} 🎁`).then(() => // نافذة «وصلتك هدية» (لو القواعد ما تسمح، الهدية نفسها وصلت)
+    updateDoc(doc(db, "users", p.uid), { giftNote: { n: it.name, at: Date.now() } }).catch(e => console.warn("giftNote", e)));
 }
 const tsDate = t => { const d = t?.toDate ? t.toDate() : typeof t === "number" ? new Date(t) : null; return d ? d.toLocaleDateString("ar-SA", { day: "numeric", month: "short", year: "numeric" }) : "—"; };
 const tsAgo = t => { const ms = t?.toMillis ? t.toMillis() : 0; if (!ms) return "—"; const m = Math.round((Date.now() - ms) / 60000);
