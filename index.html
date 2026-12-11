@@ -37,7 +37,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="modulepreload" href="./app.js?v=247">
+<link rel="modulepreload" href="./app.js?v=248">
 <link rel="modulepreload" href="./content.js?v=36">
 <link rel="modulepreload" href="./icons.js?v=35">
 <link rel="modulepreload" href="./uno.js?v=41">
@@ -1467,6 +1467,7 @@ video.share-img{background:#000}
 .qclue.hit{border-color:#e74c3c;background:rgba(231,76,60,.14)}.qhit{color:#ff8a80;font-size:12px;margin-inline-start:6px}
 .qtime{text-align:center;font-size:15px;font-weight:700;color:#f2b632;margin-top:6px}.qtime.over{color:#ff8a80}
 .qdrum .big{font-size:56px;animation:qdr .25s ease-in-out infinite alternate}@keyframes qdr{from{transform:scale(1) rotate(-6deg)}to{transform:scale(1.12) rotate(6deg)}}
+.seg-row{display:flex;gap:6px;margin-bottom:10px}.t-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}.t-sum div{background:rgba(255,255,255,.05);border-radius:12px;padding:8px;text-align:center}.t-sum b{display:block;font-size:18px;color:var(--saffron)}.t-sum small{font-size:11px;color:var(--muted)}.t-list{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}.trow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:8px 10px}.t-rk{width:24px;text-align:center;font-weight:700;color:var(--saffron)}.t-nm{flex:1;min-width:0}.t-nm b{display:block;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.t-nm small{font-size:11px;color:var(--muted)}.t-on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 6px var(--mint);margin-inline-start:5px}.t-st{text-align:center;min-width:42px}.t-st b{display:block;font-size:14px;color:var(--mint)}.t-st small{font-size:10px;color:var(--muted)}
 .arooms{display:flex;flex-direction:column;gap:8px}.aroom{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .ar-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ar-top b{font-size:16px;letter-spacing:1px;color:#f2b632}.ar-g{font-size:13px}.ar-ph,.ar-pub{font-size:11px;border-radius:8px;padding:2px 8px;background:rgba(255,255,255,.08)}.ar-ph.on{background:#1f9d6b;color:#fff}
 .ar-ps{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;opacity:.9}.ar-ps span{background:rgba(0,0,0,.2);border-radius:8px;padding:2px 7px}.ar-bot{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -1491,7 +1492,7 @@ video.share-img{background:#000}
   <main id="view"><div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan"><i class="bt-c a"><img src="img/gi/imp.webp" alt=""></i><i class="bt-c c"><img src="img/gi/draw.webp" alt=""></i><i class="bt-c b"><img src="img/gi/uno.webp" alt=""></i></div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">نجهّز الجلسة…</span></div></main>
 </div>
 <noscript><section style="padding:24px"><h1>روق: ألعاب الجلسات مع أصحابك</h1><p>ألعاب الجلسات مع الشلة من جوالك: ارسم وخمّن، الدخيل، أونو، مين قالها، صح ولا خطأ، ومين أكثر واحد. أونلاين أو بجوال واحد، ومجانية.</p><p>شغّل الجافاسكربت عشان تلعب.</p></section></noscript>
-<script type="module" src="./app.js?v=247" onerror="window.__rawqFail&&__rawqFail()"></script>
+<script type="module" src="./app.js?v=248" onerror="window.__rawqFail&&__rawqFail()"></script>
 <script>
 // إذا ما قدر روق يحمّل (نت ضعيف أو شي حاجب مكتبات فايربيس) نوري رسالة وزر إعادة بدل التحميل اللي ما يخلص.
 window.__rawqFail=function(){if(window.__rawqUp)return;var t=document.querySelector("#view .boot .bt-tip");if(!t||t.dataset.f)return;t.dataset.f=1;t.innerHTML='ما قدرنا نحمّل روق، تأكد من النت وجرّب مرة ثانية<br><button type="button" onclick="location.reload()" style="margin-top:14px;padding:10px 26px;border-radius:99px;border:0;background:#f2b134;color:#241a08;font:inherit;font-weight:700">جرّب مرة ثانية</button>';};

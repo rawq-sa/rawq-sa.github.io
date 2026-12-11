@@ -3025,6 +3025,30 @@ async function unbanUser(uid) {
   } catch (e) { console.error(e); toast("ما قدرنا نفك الحظر"); }
 }
 /* ---------- البحث عن لاعب وإدارته ---------- */
+/* ================= أكثر اللاعبين نشاط (لوحة الإدارة، أعلى ٥٠) ================= */
+const TOP_N = 50;
+async function loadTop(sort) {
+  adm.topSort = sort; adm.topLoading = true; render(false);
+  const f = { games: "stats.games", seen: "lastSeen", new: "createdAt" }[sort] || "stats.games";
+  try { const q = await getDocs(query(collection(db, "users"), orderBy(f, "desc"), limit(TOP_N))); adm.top = q.docs.map(d => ({ uid: d.id, ...d.data() })); }
+  catch (e) { console.error(e); adm.top = []; toast("ما قدرنا نجيب القائمة"); }
+  adm.topLoading = false; render(false);
+}
+const relAgo = ms => { if (!ms) return "—"; const m = Math.round((Date.now() - ms) / 60000); if (m < 2) return "الحين"; if (m < 60) return `قبل ${ar(m)} د`; const h = Math.round(m / 60); if (h < 24) return `قبل ${ar(h)} س`; const d = Math.round(h / 24); return d === 1 ? "أمس" : `قبل ${ar(d)} يوم`; };
+const favGame = st => { let b = null, n = 0; Object.keys(GAMES).forEach(g => { const c = st?.["g_" + g] || 0; if (c > n) { n = c; b = g; } }); return b ? GAMES[b] : "—"; };
+function topList() {
+  const L = adm.top || [], now = Date.now(), wk = now - 7 * 864e5;
+  const seen = u => u.lastSeen?.toMillis?.() || 0, made = u => u.createdAt?.toMillis?.() || 0;
+  const favs = {}; L.forEach(u => { const g = favGame(u.stats); if (g !== "—") favs[g] = (favs[g] || 0) + 1; });
+  const topFav = Object.entries(favs).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+  const seg = [["games", "الأكثر لعب"], ["seen", "آخر دخول"], ["new", "الجدد"]].map(([k, t]) => `<button class="chip" data-tops="${k}" aria-pressed="${(adm.topSort || "games") === k}">${t}</button>`).join("");
+  const rows = L.map((u, i) => { const ls = seen(u), on = ls && now - ls < ONLINE_MS, j = made(u), jd = j ? new Date(j) : null;
+    return `<div class="trow"><span class="t-rk">${ar(i + 1)}</span><div class="t-nm"><b dir="ltr">@${esc(u.username || "؟")}${on ? `<i class="t-on"></i>` : ""}</b><small>${esc(favGame(u.stats))} · آخر دخول: ${relAgo(ls)}</small></div><div class="t-st"><b>${ar(u.stats?.games || 0)}</b><small>جولة</small></div><div class="t-st"><b>${jd ? ar(jd.getDate()) + "/" + ar(jd.getMonth() + 1) : "—"}</b><small>سجّل</small></div><button class="btn small" data-topu="${esc(u.username || "")}">ملفه</button></div>`; }).join("");
+  return `<div class="seg-row">${seg}</div>
+    ${adm.topLoading ? `<p class="hint">نجيب القائمة…</p>` : !L.length ? `<p class="hint">ما فيه لاعبين للحين.</p>` : `
+    <div class="t-sum"><div><b>${ar(L.filter(u => seen(u) > wk).length)}</b><small>دخلوا هالأسبوع</small></div><div><b>${ar(L.filter(u => now - seen(u) < ONLINE_MS).length)}</b><small>داخلين الحين</small></div><div><b>${esc(topFav)}</b><small>أكثر لعبة</small></div></div>
+    <p class="hint">من أعلى ${ar(TOP_N)} حساب حسب الترتيب اللي فوق.</p><div class="t-list">${rows}</div>`}`;
+}
 async function findPlayer(raw) {
   const key = raw.trim().replace(/^@/, "").toLowerCase();
   if (!USER_RE.test(key)) return toast("اكتب يوزر صحيح");
@@ -3458,6 +3482,7 @@ VIEWS.admin = () => {
         <div class="agrp"><span class="ag-h">يرجعون بعد ما يجربون؟</span><div class="stats">${pc(r.d1, 30, 20, "ثاني يوم")}${pc(r.d7, 12, 6, "بعد أسبوع")}</div>
         <p class="hint">🟢 ممتاز · ⚪ عادي · 🔴 يحتاج شغل. الألعاب الناجحة يرجع لها تقريبًا ٢٠–٣٠٪ ثاني يوم، و ٨–١٢٪ بعد أسبوع.</p></div>` : `<p class="hint">نحسب…</p>`}</div>`; })()}
 
+    <div class="field" data-at="players"><span class="label">🔥 أكثر اللاعبين نشاط</span>${topList()}</div>
     <div class="field" data-at="players"><span class="label">🔎 ابحث عن لاعب</span>
       <form class="addf" id="pFindF"><div class="uinput"><span>@</span><input id="pFind" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="21" placeholder="يوزر اللاعب" aria-label="يوزر اللاعب" value="${esc(adm.player?.username || "")}"></div><button class="btn small">${adm.pLoading ? "…" : "ابحث"}</button></form>
       ${adm.player ? playerCard(adm.player) : `<p class="hint">تشوف حسابه كامل، وتقدر تعطيه منتج أو VIP هدية، أو تصلّح مشكلة شراء، أو تكتمه وتحظره.</p>`}
@@ -3537,6 +3562,9 @@ VIEWS.admin = () => {
   onAll("[data-rclose]", b => { if (!confirmTap(b, "متأكد؟ اضغط مرة ثانية")) return; closeRoomAdm(b.dataset.rclose); });
   if (adm.tab === "rooms" && !adm.rooms && !adm.roomsLoading) loadRooms();
   on("pFindF", "submit", e => { e.preventDefault(); findPlayer(document.getElementById("pFind").value); });
+  if (adm.tab === "players" && !adm.top && !adm.topLoading) loadTop(adm.topSort || "games");
+  onAll("[data-tops]", b => loadTop(b.dataset.tops));
+  onAll("[data-topu]", b => { if (b.dataset.topu) { findPlayer(b.dataset.topu); document.getElementById("pFind")?.scrollIntoView({ behavior: "smooth", block: "center" }); } });
   on("pGiveB", "click", e => { if (confirmTap(e.currentTarget, "متأكد؟")) giveItem(document.getElementById("pGive").value); });
   on("pLvlB", "click", e => { if (confirmTap(e.currentTarget, "متأكد؟")) setLevel(document.getElementById("pLvl").value); });
   on("pShortB", "click", e => { if (confirmTap(e.currentTarget, "متأكد؟ يتغير يوزره")) giveShortName(document.getElementById("pShort").value); });
