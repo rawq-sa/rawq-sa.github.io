@@ -37,11 +37,12 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="modulepreload" href="./app.js?v=262">
+<link rel="modulepreload" href="./app.js?v=263">
 <link rel="modulepreload" href="./content.js?v=38">
-<link rel="modulepreload" href="./icons.js?v=35">
+<link rel="modulepreload" href="./icons.js?v=36">
 <link rel="modulepreload" href="./uno.js?v=41">
 <link rel="modulepreload" href="./jakaro.js?v=23">
+<link rel="modulepreload" href="./domino.js?v=1">
 <link rel="modulepreload" href="./deco.js?v=1">
 <link rel="modulepreload" href="./firebase-config.js?v=29">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1495,6 +1496,39 @@ video.share-img{background:#000}
 .spa{display:flex;flex-direction:column;gap:6px;flex:none}
 .sprow{gap:8px}.sprow select{color-scheme:dark}.sprow .txt{flex:1;min-width:0}.sprep{gap:8px}.sprep .btn{flex:1}
 .cb-list{list-style:none;margin:10px auto 0;padding:0;display:flex;flex-direction:column;gap:6px;text-align:right;max-width:260px;font-size:14px}.cb-left{margin:12px 0 4px;color:#f5b82e;font-size:13px}
+/* ---------- ضومنة ---------- */
+.dom .dsc{display:flex;align-items:center;justify-content:center;gap:10px}
+.dsc-t{display:flex;flex-direction:column;align-items:center;min-width:86px;padding:3px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.dsc-t small{font-size:11.5px;color:var(--muted);max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsc-t b{font-family:var(--display);font-size:22px;line-height:1.15;font-variant-numeric:tabular-nums}
+.dsc-t.me{border-color:var(--saffron)}.dsc-t.me b{color:var(--saffron)}
+.dsc-to{font-size:11px;color:var(--muted)}
+.dseats{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.dseat{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 4px 3px 10px;color:inherit;font:inherit;font-size:12.5px;max-width:49%;transition:box-shadow .2s,border-color .2s}
+.dseat b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px;font-weight:600}
+.dseat.turn{border-color:var(--saffron);box-shadow:0 0 0 2px color-mix(in srgb,var(--saffron) 40%,transparent)}
+.dseat.mate{background:color-mix(in srgb,var(--saffron) 10%,var(--surface))}
+.dring{display:flex;flex:none}
+.dcnt{display:flex;align-items:center;gap:1px;flex:none}
+.dcnt i{width:5px;height:10px;border-radius:2px;background:#2a2146;border:1px solid #f2b134}
+.dcnt em{font-style:normal;font-size:11px;color:var(--muted);margin-inline-start:4px}
+.dtable{display:flex;justify-content:center;min-height:0}
+.dboard-svg{display:block;width:100%;height:auto;max-height:max(170px,calc(100dvh - 440px));filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.dhit{cursor:pointer}.dhit circle:first-child{animation:dpul 1s ease-in-out infinite}@keyframes dpul{50%{opacity:.1}}
+.dnew>rect:nth-of-type(2){stroke:#f2b134;stroke-width:2.2}
+.dhand{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:10px 0 4px;touch-action:manipulation}
+.dtl{background:none;border:0;padding:0;width:40px;cursor:pointer;transition:transform .15s,opacity .15s;-webkit-tap-highlight-color:transparent}
+.dtl .dt-svg{display:block;width:100%;height:auto}
+.dtl.ok{transform:translateY(-7px)}
+.dtl.sel{transform:translateY(-15px) scale(1.08)}
+.dtl.no{opacity:.45}
+.dpass{align-self:center;min-width:150px}
+.dres{background:var(--surface);border:1px solid var(--saffron);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;text-align:center}
+.dres-h{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.dres-h span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.dres-h small{font-size:11.5px;color:var(--muted)}
+.dres-h i{display:flex;gap:2px;font-style:normal}
+.dres-h .dt-svg{width:13px;height:auto}
 </style>
 </head>
 <body>
@@ -1508,7 +1542,7 @@ video.share-img{background:#000}
   <main id="view"><div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan"><i class="bt-c a"><img src="img/gi/imp.webp" alt=""></i><i class="bt-c c"><img src="img/gi/draw.webp" alt=""></i><i class="bt-c b"><img src="img/gi/uno.webp" alt=""></i></div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">نجهّز الجلسة…</span></div></main>
 </div>
 <noscript><section style="padding:24px"><h1>روق: ألعاب الجلسات مع أصحابك</h1><p>ألعاب الجلسات مع الشلة من جوالك: ارسم وخمّن، الدخيل، أونو، مين قالها، صح ولا خطأ، ومين أكثر واحد. أونلاين أو بجوال واحد، ومجانية.</p><p>شغّل الجافاسكربت عشان تلعب.</p></section></noscript>
-<script type="module" src="./app.js?v=262" onerror="window.__rawqFail&&__rawqFail()"></script>
+<script type="module" src="./app.js?v=263" onerror="window.__rawqFail&&__rawqFail()"></script>
 <script>
 // إذا ما قدر روق يحمّل (نت ضعيف أو شي حاجب مكتبات فايربيس) نوري رسالة وزر إعادة بدل التحميل اللي ما يخلص.
 window.__rawqFail=function(){if(window.__rawqUp)return;var t=document.querySelector("#view .boot .bt-tip");if(!t||t.dataset.f)return;t.dataset.f=1;t.innerHTML='ما قدرنا نحمّل روق، تأكد من النت وجرّب مرة ثانية<br><button type="button" onclick="location.reload()" style="margin-top:14px;padding:10px 26px;border-radius:99px;border:0;background:#f2b134;color:#241a08;font:inherit;font-weight:700">جرّب مرة ثانية</button>';};

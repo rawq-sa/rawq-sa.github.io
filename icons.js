@@ -175,4 +175,4 @@ export const ICONS = {
     <text x="32" y="45" text-anchor="middle" font-family="Lalezar,Tahoma,sans-serif" font-size="20" fill="#1c1530">٥</text>`)
 };
 // صور الألعاب ثلاثية الأبعاد (كانفا)
-for (const k of ["kal", "jak", "uno", "draw", "who", "tf", "imp", "most", "hhnj", "five", "baloot"]) ICONS[k] = pic(k);
+for (const k of ["kal", "jak", "uno", "draw", "who", "tf", "imp", "most", "hhnj", "five", "baloot", "dom"]) ICONS[k] = pic(k);

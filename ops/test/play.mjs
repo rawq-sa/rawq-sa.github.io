@@ -1,0 +1,75 @@
+// تجربة روق محلياً بمحاكي Firebase (بدون نت):
+//   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
+// السيناريو: smoke (الرئيسية بس) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+import { createRequire } from "module";
+import { readFileSync, mkdirSync } from "fs";
+import { fileURLToPath } from "url";
+import path from "path";
+
+const require = createRequire(import.meta.url);
+let chromium; try { ({ chromium } = require("playwright")); } catch (e) { ({ chromium } = createRequire(process.execPath.replace(/bin\/node$/, "lib/node_modules/"))("playwright")); }
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MOCK = readFileSync(path.join(HERE, "fbmock.js"), "utf8");
+const BASE = process.env.RAWQ_URL || "http://127.0.0.1:8777/";
+const [, , SC = "smoke", OUT = "/tmp/rawq-shots"] = process.argv;
+mkdirSync(OUT, { recursive: true });
+
+const UID = "u_tester";
+const SEED = { ["users/" + UID]: { username: "tester", xp: 1200, stats: {}, owned: [], streak: 3, createdAt: null }, ["usernames/tester"]: { uid: UID } };
+
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW || 390), height: +(process.env.RAWQ_VH || 844) }, deviceScaleFactor: 1, serviceWorkers: "block", locale: "ar-SA" });
+await ctx.addInitScript(([seed, uid]) => {
+  window.__MOCK_SEED = seed; window.__MOCK_USER = { uid };
+  try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
+}, [SEED, UID]);
+await ctx.route("**/*", route => {
+  const u = route.request().url();
+  if (u.startsWith(BASE)) return route.continue();
+  if (u.includes("/__fbmock.js")) return route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: MOCK });
+  if (/gstatic\.com\/firebasejs\/.*\.js/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: 'export * from "https://www.gstatic.com/__fbmock.js";' });
+  return route.abort();
+});
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", e => errors.push("pageerror: " + e.message));
+page.on("console", m => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push("console: " + m.text()); });
+const shot = async n => { await page.screenshot({ path: path.join(OUT, n + ".png") }); console.log("📸", n); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// نسكّر أي نافذة منبثقة (السلسلة، العروض…) عشان ما تغطي اللعبة
+const unsheet = () => page.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove()));
+
+await page.goto(BASE, { waitUntil: "domcontentloaded" });
+await sleep(2500);
+await shot("01-home");
+
+if (SC.startsWith("dom")) {
+  const nBots = SC === "dom4" ? 3 : 1;
+  await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
+  await sleep(1200); await unsheet();
+  for (let i = 0; i < nBots; i++) { await page.click("#addBot"); await sleep(400); }
+  await shot("02-lobby");
+  await unsheet(); await page.click("#start"); await sleep(1500); await unsheet();
+  await shot("03-start");
+  // نلعب: كل ما يجي دورنا نضغط أول قطعة تتوهج، ولو ما فيه نضغط باس. لين تخلص اللعبة
+  let shots = 0, t0 = Date.now(), hands = 0, lastHand = 0;
+  while (Date.now() - t0 < +(process.env.RAWQ_MAX || 12 * 60 * 1000)) {
+    const ph = await page.evaluate(() => window.__rawqTest?.phase());
+    if (ph === "domend") break;
+    const st = await page.evaluate(() => window.__rawqTest?.dom());
+    if (st && st.hand !== lastHand) { lastHand = st.hand; hands++; }
+    if (st?.phase === "res" && shots < 2) { await shot("05-res-" + st.hand); shots++; }
+    await unsheet();
+    const ok = await page.$(".dhand .dtl.ok");
+    if (ok) { await ok.click(); await sleep(150); const hit = await page.$(".dhit"); if (hit) { if (hands < 2) await shot("04-sides"); await hit.click(); } }
+    else { const p = await page.$("#dPass"); if (p) await p.click(); }
+    if (hands === 1 && st?.L + st?.R === 3) await shot("04-mid");
+    await sleep(300);
+  }
+  await sleep(1200);
+  await shot("09-end");
+  const st = await page.evaluate(() => window.__rawqTest?.dom());
+  console.log("نهاية:", JSON.stringify({ phase: await page.evaluate(() => window.__rawqTest?.phase()), sc: st?.sc, hand: st?.hand, winner: st?.winner }));
+}
+console.log(errors.length ? "❌ أخطاء:\n" + [...new Set(errors)].join("\n") : "✅ بدون أخطاء");
+await browser.close();
