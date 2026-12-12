@@ -37,7 +37,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
-<link rel="modulepreload" href="./app.js?v=259">
+<link rel="modulepreload" href="./app.js?v=260">
 <link rel="modulepreload" href="./content.js?v=37">
 <link rel="modulepreload" href="./icons.js?v=35">
 <link rel="modulepreload" href="./uno.js?v=41">
@@ -872,6 +872,7 @@ section.gscreen .ulast{font-size:12.5px}
 .h-rank .hr-ic{font-size:28px}.h-rank b{display:block;font-size:15px}.h-rank .hint{font-size:12px;color:#e9d7a8}.h-rank>span:nth-child(2){flex:1;min-width:0}.h-rank .hr-go{font-size:22px;color:var(--saffron)}
 .rank .rk-h{display:flex;justify-content:space-between;align-items:center}.rank .rk-h h2{margin:0}
 .rk-tabs{display:flex;gap:8px}.rk-tabs button{flex:1;padding:9px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700}.rk-tabs button.on{background:var(--saffron);border-color:var(--saffron);color:#2a1a00}
+.rk-wk{display:flex;flex-direction:column;gap:3px;text-align:center;font-size:13px;color:var(--ink);background:var(--surface);border:1px dashed #f2b13466;border-radius:14px;padding:9px 10px}.rk-wk span{font-size:12px;color:#e9d7a8}.rk-wk.on{background:linear-gradient(150deg,#5a2a0c,#2a1408);border:1px solid #ff8a3d88;animation:rkwk 2.4s ease-in-out infinite}@keyframes rkwk{50%{box-shadow:0 0 18px #ff8a3d55}}@media (prefers-reduced-motion:reduce){.rk-wk.on{animation:none}}
 .rk-champ{text-align:center;font-size:13px;color:#e9d7a8;background:#2a1d08;border:1px solid #f2b13444;border-radius:14px;padding:8px}
 .rk-pod{display:grid;grid-template-columns:1fr 1.12fr 1fr;align-items:end;gap:8px;margin-top:6px}
 .rk-p{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;color:var(--ink);font:inherit;padding:0;min-width:0}
@@ -1506,7 +1507,7 @@ video.share-img{background:#000}
   <main id="view"><div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan"><i class="bt-c a"><img src="img/gi/imp.webp" alt=""></i><i class="bt-c c"><img src="img/gi/draw.webp" alt=""></i><i class="bt-c b"><img src="img/gi/uno.webp" alt=""></i></div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">نجهّز الجلسة…</span></div></main>
 </div>
 <noscript><section style="padding:24px"><h1>روق: ألعاب الجلسات مع أصحابك</h1><p>ألعاب الجلسات مع الشلة من جوالك: ارسم وخمّن، الدخيل، أونو، مين قالها، صح ولا خطأ، ومين أكثر واحد. أونلاين أو بجوال واحد، ومجانية.</p><p>شغّل الجافاسكربت عشان تلعب.</p></section></noscript>
-<script type="module" src="./app.js?v=259" onerror="window.__rawqFail&&__rawqFail()"></script>
+<script type="module" src="./app.js?v=260" onerror="window.__rawqFail&&__rawqFail()"></script>
 <script>
 // إذا ما قدر روق يحمّل (نت ضعيف أو شي حاجب مكتبات فايربيس) نوري رسالة وزر إعادة بدل التحميل اللي ما يخلص.
 window.__rawqFail=function(){if(window.__rawqUp)return;var t=document.querySelector("#view .boot .bt-tip");if(!t||t.dataset.f)return;t.dataset.f=1;t.innerHTML='ما قدرنا نحمّل روق، تأكد من النت وجرّب مرة ثانية<br><button type="button" onclick="location.reload()" style="margin-top:14px;padding:10px 26px;border-radius:99px;border:0;background:#f2b134;color:#241a08;font:inherit;font-weight:700">جرّب مرة ثانية</button>';};

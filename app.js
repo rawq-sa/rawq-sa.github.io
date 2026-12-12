@@ -764,6 +764,7 @@ async function claimUsername(name) {
 function startGlobal() {
   setTimeout(claimStreak, 1500);
   setTimeout(wrapCheck, 4000);
+  setTimeout(tPrizeCheck, 9000);
   if (pushState() === "granted") setTimeout(() => pushSaveToken(true), 3000);
   if (NPUSH()) setTimeout(nPushAuto, 2500);
   const ping = () => { if (document.visibilityState === "visible") { ui.playAt = 0; if (roomCode && room?.game) { const pd = playData(); ui.playKey = [roomCode, pd.g, pd.n, pd.s].join(":"); ui.playAt = Date.now(); updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp(), playing: pd }).catch(() => {}); } else updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {}); } };
@@ -1430,6 +1431,9 @@ const ICO_SC = `<svg viewBox="0 0 24 24" width="24" height="24" fill="#fff" stro
 // الأسبوع يبدأ الأحد بتوقيت السعودية
 const wkKey = (ms = Date.now()) => { const d = new Date(ms + 3 * 3600e3); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); return d.toISOString().slice(0, 10); };
 const wkDaysLeft = () => 7 - new Date(Date.now() + 3 * 3600e3).getUTCDay();
+// بطولة الويكند: الجمعة والسبت بتوقيت السعودية الفوز بنقطتين
+const isWkend = () => new Date(Date.now() + 3 * 3600e3).getUTCDay() >= 5;
+const T_PRIZE = [90, 60, 40]; // خبرة للمراكز الثلاثة الأولى (بين أصحابك)
 const wkWins = (p, g, k = wkKey()) => { const st = p?.stats || {}; return st.wk?.k === k ? st.wk[g] || 0 : st.wkPrev?.k === k ? st.wkPrev[g] || 0 : 0; };
 function rankRows(g, k) {
   const all = [[me.uid, me], ...[...friends.entries()].filter(([, f]) => f.username && f.username !== "…")];
@@ -1437,20 +1441,42 @@ function rankRows(g, k) {
 }
 function myRankLine() {
   const r = ["bal", "jak"].map(g => { const rows = rankRows(g), i = rows.findIndex(x => x.u === me.uid); return i < 0 ? null : [g, i + 1]; }).filter(Boolean).sort((a, b) => a[1] - b[1])[0];
+  if (isWkend()) return r ? `🔥 الويكند الفوز بنقطتين · أنت #${ar(r[1])} في ${r[0] === "bal" ? "البلوت" : "الجكارو"}` : "🔥 الويكند الفوز بنقطتين · العب وتصدّر";
   return r ? `أنت #${ar(r[1])} في ${r[0] === "bal" ? "البلوت" : "الجكارو"} بين أصحابك` : "العب بلوت أو جكارو مع أصحابك وتصدّر";
+}
+// جائزة البطولة: مرة وحدة لكل أسبوع، أحسن مركز بين البلوت والجكارو
+function tPrizeCheck(tries = 0) {
+  if (me?._q || [...friends.values()].some(f => f.username === "…") || document.querySelector(".sheet-bg")) { if (tries < 12) setTimeout(() => tPrizeCheck(tries + 1), 4000); return; }
+  if (!me?.uid || me.guest || ui.tpBusy) return;
+  const lastK = wkKey(Date.now() - 7 * 864e5);
+  if (me.stats?.tp === lastK || store.get("tp:" + me.uid, "") === lastK) return;
+  const best = ["bal", "jak"].map(g => { const rows = rankRows(g, lastK); return { g, i: rows.length >= 2 ? rows.findIndex(x => x.u === me.uid) : -1, n: rows.length }; })
+    .filter(x => x.i >= 0 && x.i < 3).sort((a, b) => a.i - b.i)[0];
+  if (!best) return;
+  const add = T_PRIZE[best.i], s = { ...(me.stats || {}), tp: lastK };
+  ui.tpBusy = true;
+  updateDoc(doc(db, "users", me.uid), { xp: (me.xp || 0) + add, xpAt: serverTimestamp(), stats: s }).then(() => {
+    me.xp = (me.xp || 0) + add; me.stats = s; store.set("tp:" + me.uid, lastK);
+    sheet(`<div class="ref-gift"><span class="rg-ic" aria-hidden="true">${["🥇", "🥈", "🥉"][best.i]}</span><b class="pf-name">${best.i === 0 ? "بطل الأسبوع! 👑" : `جبت المركز ${ar(best.i + 1)} 🎉`}</b>
+      <p class="hint">في بطولة ${best.g === "bal" ? "البلوت" : "الجكارو"} بين أصحابك الأسبوع اللي راح (${ar(best.n)} لاعبين)</p><p class="sk-xp">+${ar(add)} خبرة ⭐</p>
+      <p class="hint">البطولة الجديدة بدأت، والجمعة والسبت الفوز بنقطتين 🔥</p><button class="btn" id="tpGo">شوف الترتيب</button><button class="btn ghost" data-close>تمام</button></div>`)
+      .querySelector("#tpGo").addEventListener("click", e => { e.target.closest(".sheet-bg")?.remove(); go("rank"); });
+    if (screen === "home" || screen === "profile") render(false);
+  }).catch(e => console.warn("tprize", e)).finally(() => { ui.tpBusy = false; });
 }
 function viewRank() {
   const g = ui.rankG || "bal", rows = rankRows(g), lastK = wkKey(Date.now() - 7 * 864e5), champ = rankRows(g, lastK)[0];
   const top = rows.slice(0, 3), rest = rows.slice(3), d = wkDaysLeft();
-  const pod = (x, i) => !x ? `<div class="rk-p e"></div>` : `<button class="rk-p m${i}" data-pf="${esc(x.u)}">${i === 0 ? `<span class="rk-cr">👑</span>` : ""}<span class="rk-av">${avF(x.p, i === 0 ? 62 : 52)}</span><b dir="auto">${x.u === me.uid ? "أنت" : esc(x.p.username)}</b><span class="rk-st">${["🥇", "🥈", "🥉"][i]} ${ar(x.w)} فوز</span></button>`;
+  const pod = (x, i) => !x ? `<div class="rk-p e"></div>` : `<button class="rk-p m${i}" data-pf="${esc(x.u)}">${i === 0 ? `<span class="rk-cr">👑</span>` : ""}<span class="rk-av">${avF(x.p, i === 0 ? 62 : 52)}</span><b dir="auto">${x.u === me.uid ? "أنت" : esc(x.p.username)}</b><span class="rk-st">${["🥇", "🥈", "🥉"][i]} ${ar(x.w)} نقطة</span></button>`;
   V.innerHTML = `<section class="rank">
-    <div class="rk-h"><h2>🏆 ترتيب الأسبوع</h2><span class="hint">${d <= 1 ? "يتصفّر الليلة" : `يتصفّر بعد ${ar(d)} أيام`}</span></div>
+    <div class="rk-h"><h2>🏆 بطولة الأسبوع</h2><span class="hint">${d <= 1 ? "تخلص الليلة" : `تخلص بعد ${ar(d)} أيام`}</span></div>
+    <div class="rk-wk ${isWkend() ? "on" : ""}"><div>${isWkend() ? "🔥 <b>بطولة الويكند شغالة:</b> كل فوز اليوم بنقطتين!" : "🔥 الجمعة والسبت <b>بطولة الويكند</b>: كل فوز بنقطتين"}</div><span>الجوائز: 🥇 ${ar(T_PRIZE[0])} · 🥈 ${ar(T_PRIZE[1])} · 🥉 ${ar(T_PRIZE[2])} خبرة ⭐</span></div>
     <div class="rk-tabs"><button class="${g === "bal" ? "on" : ""}" data-rg="bal">🃏 بلوت</button><button class="${g === "jak" ? "on" : ""}" data-rg="jak">🔴 جكارو</button></div>
-    ${champ ? `<div class="rk-champ">👑 بطل الأسبوع الماضي: <b>${champ.u === me.uid ? "أنت" : esc(champ.p.username)}</b> (${ar(champ.w)} فوز)</div>` : ""}
+    ${champ ? `<div class="rk-champ">👑 بطل الأسبوع الماضي: <b>${champ.u === me.uid ? "أنت" : esc(champ.p.username)}</b> (${ar(champ.w)} نقطة)</div>` : ""}
     ${rows.length ? `<div class="rk-pod">${pod(top[1], 1)}${pod(top[0], 0)}${pod(top[2], 2)}</div>
-      ${rest.length ? `<div class="rk-list">${rest.map((x, i) => `<button class="rk-row ${x.u === me.uid ? "me" : ""}" data-pf="${esc(x.u)}"><b class="rk-n">${ar(i + 4)}</b>${avF(x.p, 36)}<span dir="auto">${x.u === me.uid ? "أنت" : esc(x.p.username)}</span><span class="rk-w">${ar(x.w)} فوز</span></button>`).join("")}</div>` : ""}`
+      ${rest.length ? `<div class="rk-list">${rest.map((x, i) => `<button class="rk-row ${x.u === me.uid ? "me" : ""}" data-pf="${esc(x.u)}"><b class="rk-n">${ar(i + 4)}</b>${avF(x.p, 36)}<span dir="auto">${x.u === me.uid ? "أنت" : esc(x.p.username)}</span><span class="rk-w">${ar(x.w)} نقطة</span></button>`).join("")}</div>` : ""}`
       : `<div class="card rk-empty"><span class="big">🏁</span><b>محد فاز هالأسبوع للحين</b><span class="hint">العب ${g === "bal" ? "بلوت" : "جكارو"} مع أصحابك وكن أول واحد في الترتيب</span></div>`}
-    <p class="hint center">ينحسب الفوز في الجيمات اللي فيها لاعب حقيقي غيرك، مو ضد البوتات بس 🤖</p>
+    <p class="hint center">ينحسب الفوز في الجيمات اللي فيها لاعب حقيقي غيرك، مو ضد البوتات بس 🤖 والجوائز توصلك أول ما تفتح روق بعد ما تخلص البطولة (لازم يكون معك واحد على الأقل في الترتيب).</p>
     <button class="btn ghost" id="rkBack">رجوع</button>
   </section>`;
   onAll("[data-rg]", b => { ui.rankG = b.dataset.rg; render(); });
@@ -2135,7 +2161,7 @@ async function awardXp() {
   if (won && (game === "bal" || game === "jak") && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot)) {
     const wk = wkKey();
     if (s.wk?.k !== wk) { if (s.wk?.k) s.wkPrev = s.wk; s.wk = { k: wk, bal: 0, jak: 0 }; } else s.wk = { ...s.wk };
-    s.wk[game] = (s.wk[game] || 0) + 1;
+    s.wk[game] = (s.wk[game] || 0) + (isWkend() ? 2 : 1);
   }
   const h = new Date().getHours(); if (h >= 2 && h < 5) s.night = (s.night || 0) + 1;
   const before = achGot(me.stats, me.xp, me.username).map(x => x.id), oldL = myLvl();
@@ -4909,7 +4935,7 @@ VIEWS.home = () => {
       <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
-    <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>ترتيب الأسبوع</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
+    <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>${isWkend() ? "بطولة الويكند 🔥" : "بطولة الأسبوع"}</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
 
     <div class="h-sec games-h"><b>الألعاب</b><div class="h-tabs" role="tablist">${[["all", "الكل"], ["on", "أونلاين"], ["lo", "بجوال واحد"], ["new", "جديد 🔥"]].map(([k, t]) => `<button class="h-tab ${tab === k ? "on" : ""}" data-gtab="${k}" role="tab" aria-selected="${tab === k}">${t}</button>`).join("")}</div></div>
     ${showFeat ? `<button class="h-feat" data-game-card="${feat.id}"><span class="hf-ic">${ICONS[feat.icon]}</span><span class="hf-t"><span class="hf-tag">🔥 لعبة اليوم</span><b>${feat.title}</b><span>${esc(feat.desc.split(/[.،]/)[0])}</span><span class="hint">👥 ${ar(feat.min)}-${ar(gMax(feat.id))}</span></span></button>` : ""}
