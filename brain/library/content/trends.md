@@ -43,3 +43,8 @@
 - **توقعات تيك توك للشرق الأوسط ٢٠٢٦** (communicateonline.me، ١٧ فبراير ٢٠٢٦): «Reali-TEA» يعني الصدق والعفوية أهم من التلميع. https://communicateonline.me/news/tiktoks-2026-forecast-flags-authenticity-emotional-value-as-key-to-middle-east-brand-growth/
   - **لروق:** تصوير شلة حقيقية تلعب أقوى من فيديو مصقول.
 - واقف: الأصوات الرائجة في السعودية تحتاج Apify.
+
+## ٢٠٢٦-١٢-١٢ (تركي — بحث النت، Apify مو مربوط)
+- **ترند تيك توك أول ١٠ أيام من ديسمبر ٢٠٢٦** (socialpilot.co، عالمي مو سعودي): سلال هدايا الشتاء «Brr Basket»، و«Lunch in my city» (دوّر «غدا في [مدينتك]» وقيّم أول نتيجة)، وفيديوهات قبل وبعد. https://www.socialpilot.co/blog/tiktok-trends
+  - **لروق:** «Lunch in my city» قريب من «خمسة بعشر: أكلات شعبية». الشتاء عندنا = كشتة ومشب، وفيه فئة جديدة للدخيل.
+- واقف: الأصوات الرائجة في السعودية تحتاج Apify.

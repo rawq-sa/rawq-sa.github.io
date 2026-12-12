@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>
+@font-face{font-family:L;src:url(../../../get/fonts/Lalezar-Regular.ttf)}@font-face{font-family:P;src:url(../../../get/fonts/IBMPlexSansArabic-Bold.ttf);font-weight:700}@font-face{font-family:P;src:url(../../../get/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:500}
+html{overflow:hidden;background:#1c1530}*{box-sizing:border-box}body{margin:0;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3b2a63,#1c1530 65%);color:#f7f0e3;font-family:P,sans-serif}
+.s{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;opacity:0;text-align:center;padding:0 80px}
+.big{font-family:L;font-size:170px;line-height:1.1;color:#f2b134}.mid{font-family:L;font-size:120px;line-height:1.1}.sm{font-size:56px;font-weight:500;color:#d8cfe8}
+.card{background:#f7f0e3;color:#241a08;border-radius:48px;padding:40px 90px;font-family:L;font-size:150px;line-height:1.1}
+.card.x{background:#e2574c;color:#fff}
+.row{display:flex;flex-direction:column;gap:34px;width:860px}
+.p{display:flex;align-items:center;gap:30px;opacity:0}
+.av{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:L;font-size:72px;color:#1c1530;flex:none}
+.bub{background:#2e2450;border:4px solid #4a3c7a;border-radius:44px;padding:20px 50px;font-size:72px;font-weight:700}
+.vote{margin-inline-start:auto;font-family:L;font-size:70px;color:#e2574c;opacity:0}
+.tag{font-size:48px;font-weight:700;background:#f2b134;color:#241a08;border-radius:99px;padding:18px 50px}
+.top{position:absolute;top:190px;left:0;right:0;text-align:center;font-size:58px;font-weight:700;color:#d8cfe8;opacity:0}
+</style></head><body>
+<div class="s" id="a"><div class="sm">الكل جاته</div><div class="card">كبسة</div></div>
+<div class="s" id="b"><div class="sm">واحد بس جاته</div><div class="card x">سوشي 🤫</div></div>
+<div class="top" id="q">كل واحد يوصفها بكلمة وحدة</div>
+<div class="s" id="m"><div class="row" id="rows"></div></div>
+<div class="s" id="r"><div class="mid">انكشف؟</div><div class="big" style="font-size:150px">أبو السوشي قال: رز 😂</div></div>
+<div class="s" id="d"><img src="../../../img/gi/imp.webp" style="width:380px;height:380px;object-fit:contain"><div class="big">الدخيل</div><div class="sm">وحدة من ١٣ لعبة في روق</div><div class="tag">حمّل روق مجاناً</div><div class="sm" style="font-size:48px">منشن شلتك 👇</div></div>
+<script>
+const P=[['ف','#f2b134','رز'],['ن','#7fd1b9','لحم'],['ع','#f49ac1','عزيمة'],['س','#9db7ff','رز']];
+const rows=document.getElementById('rows');
+P.forEach(([l,c,w],k)=>{const e=document.createElement('div');e.className='p';e.innerHTML=`<div class="av" style="background:${c}">${l}</div><div class="bub">«${w}»</div><div class="vote">${k==3?'👈 ٣ أصوات':''}</div>`;rows.append(e)});
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x)), ease=x=>1-Math.pow(1-cl(x,0,1),3);
+function op(t,a,b,fi=.25,fo=.2){return Math.min(ease((t-a)/fi),ease((b-t)/fo))}
+function vis(id,t,a,b){const e=document.getElementById(id);const o=op(t,a,b);e.style.opacity=o;e.style.transform=`scale(${0.92+0.08*o})`;}
+window.render=t=>{
+ vis('a',t,0,1.6);vis('b',t,1.6,3.4);vis('m',t,3.4,8.6);vis('r',t,8.6,10.6);vis('d',t,10.6,15);
+ document.getElementById('q').style.opacity=op(t,3.4,8.6);
+ [...rows.children].forEach((e,k)=>{const a=3.7+k*0.9,p=ease((t-a)/.25);e.style.opacity=p;e.style.transform=`translateX(${(1-p)*-80}px)`;
+  const v=e.querySelector('.vote');v.style.opacity=ease((t-7.6)/.3);});
+ const last=rows.children[3];if(t>7.6)last.querySelector('.bub').style.borderColor='#e2574c';else last.querySelector('.bub').style.borderColor='#4a3c7a';
+};
+render(0);
+</script></body></html>
