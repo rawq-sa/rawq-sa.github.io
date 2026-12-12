@@ -43,7 +43,23 @@ await page.goto(BASE, { waitUntil: "domcontentloaded" });
 await sleep(2500);
 await shot("01-home");
 
-if (SC.startsWith("dom")) {
+if (SC === "imp") {
+  // الدخيل بالجوال الواحد، فئة «عشوائي»، ٢٥ جولة: ما تتكرر كلمة
+  await page.evaluate(() => { localStorage.setItem("jalsa:cat", JSON.stringify("عشوائي")); window.__rawqTest.go("l-imp"); });
+  await sleep(600); await unsheet(); await shot("02-imp");
+  const words = [];
+  for (let r = 0; r < 25; r++) {
+    await page.evaluate(() => window.__rawqTest.go("l-imp")); await sleep(150); await unsheet();
+    await page.click("#go"); await sleep(150);
+    let w = null;
+    while (await page.$("#pc")) { await page.click("#pc"); await sleep(80); const t = await page.$eval(".card .big", e => e.textContent); const cls = await page.$eval(".card", e => e.className); if (cls.includes("word")) w = t; await page.click("#nx"); await sleep(80); }
+    words.push(w);
+  }
+  await shot("03-play");
+  const dup = words.filter((w, i) => words.indexOf(w) !== i);
+  console.log("كلمات:", words.join("، "));
+  if (dup.length) errors.push("كلمات تكررت: " + dup.join("، "));
+} else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
   await sleep(1200); await unsheet();

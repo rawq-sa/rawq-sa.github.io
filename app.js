@@ -43,6 +43,17 @@ function fresh(key, list) {
   seen.push(v); store.set("seen:" + key, seen);
   return v;
 }
+// كلمات الدخيل: نفس الكلمة موجودة أحياناً في أكثر من فئة (مشب في «الشتاء» و«الكشتة»)،
+// فنتذكر آخر ٦٠ كلمة طلعت من أي فئة عشان ما تتكرر بنفس السهرة لو الفئة «عشوائي»
+function avoidRecentW(list) {
+  let rec = store.get("recentW", []); if (!Array.isArray(rec)) rec = [];
+  const left = list.filter(w => !rec.includes(w));
+  return left.length ? left : list;
+}
+function markRecentW(w) {
+  let rec = store.get("recentW", []); if (!Array.isArray(rec)) rec = [];
+  rec = [...rec.filter(x => x !== w), w].slice(-60); store.set("recentW", rec);
+}
 ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) setTimeout(() => document.querySelectorAll(".ughost").forEach(g => g.remove()), 260); }, { passive: true }));
 function toast(msg) {
   const t = document.createElement("div");
@@ -1000,7 +1011,7 @@ async function startImp() {
   const ps = order();
   if (ps.length < 3) return toast("تحتاجون ٣ لاعبين على الأقل");
   const cat = room.cat === "عشوائي" || !WORDS[room.cat] ? pick(Object.keys(WORDS)) : room.cat;
-  const word = fresh("imp:" + cat, WORDS[cat]);
+  const word = fresh("imp:" + cat, avoidRecentW(WORDS[cat])); markRecentW(word);
   const n = ps.length >= 7 && room.imps === 2 ? 2 : 1;
   const imps = shuffle(ps).slice(0, n);
   const round = (room.round || 0) + 1;
@@ -6740,7 +6751,7 @@ function lPickWord(c) {
   const used = new Set(L.used[c] || []);
   let pool = WORDS[c].filter(w => !used.has(w));
   if (!pool.length) { L.used[c] = []; pool = WORDS[c]; }
-  const w = pick(pool);
+  const w = pick(avoidRecentW(pool)); markRecentW(w);
   L.used[c] = [...(L.used[c] || []), w]; store.set("used", L.used);
   return w;
 }
@@ -7307,4 +7318,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), go: v => go(v), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
