@@ -1434,6 +1434,20 @@ const wkDaysLeft = () => 7 - new Date(Date.now() + 3 * 3600e3).getUTCDay();
 // بطولة الويكند: الجمعة والسبت بتوقيت السعودية الفوز بنقطتين
 const isWkend = () => new Date(Date.now() + 3 * 3600e3).getUTCDay() >= 5;
 const T_PRIZE = [90, 60, 40]; // خبرة للمراكز الثلاثة الأولى (بين أصحابك)
+// سهرة بعد الفطور: في رمضان من ٧ المغرب لين ٣ الفجر (توقيت السعودية) كل جيم مع ربعك +١٠ خبرة
+const SAHRA_XP = 10;
+const ksaH = () => new Date(Date.now() + 3 * 3600e3).getUTCHours();
+function ramadanOn(ms = Date.now()) {
+  if (/[?&]ramadan=1/.test(location.search)) return true; // للتجربة
+  try { const m = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { month: "numeric", timeZone: "Asia/Riyadh" }).formatToParts(new Date(ms)).find(x => x.type === "month"); if (m) return +m.value === 9; } catch {}
+  const k = new Date(ms + 3 * 3600e3).toISOString().slice(0, 10); return k >= "2027-02-08" && k <= "2027-03-08";
+}
+const sahraOn = () => { const h = ksaH(); return (h >= 19 || h < 3) && ramadanOn(h < 3 ? Date.now() - 4 * 3600e3 : Date.now()); };
+function sahraCard() {
+  const live = sahraOn();
+  if (!live && !ramadanOn()) return "";
+  return `<div class="h-sahra ${live ? "on" : ""}"><span class="hs-ic" aria-hidden="true">🌙</span><span class="hs-t"><b>سهرة بعد الفطور</b><span class="hint">${live ? `شغالة الحين! كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐ وباقة كلمات رمضان في الدخيل` : `تبدأ ٧ المغرب بعد الفطور: كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐`}</span></span><button class="btn small" id="sahraGo">${live ? "ابدأ السهرة" : "جهّز الغرفة"}</button></div>`;
+}
 const wkWins = (p, g, k = wkKey()) => { const st = p?.stats || {}; return st.wk?.k === k ? st.wk[g] || 0 : st.wkPrev?.k === k ? st.wkPrev[g] || 0 : 0; };
 function rankRows(g, k) {
   const all = [[me.uid, me], ...[...friends.entries()].filter(([, f]) => f.username && f.username !== "…")];
@@ -2154,7 +2168,9 @@ async function awardXp() {
   const gained = Math.max(0, myScore - ui.xpBase.score); ui.xpBase.score = myScore;
   const won = game === "bal" ? room.bal?.winner != null && teamOf((room.bal.order || []).indexOf(me.uid)) === room.bal.winner : game === "jak" ? room.jak?.winner != null && jTeamOf(room.jak, room.jak.seats?.[me.uid] ?? -1) === room.jak.winner : game === "uno" ? room.uno?.winner === me.uid : game === "hhnj" ? !!room.result?.rows?.[me.uid]?.win : gained > 0;
   const base = Math.min(45, 10 + Math.min(gained, 4) * 5 + ((game === "uno" || game === "jak") && won ? 15 : 0));
-  const boost = vipOn(me) && !STAFF(me.username), add = boost ? Math.min(68, Math.round(base * 1.5)) : base;
+  const boost = vipOn(me) && !STAFF(me.username);
+  const sahra = sahraOn() && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot);
+  const add = (boost ? Math.min(68, Math.round(base * 1.5)) : base) + (sahra ? SAHRA_XP : 0);
   const s = { ...(me.stats || {}) };
   s.games = (s.games || 0) + 1; s["g_" + game] = (s["g_" + game] || 0) + 1; if (room.public) s.pub = (s.pub || 0) + 1;
   if (won) { s.wins = (s.wins || 0) + 1; s["w_" + game] = (s["w_" + game] || 0) + 1; }
@@ -2175,7 +2191,7 @@ async function awardXp() {
     if (s.games <= 3) setTimeout(refCheck, 4000);
     const fresh = achGot(s, me.xp, me.username).filter(x => !before.includes(x.id));
     setTimeout(() => {
-      toast(`+${ar(add)} خبرة ⭐${boost ? " (VIP ×١٫٥)" : ""}`);
+      toast(`+${ar(add)} خبرة ⭐${boost ? " (VIP ×١٫٥)" : ""}${sahra ? " 🌙 سهرة" : ""}`);
       if (myLvl() > oldL) setTimeout(() => toast(`🎉 وصلت المستوى ${ar(myLvl())}!`), 1400);
       fresh.forEach((x, i) => setTimeout(() => toast(`🎖️ إنجاز جديد: ${x.t}`), 2800 + i * 1400));
     }, 600);
@@ -4935,6 +4951,7 @@ VIEWS.home = () => {
       <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
+    ${sahraCard()}
     <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>${isWkend() ? "بطولة الويكند 🔥" : "بطولة الأسبوع"}</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
 
     <div class="h-sec games-h"><b>الألعاب</b><div class="h-tabs" role="tablist">${[["all", "الكل"], ["on", "أونلاين"], ["lo", "بجوال واحد"], ["new", "جديد 🔥"]].map(([k, t]) => `<button class="h-tab ${tab === k ? "on" : ""}" data-gtab="${k}" role="tab" aria-selected="${tab === k}">${t}</button>`).join("")}</div></div>
@@ -4949,6 +4966,7 @@ VIEWS.home = () => {
   on("pushHide", "click", () => { store.set("pushHide", Date.now()); render(false); });
   on("pubBtn", "click", () => go("pub"));
   on("rankBtn", "click", () => go("rank"));
+  on("sahraGo", "click", () => roomCode ? go("room") : createRoom("imp"));
   on("invBtn", "click", openInvite);
   on("wakeBtn", "click", openInvite);
   on("dailyBtn", "click", () => go("daily"));
