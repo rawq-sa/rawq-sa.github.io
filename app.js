@@ -13,11 +13,12 @@ import {
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=38";
-import { ICONS } from "./icons.js?v=35";
+import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=3";
 import { DECO, fxLayer } from "./deco.js?v=1";
 import { UCOLORS, buildDeck, canPlay, cardName, cardSVG, tableSVG, TABLES, BACKS, seatSpots, isWild, cColor, cVal } from "./uno.js?v=41";
 import { jDeck, jMoves, jApply, jWinner, jTeamOf, jRank, jHelp, jKey, jCtrl, jBoard, jCardSVG, jHomeCount, JCOL, jSeats, TRACK, jSpot } from "./jakaro.js?v=23";
+import { dNewGame, dNextHand, dApply, dBot, dMoves, dTeamOf, dTeamName, dResText, dTileSVG, dBoardSVG, handSum, dA, dB, DOM_WIN } from "./domino.js?v=1";
 import { bDeck, bRank, bSuit, legal, trickWinner, projects, scoreHand, teamOf, bAbnat, SUIT_IC, PRJ_AR } from "./baloot.js?v=1";
 import { classicFace, balFace, balBack } from "./cards.js?v=2";
 window.__rawqUp = 1;
@@ -190,7 +191,7 @@ function avatar(name, photo, size = 40, label) {
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const ONLINE_MS = 420000; // ٧ دقايق (النبضة كل ٣ دقايق عشان نوفر في Firebase)
 const INVITE_MS = 15 * 60 * 1000;
-const GAMES = { kal: "كمّل الكلمة", draw: "ارسم وخمّن", who: "مين قالها؟", tf: "صح ولا خطأ", uno: "أونو", imp: "الدخيل", most: "مين أكثر واحد", hhnj: "إنسان حيوان نبات جماد", jak: "جكارو", bal: "بلوت", qad: "قضية" };
+const GAMES = { kal: "كمّل الكلمة", draw: "ارسم وخمّن", who: "مين قالها؟", tf: "صح ولا خطأ", uno: "أونو", imp: "الدخيل", most: "مين أكثر واحد", hhnj: "إنسان حيوان نبات جماد", jak: "جكارو", bal: "بلوت", qad: "قضية", dom: "ضومنة" };
 // كل ألعاب روق: وين تنلعب (أونلاين، بجوال واحد)
 const CATALOG = [
   { id: "kal", icon: "kal", title: "كمّل الكلمة", desc: "فريقين أحمر وأزرق. كلمة ناقصة حروف، وكل دور واحد يحط حرف أو يخمّن الكلمة كاملة قبل يخلص وقته.", online: true, local: "l-kal", min: 2, hot: true },
@@ -199,6 +200,7 @@ const CATALOG = [
   { id: "tf", icon: "tf", title: "صح ولا خطأ", desc: "كل جولة واحد يكتب شي عن نفسه، والباقين يخمّنون: صح ولا كذب؟ تنفع حتى لو أنتم اثنين.", online: true, local: "l-tf", min: 2, hot: true },
   { id: "uno", icon: "uno", title: "أونو روق", desc: "الأونو اللي تعرفه، بأوراق وطاولة روق. من ٢ إلى ٨ لاعبين، كل واحد من جواله.", online: true, local: null, min: 2 },
   { id: "jak", icon: "jak", title: "جكارو", desc: "لعبة الكور والأوراق الشعبية. ٤ لاعبين فريقين (أو ٢ ضد بعض)، دخّل كوراتك الأربع الدار قبلهم، واضرب كوراتهم ورجّعها البيت!", online: true, local: null, min: 2, hot: true },
+  { id: "dom", icon: "dom", title: "ضومنة", desc: "الضومنة الشعبية: ٢ لاعبين أو ٤ فريقين، ركّب القطع على الطرفين وخلّص قطعك قبلهم، وأول فريق يوصل ١٠١ يفوز!", online: true, local: null, min: 2, hot: true },
   { id: "bal", icon: "baloot", title: "بلوت", desc: "البلوت السعودي: ٤ لاعبين فريقين، صن وحكم ومشاريع، وأول فريق يوصل ١٥٢ يفوز.", online: true, min: 4 },
   { id: "qad", icon: "qad", title: "قضية", desc: "جريمة غامضة، وكل واحد معه شخصية وأسرار على جواله. واحد منكم هو المذنب ويكذب، والأدلة تطلع وحدة وحدة. اكشفوه قبل ما يهرب!", online: true, local: null, min: 4, hot: true },
   { id: "imp", icon: "imp", title: "الدخيل", desc: "الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.", online: true, local: "l-imp", min: 3 },
@@ -207,7 +209,7 @@ const CATALOG = [
   { id: "five", icon: "five", title: "خمسة بعشر", desc: "اذكر خمسة أشياء من الفئة خلال عشر ثواني.", online: false, local: "l-five", min: 2 }
 ];
 const minPlayers = g => CATALOG.find(c => c.id === g)?.min || 3;
-const maxPlayers = g => ({ bal: 4, jak: 4, uno: 8, qad: 8 })[g] || 12;
+const maxPlayers = g => ({ bal: 4, jak: 4, dom: 4, uno: 8, qad: 8 })[g] || 12;
 
 // شريط السدو: لعبة سعودية ١٠٠٪
 const SA_RIBBON = `<svg class="sa-rib" viewBox="0 0 320 90" role="img" aria-label="لعبة سعودية ١٠٠٪: بلهجتنا وسوالفنا وألعابنا الشعبية" direction="rtl"><defs><linearGradient id="sag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#e6b54a"/><stop offset="1" stop-color="#a8761c"/></linearGradient><linearGradient id="sagg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b6b40"/><stop offset="1" stop-color="#05452a"/></linearGradient><pattern id="sasd" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" fill="#8e1d26"/><path d="M0 14 L8 3 L16 14Z" fill="#f2b134"/><path d="M4 14 L8 8 L12 14Z" fill="#1a0f0a"/></pattern></defs><rect x="4" y="10" width="312" height="70" rx="35" fill="url(#sag)"/><rect x="8" y="14" width="304" height="62" rx="31" fill="url(#sagg)"/><rect x="238" y="14" width="74" height="62" rx="31" fill="url(#sasd)"/><rect x="238" y="14" width="22" height="62" fill="url(#sasd)"/><circle cx="275" cy="45" r="22" fill="#04361f" stroke="url(#sag)" stroke-width="2"/><text x="275" y="53" text-anchor="middle" font-family="Lalezar,'IBM Plex Sans Arabic',sans-serif" font-size="22" fill="url(#sag)">روق</text><text x="125" y="44" text-anchor="middle" font-family="Lalezar,'IBM Plex Sans Arabic',sans-serif" font-size="27" fill="#fff6dc">لعبة سعودية <tspan fill="url(#sag)">١٠٠٪</tspan></text><text x="125" y="64" text-anchor="middle" font-family="'IBM Plex Sans Arabic',sans-serif" font-size="12.5" fill="#bfe8cf">بلهجتنا • سوالفنا • ألعابنا الشعبية</text></svg>`;
@@ -928,10 +930,11 @@ async function resyncRoom(why = "") {
     const s = await getDocFromServer(doc(db, "rooms", roomCode));
     if (s.exists() && roomCode) {
       const fresh = s.data();
-      if (!room || ((fresh.uno?.v || 0) >= (room.uno?.v || 0) && (fresh.jak?.v || 0) >= (room.jak?.v || 0) && (fresh.bal?.v || 0) >= (room.bal?.v || 0)) || fresh.round !== room.round || fresh.phase !== room.phase) room = fresh;
+      if (!room || ((fresh.uno?.v || 0) >= (room.uno?.v || 0) && (fresh.jak?.v || 0) >= (room.jak?.v || 0) && (fresh.bal?.v || 0) >= (room.bal?.v || 0) && (fresh.dom?.v || 0) >= (room.dom?.v || 0)) || fresh.round !== room.round || fresh.phase !== room.phase) room = fresh;
       ["room", "secret", "votes", "rchat", "rx", "umoves", "hdone", "dguess", "dcanvas", "priv"].forEach(k => off(k));
       if (isHost() && room.phase === "uno") { UNO.st = null; UNO.busy = false; UNO.queue = []; ui.unoKickV = null; }
       if (isHost() && room.phase === "jak") { JAK.st = null; JAK.busy = false; JAK.queue = []; ui.jKickV = null; }
+      if (isHost() && room.phase === "dom") { DOM.st = null; DOM.busy = false; DOM.queue = []; ui.dKickV = null; }
       if (isHost() && room.phase === "bal") { BAL.st = null; BAL.busy = false; BAL.queue = []; ui.bKickV = null; }
       enterRoom(roomCode, true);
       if (screen === "room") render(false);
@@ -972,7 +975,7 @@ function enterRoom(code, keep = false) {
 }
 function exitRoomLocal(msg) {
   clearInterval(ui.pingTimer); ui.pingTimer = null;
-  off("room"); off("secret"); off("votes"); off("rchat"); off("rx"); off("hdone"); off("umoves"); off("priv"); off("dguess"); off("dcanvas"); DRAWS.strokes = []; DRAWS.sRound = 0; UNO.st = null; UNO.processed = {}; JAK.st = null; JAK.processed = {}; clearInterval(ui.hTimer); ui.hTimer = null;
+  off("room"); off("secret"); off("votes"); off("rchat"); off("rx"); off("hdone"); off("umoves"); off("priv"); off("dguess"); off("dcanvas"); DRAWS.strokes = []; DRAWS.sRound = 0; UNO.st = null; UNO.processed = {}; JAK.st = null; JAK.processed = {}; DOM.st = null; DOM.processed = {}; clearInterval(ui.hTimer); ui.hTimer = null;
   roomChat = []; closeChatPanel(); ui.chatSeen = 0; clearPlaying(); document.getElementById("rxBar")?.remove();
   room = null; roomCode = null; votes = {}; secret = null;
   if (msg) toast(msg);
@@ -1372,7 +1375,7 @@ function unoTimerStart() {
 // شاشة اللعب كاملة بدون سكرول: نصغّر اللوح لين يدخل هو والأوراق في الشاشة
 addEventListener("resize", () => fitGame());
 function fitGame() {
-  const sec = V.querySelector("section.jak, section.bal"); document.body.classList.toggle("ingame", !!sec); if (!sec) return;
+  const sec = V.querySelector("section.jak, section.bal, section.dom"); document.body.classList.toggle("ingame", !!sec); if (!sec) return;
   const board = sec.querySelector(".jstage, .btable"), hand = sec.querySelector(".uhand"); if (!board || !hand) return;
   board.style.maxWidth = "";
   const vh = window.visualViewport?.height || window.innerHeight;
@@ -1501,8 +1504,8 @@ const isBot = u => !!room?.players?.[u]?.bot;
 const BOT_NAMES = [1, 2, 3, 4, 5, 6].map(n => "نجم " + ar(n));
 async function addBot() {
   if (!isHost()) return;
-  const ps = order(), max = room.game === "bal" || room.game === "jak" ? 4 : 0;
-  if (!max) return toast("البوتات حاليًا للبلوت والجكارو");
+  const ps = order(), max = room.game === "bal" || room.game === "jak" || room.game === "dom" ? 4 : 0;
+  if (!max) return toast("البوتات حاليًا للبلوت والجكارو والضومنة");
   if (ps.length >= max) return toast("الطاولة كاملة");
   const used = new Set(ps.map(pname)), name = BOT_NAMES.find(n => !used.has(n)) || "بوت " + ar(ps.length + 1);
   const id = "bot_" + Math.random().toString(36).slice(2, 9);
@@ -1556,7 +1559,7 @@ function autoMark(g, u, mv, wasTurn) {
 }
 // نبض المضيف وقت البلوت والجكارو، ولو انقطع أكثر من دقيقة يمسك الإدارة أول لاعب حاضر
 setInterval(() => {
-  if (!room || !roomCode || !me?.uid || !["bal", "jak"].includes(room.phase)) return;
+  if (!room || !roomCode || !me?.uid || !["bal", "jak", "dom"].includes(room.phase)) return;
   const g = room[room.phase]; if (!g || g.winner != null) return;
   if (isHost()) { if (Date.now() - (ui.hbAt || 0) > 30000) { ui.hbAt = Date.now(); updateDoc(roomRef(), { hb: serverTimestamp() }).catch(() => {}); } return; }
   const hb = room.hb?.toMillis?.(); if (!hb || Date.now() - hb < 80000) return;
@@ -1596,6 +1599,18 @@ function botTick() {
       jakProcess([{ u, mv: { round: room.round, seq: (JAK.processed[u] || 0) + 1, auto: 1, ...mv } }]);
     }, 1300 + Math.random() * 900);
   }
+}
+function botTickDom() {
+  if (!isHost() || room?.phase !== "dom") return;
+  const g = room.dom; if (!g || g.winner != null || g.phase !== "play") return;
+  const u = g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === "d" + g.v) return;
+  ui.botKey = "d" + g.v;
+  setTimeout(async () => {
+    if (room?.phase !== "dom" || room.dom?.v !== g.v) return;
+    await domLoadHost(); if (!DOM.st) return;
+    const gg = domState(), k = gg.order.indexOf(u), b = dBot(gg, DOM.st.hands[k] || []);
+    domProcess([{ u, mv: { round: room.round, seq: (DOM.processed[u] || 0) + 1, auto: 1, ...(b ? { type: "play", card: b.t, color: b.s } : { type: "pass", card: "", color: "" }) } }]);
+  }, 1000 + Math.random() * 800);
 }
 /* ================= بلوت ================= */
 const BAL = { st: null, processed: {}, busy: false, queue: [] };
@@ -2036,8 +2051,138 @@ function jakTimerStart() {
     if (over > 8 && ui.jStallV !== g.v) { ui.jStallV = g.v; if (isHost()) ui.jKickV = null; resyncRoom("stall"); }
   }, 500);
 }
+/* ================= ضومنة (المضيف يقرر) ================= */
+// القوانين في domino.js. Firestore ما يقبل مصفوفة داخل مصفوفة، فالسلسلة تنحفظ نصوص "ab" ونرجعها أرقام وقت القراءة
+const DOM = { st: null, processed: {}, busy: false, queue: [] };
+const DOM_T = 20, DOM_NEXT = 6;
+const domPack = g => ({ ...g, L: (g.L || []).map(p => "" + p[0] + p[1]), R: (g.R || []).map(p => "" + p[0] + p[1]), res: g.res ? { ...g.res, hands: (g.res.hands || []).map(h => h.join(",")) } : null });
+const domUnpack = G => G && ({ ...G, L: (G.L || []).map(s => [+s[0], +s[1]]), R: (G.R || []).map(s => [+s[0], +s[1]]), res: G.res ? { ...G.res, hands: (G.res.hands || []).map(s => s ? s.split(",") : []) } : null });
+const domState = () => room?.dom ? domUnpack(JSON.parse(JSON.stringify(room.dom))) : null;
+const dTn = t => ar(t[0]) + "|" + ar(t[1]);
+const domNm = u => atn(room?.names?.[u] || pname(u));
+async function startDom() {
+  const ps = order();
+  if (ps.length !== 2 && ps.length !== 4) return toast("الضومنة تنلعب ٢ أو ٤ لاعبين");
+  const ord = shuffle(ps), { g, hands } = dNewGame(ord, shuffle);
+  const round = (room.round || 0) + 1, names = {}; ps.forEach(u => names[u] = pname(u));
+  g.last = `بدأت اللعبة! يبدأ @${names[ord[g.turn]]} بالـ ${dTn(g.first)}`;
+  DOM.st = { hands }; DOM.processed = {};
+  const b = writeBatch(db);
+  ord.forEach((u, k) => b.set(doc(db, "rooms", roomCode, "secrets", u), { round, role: "dom", hand: hands[k] }));
+  b.set(doc(db, "rooms", roomCode, "hidden", "dom"), { round, hands: Object.fromEntries(ord.map((u, k) => [u, hands[k]])), processed: {} });
+  b.update(roomRef(), { game: "dom", phase: "dom", round, roundPlayers: ps, names, dom: domPack(g), result: null });
+  try { await b.commit(); } catch (e) { console.error(e); toast("ما قدرنا نبدأ الضومنة"); }
+}
+async function domLoadHost() {
+  if (DOM.st || !isHost()) return;
+  const h = await getDoc(doc(db, "rooms", roomCode, "hidden", "dom")).catch(() => null);
+  if (h?.exists() && h.data().round === room.round) { const d = h.data(), ord = room.dom?.order || []; DOM.st = { hands: ord.map(u => [...(d.hands?.[u] || [])]) }; DOM.processed = d.processed || {}; }
+}
+async function domProcess(list) {
+  if (!isHost() || room?.phase !== "dom") return;
+  DOM.queue.push(...list);
+  if (DOM.busy) return;
+  DOM.busy = true;
+  try {
+    await domLoadHost();
+    while (DOM.queue.length) {
+      const { u, mv } = DOM.queue.shift();
+      if (!DOM.st || mv.round !== room.round || room.phase !== "dom") continue;
+      const g = domState(), ord = g.order, b = writeBatch(db);
+      let changed = [];
+      if (mv.type === "next") {
+        // جولة جديدة بعد ما تبان النتيجة
+        if (g.phase !== "res" || g.winner != null || g.hand !== mv.hand) continue;
+        DOM.st.hands = dNextHand(g, shuffle); changed = [...ord];
+        g.last = `🁢 الجولة ${ar(g.hand)}: يبدأ ${domNm(ord[g.turn])}`;
+      } else {
+        if ((DOM.processed[u] || 0) >= mv.seq) continue;
+        DOM.processed[u] = mv.seq;
+        const k = ord.indexOf(u), wasTurn = k === g.turn;
+        if (mv.type === "back") { if (g.auto?.[u]) { delete g.auto[u]; if (g.miss) g.miss[u] = 0; g.last = (g.last || "") + ` · 👋 رجع ${domNm(u)}`; g.v++; room.dom = domPack(g); await updateDoc(roomRef(), { dom: room.dom }).catch(e => console.error(e)); } continue; }
+        if (k < 0) continue;
+        const m = mv.type === "play" ? { type: "play", t: mv.card, s: mv.color } : { type: mv.type };
+        const info = dApply(g, DOM.st.hands, k, m);
+        if (!info) continue;
+        const who = domNm(u);
+        g.last = info.pass ? (mv.type === "kick" ? `${who} خلص وقته ⏰ وباس` : `${who} باس ✋`) : `${who} نزّل ${dTn(info.t)}${mv.type === "kick" ? " ⏰" : ""}`;
+        if (info.end) g.last = dResText(g, x => domNm(x));
+        if (g.winner != null) g.last = `🏆 ${dTeamName(g, g.winner, x => domNm(x))} ${g.duo ? "فاز" : "فازوا"} بالضومنة!`;
+        autoMark(g, u, mv, wasTurn);
+        changed = [u];
+      }
+      changed.forEach(x => b.set(doc(db, "rooms", roomCode, "secrets", x), { round: room.round, role: "dom", hand: DOM.st.hands[ord.indexOf(x)] || [] }));
+      b.set(doc(db, "rooms", roomCode, "hidden", "dom"), { round: room.round, hands: Object.fromEntries(ord.map((x, k) => [x, DOM.st.hands[k] || []])), processed: DOM.processed });
+      const upd = { dom: domPack(g), hb: serverTimestamp() }; ui.hbAt = Date.now();
+      if (g.winner != null) {
+        const scores = { ...(room.scores || {}) };
+        ord.forEach((x, k) => { if (dTeamOf(g, k) === g.winner) scores[x] = (scores[x] || 0) + 1; });
+        upd.scores = scores; upd.phase = "domend";
+      }
+      b.update(roomRef(), upd);
+      const prev = room.dom, prevPhase = room.phase;
+      room.dom = upd.dom; if (upd.phase) room.phase = upd.phase;
+      try { await b.commit(); }
+      catch (e) { room.dom = prev; room.phase = prevPhase; if (u !== "__next") delete DOM.processed[u]; DOM.st = null; throw e; }
+    }
+  } catch (e) { console.error(e); DOM.busy = false; DOM.queue = []; setTimeout(() => resyncRoom("commit"), 800); return; }
+  DOM.busy = false;
+}
+// لو طلع لاعب: بوت يكمل عنه، ولو ما بقى أحد حقيقي تنتهي
+function domCleanup() {
+  const g = domState(); if (!g || g.winner != null || DOM.busy || ui.domCleaning) return;
+  const gone = g.order.filter(u => !room.players[u] && !g.auto?.[u]);
+  if (!gone.length) return;
+  ui.domCleaning = true;
+  const g2 = JSON.parse(JSON.stringify(g)); g2.v++;
+  const names = gone.map(u => domNm(u)).join(" و ");
+  if (g.order.some(u => room.players[u] && !isBot(u))) { g2.auto = g2.auto || {}; gone.forEach(u => g2.auto[u] = 1); g2.last = `طلع ${names} 🤖 وبوت يكمل عنه لين يرجع`; setRoom({ dom: domPack(g2) }).finally(() => ui.domCleaning = false); return; }
+  g2.end = "left"; g2.last = `طلع ${names} من اللعبة، انتهت`;
+  setRoom({ dom: domPack(g2), phase: "domend" }).finally(() => ui.domCleaning = false);
+}
+function watchDomMoves() {
+  sub("umoves", onSnapshot(collection(db, "rooms", roomCode, "moves"), q => {
+    const list = [];
+    q.forEach(d => { const mv = d.data(); if (mv.round === room?.round && (DOM.processed[d.id] || 0) < mv.seq) list.push({ u: d.id, mv }); });
+    list.sort((a, b) => a.mv.seq - b.mv.seq);
+    if (list.length) domProcess(list);
+  }, err));
+}
+async function domMove(type, t, s) {
+  const g = room?.dom; if (!g) return;
+  ui.dWait = g.v; const v0 = g.v, mv = { round: room.round, seq: Date.now(), type, card: t || "", color: s || "" };
+  setTimeout(() => { if (ui.dWait === v0 && room?.dom?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
+  setTimeout(() => { if (ui.dWait === v0) { ui.dWait = null; resyncRoom("move"); render(false); } }, 9000);
+  try { await setDoc(doc(db, "rooms", roomCode, "moves", me.uid), mv); }
+  catch (e) { console.error(e); ui.dWait = null; toast("ما انرسلت الحركة، جرّب مرة ثانية"); }
+  render(false);
+}
+function domTimeLeft(g) {
+  if (!ui.dSeen || ui.dSeen.v !== g.v || ui.dSeen.round !== room.round) ui.dSeen = { v: g.v, round: room.round, t: Date.now() };
+  const dur = g.phase === "res" ? DOM_NEXT : DOM_T;
+  return { dur, left: Math.max(0, dur - (Date.now() - ui.dSeen.t) / 1000) };
+}
+function domTimerStart() {
+  if (ui.dTimer) return;
+  ui.dTimer = setInterval(() => {
+    const g = room?.dom;
+    if (screen !== "room" || room?.phase !== "dom" || !g) { clearInterval(ui.dTimer); ui.dTimer = null; return; }
+    if (g.winner != null) return;
+    const { left, dur } = domTimeLeft(g);
+    const el = document.getElementById("dSec");
+    if (el) { el.textContent = "⏱ " + ar(Math.ceil(left)); el.classList.toggle("hot", left <= 6 && g.phase === "play"); }
+    if (left <= 0 && isHost() && ui.dKickV !== g.v) {
+      ui.dKickV = g.v;
+      if (g.phase === "res") domProcess([{ u: "__next", mv: { round: room.round, type: "next", hand: g.hand } }]);
+      else { const u = g.order[g.turn]; domProcess([{ u, mv: { round: room.round, seq: (DOM.processed[u] || 0) + 1, type: "kick" } }]); }
+    }
+    const over = (Date.now() - ui.dSeen.t) / 1000 - dur;
+    const uh = document.getElementById("dHost"); if (uh) uh.hidden = !(over > 12);
+    if (over > 8 && ui.dStallV !== g.v) { ui.dStallV = g.v; if (isHost()) ui.dKickV = null; resyncRoom("stall"); }
+  }, 500);
+}
 // نقاط الخبرة: كل ما تخلص جولة لعبت فيها
-const END_PHASES = { balend: "bal", jakend: "jak", kend: "kal", result: "imp", hres: "hhnj", unoend: "uno", mresult: "most", wres: "who", tres: "tf", dres: "draw", qres: "qad" };
+const END_PHASES = { balend: "bal", jakend: "jak", domend: "dom", kend: "kal", result: "imp", hres: "hhnj", unoend: "uno", mresult: "most", wres: "who", tres: "tf", dres: "draw", qres: "qad" };
 /* ================= ملخص الجلسة ================= */
 function trackSession() {
   if (!room || !roomCode) return;
@@ -2068,13 +2213,14 @@ function sessHighlight(s) {
   }
   else if (ph === "balend" && room.bal?.winner != null) h = { w: 2, t: `🃏 فريق ${(room.bal.order || []).filter((u, k) => teamOf(k) === room.bal.winner).map(u => atn(pname(u))).join(" و ")} فاز بالبلوت` };
   else if (ph === "jakend" && room.jak?.winner != null) h = { w: 2, t: `🎲 ${jakTeamName(room.jak, room.jak.winner)} فازوا بالجكارو` };
+  else if (ph === "domend" && room.dom?.winner != null) { const dg = domState(); h = { w: 2, t: `🁫 ${dTeamName(dg, dg.winner, nm)} ${dg.duo ? "فاز" : "فازوا"} بالضومنة` }; }
   else if (ph === "unoend" && room.uno?.winner) h = { w: 2, t: `🃏 ${nm(room.uno.winner)} قهركم بالأونو` };
   else if (ph === "mresult" && room.prompt) { const top = topOf(r.tally || {}, roundPlayers()); if (top.length === 1) h = { w: 2, t: `👀 ${nm(top[0])} أكثر واحد ${room.prompt}` }; }
   else if (ph === "qres" && r.killer) h = r.caught ? { w: 2, t: `🕵️ انكشف ${nm(r.killer)} في قضية «${r.title}»` } : { w: 3, t: `😈 ${nm(r.killer)} كان ${r.bad} ونجا منكم` };
   else if (ph === "kend" && r.win) h = { w: 1, t: `🔤 فاز الفريق ${kTeamName(r.win)} في كمّل الكلمة` };
   if (h) s.hl.push({ ...h, i: s.hl.length });
 }
-const GAME_OF = { bal: "bal", jak: "jak", imp: "imp", hhnj: "hhnj", uno: "uno", most: "most", who: "who", tf: "tf", draw: "draw", qad: "qad" };
+const GAME_OF = { bal: "bal", jak: "jak", dom: "dom", imp: "imp", hhnj: "hhnj", uno: "uno", most: "most", who: "who", tf: "tf", draw: "draw", qad: "qad" };
 function sessionData(s = ui.sess) {
   if (!s || !s.rounds.size) return null;
   const rows = Object.entries(s.names).map(([u, n]) => ({ u, n, p: s.scores[u] || 0 })).sort((x, y) => y.p - x.p);
@@ -2137,7 +2283,7 @@ function monUpdate(game, won) {
   const ks = Object.keys(m.p); if (ks.length > 25) ks.sort((a, b) => m.p[a].c - m.p[b].c).slice(0, ks.length - 25).forEach(k => delete m.p[k]);
   out.mon = m; return out;
 }
-const WTITLE = { imp: ["المحقق 🕵️", "الدخيل الغامض 🎭"], most: ["نجم الشلة ⭐", "نجم الشلة ⭐"], kal: ["ملك الكلمات 🔤", "ملك الكلمات 🔤"], draw: ["فنان روق 🎨", "رسّام الشلة 🖍️"], uno: ["ملك الأونو 🃏", "صاحب الحظ 🃏"], jak: ["ملك الجكارو 🎲", "ملك الجكارو 🎲"], hhnj: ["سريع البديهة ⚡", "سريع البديهة ⚡"], who: ["قارئ الأفكار 🔮", "قارئ الأفكار 🔮"], tf: ["كاشف الكذب 🤥", "ملك الكذب 🤥"] };
+const WTITLE = { imp: ["المحقق 🕵️", "الدخيل الغامض 🎭"], most: ["نجم الشلة ⭐", "نجم الشلة ⭐"], kal: ["ملك الكلمات 🔤", "ملك الكلمات 🔤"], draw: ["فنان روق 🎨", "رسّام الشلة 🖍️"], uno: ["ملك الأونو 🃏", "صاحب الحظ 🃏"], jak: ["ملك الجكارو 🎲", "ملك الجكارو 🎲"], dom: ["ملك الضومنة 🁫", "ملك الضومنة 🁫"], hhnj: ["سريع البديهة ⚡", "سريع البديهة ⚡"], who: ["قارئ الأفكار 🔮", "قارئ الأفكار 🔮"], tf: ["كاشف الكذب 🤥", "ملك الكذب 🤥"] };
 function wrapData(m, mine = true) {
   if (!m?.r) return null;
   const games = Object.entries(m.g || {}).sort((a, b) => b[1] - a[1]), top = games[0], rate = m.w / m.r, days = (m.d || []).length;
@@ -2166,8 +2312,8 @@ async function awardXp() {
   ui.xpBase.done.add(key);
   if (!(room.roundPlayers || []).includes(me.uid)) return;
   const gained = Math.max(0, myScore - ui.xpBase.score); ui.xpBase.score = myScore;
-  const won = game === "bal" ? room.bal?.winner != null && teamOf((room.bal.order || []).indexOf(me.uid)) === room.bal.winner : game === "jak" ? room.jak?.winner != null && jTeamOf(room.jak, room.jak.seats?.[me.uid] ?? -1) === room.jak.winner : game === "uno" ? room.uno?.winner === me.uid : game === "hhnj" ? !!room.result?.rows?.[me.uid]?.win : gained > 0;
-  const base = Math.min(45, 10 + Math.min(gained, 4) * 5 + ((game === "uno" || game === "jak") && won ? 15 : 0));
+  const won = game === "bal" ? room.bal?.winner != null && teamOf((room.bal.order || []).indexOf(me.uid)) === room.bal.winner : game === "jak" ? room.jak?.winner != null && jTeamOf(room.jak, room.jak.seats?.[me.uid] ?? -1) === room.jak.winner : game === "dom" ? room.dom?.winner != null && dTeamOf(room.dom, (room.dom.order || []).indexOf(me.uid)) === room.dom.winner : game === "uno" ? room.uno?.winner === me.uid : game === "hhnj" ? !!room.result?.rows?.[me.uid]?.win : gained > 0;
+  const base = Math.min(45, 10 + Math.min(gained, 4) * 5 + ((game === "uno" || game === "jak" || game === "dom") && won ? 15 : 0));
   const boost = vipOn(me) && !STAFF(me.username);
   const sahra = sahraOn() && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot);
   const add = (boost ? Math.min(68, Math.round(base * 1.5)) : base) + (sahra ? SAHRA_XP : 0);
@@ -2710,6 +2856,8 @@ function shareData() {
   } else if (room.phase === "hres") {
     const rows = r.rows || {}, best = Object.keys(rows).sort((a, b) => rows[b].total - rows[a].total)[0];
     d.head = "إنسان حيوان نبات جماد · حرف " + room.letter; d.names = best ? [pname(best)] : []; d.sub = best ? `أعلى نقاط بالجولة: ${ar(rows[best].total)}` : "";
+  } else if (room.phase === "domend") {
+    const g = domState(); d.head = "فازوا بالضومنة 🏆"; d.names = winUids(); d.sub = g ? `النتيجة ${ar(Math.max(...g.sc))} - ${ar(Math.min(...g.sc))}` : "";
   } else if (room.phase === "unoend") {
     d.head = "فاز بأونو روق 🏆"; d.names = room.uno?.winner ? [pname(room.uno.winner)] : [];
   } else if (room.phase === "wres") {
@@ -2852,6 +3000,7 @@ function winUids() {
   const ps = order(), r = room?.result || {};
   if (room.phase === "balend") { const g = room.bal; return g?.winner == null ? [] : (g.order || []).filter((u, k) => teamOf(k) === g.winner); }
   if (room.phase === "jakend") { const g = room.jak; return g?.winner == null ? [] : (g.order || []).filter(u => jTeamOf(g, g.seats[u]) === g.winner); }
+  if (room.phase === "domend") { const g = room.dom; return g?.winner == null ? [] : (g.order || []).filter((u, k) => dTeamOf(g, k) === g.winner); }
   if (room.phase === "unoend") return room.uno?.winner ? [room.uno.winner] : [];
   if (room.phase === "hres") { const rows = r.rows || {}, ids = Object.keys(rows); const max = Math.max(0, ...ids.map(u => rows[u].total || 0)); return max > 0 ? ids.filter(u => rows[u].total === max) : []; }
   if (room.phase === "kend") { const win = r.win; return win && room.k ? kMembers(room.k.teams, win) : []; }
@@ -4296,7 +4445,7 @@ async function pollPubPlay(force) {
   catch (e) { console.error(e); pubPlay = []; }
   if (screen === "pub") render(false);
 }
-const PUB_GAMES = ["bal", "jak", "uno", "imp", "draw", "qad", "kal", "most", "who", "tf", "hhnj"].filter(g => GAMES[g] && CATALOG.find(c => c.id === g)?.online);
+const PUB_GAMES = ["bal", "jak", "dom", "uno", "imp", "draw", "qad", "kal", "most", "who", "tf", "hhnj"].filter(g => GAMES[g] && CATALOG.find(c => c.id === g)?.online);
 const pubWaiting = () => { const now = Date.now(); return (pubRooms || []).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && Object.keys(r.players || {}).length < maxPlayers(r.game)); };
 const pubOneLeft = r => { const n = Object.keys(r.players || {}).length; return n === minPlayers(r.game) - 1 || (maxPlayers(r.game) <= 4 && n === maxPlayers(r.game) - 1); };
 // بعد جولة في غرفة خاصة: اقتراح خفيف «تكمل مع ناس جدد؟» إذا فيه غرف عامة تنتظر (مو للمضيف عشان ما تنحذف غرفة الشلة)
@@ -4898,8 +5047,8 @@ function promoBlock() {
   if (!pimg) return ""; const plink = promo && /^https:\/\//.test(promo.link || "") ? promo.link : "";
   return plink ? `<a class="promo" href="${esc(plink)}" target="_blank" rel="noopener"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></a>` : `<div class="promo"><img src="${esc(pimg)}" alt="${esc(promo.alt || "إعلان روق")}"></div>`;
 }
-const NEW_GAMES = ["qad", "bal"]; // «جديد» على لعبتين بس
-const gMax = id => id === "uno" || id === "qad" ? 8 : id === "jak" || id === "bal" ? 4 : 12;
+const NEW_GAMES = ["dom", "qad"]; // «جديد» على لعبتين بس
+const gMax = id => id === "uno" || id === "qad" ? 8 : id === "jak" || id === "bal" || id === "dom" ? 4 : 12;
 // لعبة اليوم: تتغير كل يوم
 const featGame = () => { const on = CATALOG.filter(g => g.online); return on[Math.floor(Date.parse(dayKey(Date.now())) / 864e5) % on.length]; };
 let pubHome = null, pubHomeAt = 0;
@@ -5491,13 +5640,15 @@ VIEWS.room = () => {
   if (!room) { V.innerHTML = `<div class="spinner" aria-label="جاري التحميل"></div>`; return; }
   if (room.phase === "hq") { if (!subs.has("hdone")) watchHhnjDone(); } else if (subs.has("hdone")) { off("hdone"); ui.hDoneCount = 0; }
   awardXp(); entranceCheck(); trackSession();
-  if (room.phase === "uno" && isHost()) { if (!subs.has("umoves")) watchUnoMoves(); unoCleanup(); } else if (room.phase !== "jak" && room.phase !== "bal" && subs.has("umoves")) off("umoves");
+  if (room.phase === "uno" && isHost()) { if (!subs.has("umoves")) watchUnoMoves(); unoCleanup(); } else if (room.phase !== "jak" && room.phase !== "bal" && room.phase !== "dom" && subs.has("umoves")) off("umoves");
   if (room.phase !== "uno" && room.phase !== "unoend") { UNO.st = null; UNO.processed = {}; }
   if (room.phase === "jak" && isHost()) { if (!subs.has("umoves")) watchJakMoves(); jakCleanup(); }
   if (room.phase === "bal" && isHost()) { if (!subs.has("umoves")) watchBalMoves(); balCleanup(); }
-  botTick();
+  if (room.phase === "dom" && isHost()) { if (!subs.has("umoves")) watchDomMoves(); domCleanup(); }
+  botTick(); botTickDom();
   if (room.phase !== "bal" && room.phase !== "balend") { BAL.st = null; BAL.processed = {}; }
   if (room.phase !== "jak" && room.phase !== "jakend") { JAK.st = null; JAK.processed = {}; }
+  if (room.phase !== "dom" && room.phase !== "domend") { DOM.st = null; DOM.processed = {}; }
   const host = isHost();
   if (host) { const want = !!room.public && room.phase === "lobby"; if (!!room.listed !== want) setRoom({ listed: want, ping: Date.now(), hostName: me.username }); }
   if (host && (room.phase === "wq" || room.phase === "tw")) { if (!subs.has("priv")) watchPriv(); } else if (subs.has("priv")) off("priv");
@@ -5592,9 +5743,9 @@ const ROOM_VIEWS = {
     const ps = order(), host = isHost(), n = ps.length;
     const onlineFriends = [...friends.entries()].filter(([u, f]) => isOnline(f) && !room.players[u]);
     const hasScores = ps.some(u => room.scores?.[u]);
-    const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "bal" && n > 4) || (k === "qad" && n > 8));
+    const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "dom" && n > 4) || (k === "bal" && n > 4) || (k === "qad" && n > 8));
     const gStep = d => { let i = gks.indexOf(room.game); for (let t = 0; t < gks.length; t++) { i = (i + d + gks.length) % gks.length; if (gOk(gks[i])) return gks[i]; } return room.game; };
-    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : CATALOG.find(c => c.id === room.game)?.desc || "";
+    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "dom" ? "٢ أو ٤ لاعبين (الأربعة فريقين، شريكك قدامك). أول فريق يوصل ١٠١ يفوز" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : CATALOG.find(c => c.id === room.game)?.desc || "";
     const gameSettings = room.game === "kal" ? (() => { const tm = kTeamsNow(); return `
         <div class="field"><span class="label">عدد الكلمات</span><div class="chips">${[10, 15, 20].map(v => `<button class="chip" data-kw="${v}" aria-pressed="${(room.kWords || 10) === v}">${ar(v)}</button>`).join("")}</div></div>
         <div class="field"><span class="label">وقت كل دور</span><div class="chips">${[10, 15, 20, 30].map(v => `<button class="chip" data-ks="${v}" aria-pressed="${(room.kSecs || 15) === v}">${ar(v)} ثانية</button>`).join("")}</div></div>
@@ -5611,7 +5762,7 @@ const ROOM_VIEWS = {
         <button class="lob-share" id="shareInv">${ICONS.share || "📤"} مشاركة</button></div>
       ${n < 12 ? `<button class="lob-wa" id="lobWa"><i>${ICO_WA}</i><span><b>ارسل دعوة بالواتساب</b><small>${refOk() ? "يدخلون الغرفة على طول · وكل واحد جديد = VIP أسبوع لك 👑" : "يدخلون الغرفة على طول بدون حساب"}</small></span></button>` : ""}
       <div class="lob-ps">${ps.map(u => `<div class="lob-p ${npArt(prof(u)) ? "np" : ""}">${npArt(prof(u))}<button class="lob-who" data-pf="${esc(u)}"><span class="lob-av">${u === room.host ? `<i class="lob-crown" aria-label="المضيف">👑</i>` : ""}${prof(u) ? avF(prof(u), 46) : avatar(pname(u), "", 46)}</span><span class="lob-nm${nsC(prof(u))}" dir="auto">${at(pname(u))}</span>${u === me.uid ? `<span class="lob-me">أنت</span>` : room.players[u]?.bot ? `<span class="lob-me">🤖 بوت</span>` : room.players[u]?.g ? `<span class="lob-me">ضيف</span>` : ""}</button>${host && u !== me.uid ? `<button class="lob-kick" data-kick="${esc(u)}" aria-label="اطرد ${esc(pname(u))}">✕</button>` : ""}</div>`).join("")}
-        ${n < 12 ? `<button class="lob-p lob-add" id="addInv"><span class="lob-plus">＋</span><span class="lob-nm">دعوة</span></button>${host && (room.game === "bal" || room.game === "jak") && ps.length < 4 ? `<button class="lob-add" id="addBot">🤖 أضف بوت</button>` : ""}` : ""}</div>
+        ${n < 12 ? `<button class="lob-p lob-add" id="addInv"><span class="lob-plus">＋</span><span class="lob-nm">دعوة</span></button>${host && (room.game === "bal" || room.game === "jak" || room.game === "dom") && ps.length < 4 ? `<button class="lob-add" id="addBot">🤖 أضف بوت</button>` : ""}` : ""}</div>
       ${onlineFriends.length ? `<div class="lob-fr">${onlineFriends.map(([u, f]) => `<button class="chip" data-inv="${esc(u)}"><i class="dot on"></i> اعزم ${esc(f.username)}</button>`).join("")}</div>` : ""}
       <div class="lob-game">${host ? `<button class="lob-arr" data-gs="${esc(gStep(1))}" aria-label="اللعبة الثانية">‹</button>` : ""}<b>${GAMES[room.game]}</b>${host ? `<button class="lob-arr" data-gs="${esc(gStep(-1))}" aria-label="اللعبة اللي قبل">›</button>` : ""}</div>
       ${gDesc ? `<p class="lob-desc">${esc(gDesc)}</p>` : ""}
@@ -5650,7 +5801,7 @@ const ROOM_VIEWS = {
     onAll("[data-ks]", b => setRoom({ kSecs: Number(b.dataset.ks) }));
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
     onAll("[data-imps]", b => setRoom({ imps: Number(b.dataset.imps) }));
-    on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)());
+    on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, dom: startDom, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)());
   },
 
   reveal() {
@@ -6194,6 +6345,79 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">صكّة جديدة</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
     on("again", "click", startBal);
+    on("lobby", "click", () => setRoom({ phase: "lobby" }));
+  },
+
+  dom() {
+    const g = domState(); if (!g) { V.innerHTML = `<div class="spinner"></div>`; return; }
+    const ord = g.order, n = ord.length, myK = ord.indexOf(me.uid), playing = myK >= 0;
+    const myHand = playing && secret?.round === room.round && secret.role === "dom" ? [...secret.hand].sort((a, b) => dA(a) - dA(b) || dB(a) - dB(b)) : [];
+    const turnU = ord[g.turn], myTurn = turnU === me.uid && g.winner == null && g.phase === "play";
+    const waiting = ui.dWait === g.v; if (ui.dWait && ui.dWait !== g.v) ui.dWait = null;
+    if (!ui.dk || ui.dk.v !== g.v || ui.dk.round !== room.round) ui.dk = { v: g.v, round: room.round, sel: null };
+    const live = myTurn && !waiting, ms = live ? dMoves(g, myHand) : [], okSet = new Set(ms.map(m => m.t));
+    if (ui.dk.sel && !okSet.has(ui.dk.sel)) ui.dk.sel = null;
+    const sides = ui.dk.sel ? ms.filter(m => m.t === ui.dk.sel).map(m => m.s) : null;
+    const myTeam = playing ? dTeamOf(g, myK) : 0, tm = domTimeLeft(g);
+    // النتيجة فوق: فريقنا ضد الخصم (أو كل واحد لحاله في لعبة الاثنين)
+    const teamLbl = t => g.duo ? (ord[t] === me.uid ? "أنت" : esc(pname(ord[t]))) : t === myTeam && playing ? "فريقك" : playing ? "الخصم" : "فريق " + esc(pname(ord[t]));
+    const score = `<div class="dsc">${[myTeam, 1 - myTeam].map(t => `<span class="dsc-t ${t === myTeam && playing ? "me" : ""}"><small>${teamLbl(t)}</small><b>${ar(g.sc[t] || 0)}</b></span>`).join(`<span class="dsc-to">لين ${ar(DOM_WIN)}</span>`)}</div>`;
+    // اللاعبين حول الطاولة: بترتيب الدور يبدأ من اللي بعدك
+    const others = playing ? Array.from({ length: n - 1 }, (_, i) => ord[(myK + 1 + i) % n]) : ord;
+    const seat = u => { const k = ord.indexOf(u), mate = n === 4 && playing && u !== me.uid && dTeamOf(g, k) === myTeam;
+      return `<button class="dseat ${u === turnU && g.phase === "play" && g.winner == null ? "turn" : ""} ${mate ? "mate" : ""}" data-pf="${esc(u)}"><span class="dring">${prof(u) ? avF(prof(u), 40) : avatar(pname(u), "", 40)}</span><b>${g.auto?.[u] ? "🤖 " : ""}${esc(pname(u))}${mate ? " 🤝" : ""}</b><span class="dcnt">${Array.from({ length: Math.min(7, g.cnt?.[k] ?? 0) }, () => "<i></i>").join("")}<em>${ar(g.cnt?.[k] ?? 0)}</em></span></button>`; };
+    const r = g.res;
+    const resBox = g.phase === "res" && r ? `<div class="dres pop"><b>${esc(dResText(g, u => atn(pname(u))))}</b>
+      <div class="dres-h">${ord.map((u, k) => `<span><small>${u === me.uid ? "أنت" : esc(pname(u))}: <b>${ar(handSum(r.hands[k]))}</b></small><i>${(r.hands[k] || []).map(t => dTileSVG(t)).join("") || "✔️"}</i></span>`).join("")}</div>
+      ${g.winner == null ? `<small class="hint">الجولة الجاية تبدأ بعد شوي…</small>` : ""}</div>` : "";
+    const tip = g.winner != null ? "" : g.phase === "res" ? "خلصت الجولة" : !myTurn ? `ننتظر ${at(pname(turnU))}` : waiting ? "لحظة…"
+      : !ms.length ? "ما عندك قطعة تركب 😅 قول باس" : ui.dk.sel ? "وين تحطها؟ اختار الطرف 👆" : g.first && !g.c ? `دورك! ابدأ بالـ ${dTn(g.first)}` : "دورك! اختار قطعة تتوهج 👇";
+    V.innerHTML = `<section class="dom gscreen">
+      ${gameBar()}
+      ${score}
+      <div class="dseats">${others.map(seat).join("")}</div>
+      <div class="dtable">${dBoardSVG(g, { sides })}</div>
+      ${resBox}
+      ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحين <button class="btn small" id="autoBack">ارجع العب بنفسك</button></div>` : ""}
+      <div class="ubar ${myTurn ? "mine" : ""}"><span class="ub-t">${tip}</span>${g.winner != null ? "" : `<b class="usec" id="dSec">⏱ ${ar(Math.ceil(tm.left))}</b>`}</div>
+      ${g.winner != null || g.phase !== "play" ? "" : `<div class="utime ${myTurn ? "mine" : ""}" aria-hidden="true"><i style="--s:${(tm.left / tm.dur).toFixed(3)};--d:${tm.left.toFixed(2)}s"></i></div>`}
+      <p class="ulast">${esc(g.last || "")}</p>
+      ${isHost() ? "" : `<p class="hint center uhost" id="dHost" hidden>📵 يمكن المضيف طالع من اللعبة، الدور بيمشي أول ما يرجع</p>`}
+      ${playing ? `<div class="dhand ${myTurn ? "" : "wait"}">${myHand.map(t => `<button class="dtl ${okSet.has(t) ? "ok" : myTurn && ms.length ? "no" : ""} ${ui.dk.sel === t ? "sel" : ""}" data-t="${t}" aria-label="${dTn(t)}">${dTileSVG(t, okSet.has(t))}</button>`).join("")}</div>
+        ${myTurn && !ms.length && !waiting ? `<button class="btn dpass" id="dPass">باس ✋</button>` : ""}` : `<p class="hint center">تتفرج 👀</p>`}
+      <details class="jrules" hidden><summary>قوانين الضومنة</summary><ul>
+        <li>٢٨ قطعة، كل لاعب ياخذ ٧. الأربعة فريقين: شريكك قدامك 🤝</li>
+        <li>أول جولة يبدأ اللي معه أكبر دوبل، وبعدها يبدأ الفايز</li>
+        <li>تركّب قطعة رقمها يطابق أحد الطرفين، وإذا ما عندك تقول «باس»</li>
+        <li>اللي يخلّص قطعه ياخذ فريقه مجموع نقاط اللي باقي عند الخصم</li>
+        <li>لو تسكّرت (الكل باس) يفوز الأقل نقاط وياخذ نقاط الخصم</li>
+        <li>أول فريق يوصل ${ar(DOM_WIN)} يفوز 🏆</li></ul></details>
+    </section>`;
+    domTimerStart(); requestAnimationFrame(fitGame);
+    const send = m => { ui.dk.sel = null; domMove("play", m.t, m.s); };
+    onAll("[data-t]", b => {
+      const t = b.dataset.t;
+      if (!myTurn) return toast(g.phase === "res" ? "خلصت الجولة، الجاية تبدأ بعد شوي" : "مو دورك، ننتظر @" + pname(turnU));
+      if (waiting) return;
+      if (!okSet.has(t)) return toast(ms.length ? "هالقطعة ما تركب الحين" : "ما عندك قطعة تركب، قول باس");
+      const mm = ms.filter(m => m.t === t);
+      if (mm.length === 1) return send(mm[0]);
+      ui.dk.sel = ui.dk.sel === t ? null : t; render(false);
+    });
+    onAll(".dhit", el => { const s = el.dataset.side, m = ms.find(x => x.t === ui.dk.sel && x.s === s); if (m) send(m); });
+    on("dPass", "click", () => domMove("pass"));
+  },
+
+  domend() {
+    const g = domState() || { order: [], sc: [0, 0] }, w = g.winner, ord = g.order || [];
+    const team = w != null ? ord.filter((u, k) => dTeamOf(g, k) === w) : [];
+    V.innerHTML = `<section>${statusBar()}
+      <div class="card safe pop uwin"><span class="eyebrow">انتهت الضومنة</span>
+        ${w != null ? `<div class="jwin">${team.map(u => avatar(pname(u), prof(u)?.photo, 72)).join("")}</div><span class="big" dir="ltr">${team.map(u => at(pname(u))).join(" و ")}</span><span class="hint">${team.length > 1 ? "فازوا" : "فاز"} بالضومنة 🏆🁫</span>` : `<span class="big">انتهت</span><span class="hint">${esc(g.last || "")}</span>`}</div>
+      <div class="field"><span class="label">نقاط الضومنة (لين ${ar(DOM_WIN)})</span><div class="list">${(g.duo ? [0, 1] : [0, 1]).map(t => `<div class="li"><span class="nm">${esc(dTeamName(g, t, u => pname(u)))}</span><span class="tag">${ar(g.sc?.[t] || 0)}${t === w ? " 🏆" : ""}</span></div>`).join("")}</div></div>
+      <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
+      <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">لعبة جديدة</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
+    on("again", "click", startDom);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
 
@@ -7082,3 +7306,5 @@ if (configured) {
 } else {
   go("setup");
 }
+// للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
+if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
