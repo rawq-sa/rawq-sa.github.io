@@ -1,6 +1,6 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -73,6 +73,29 @@ if (SC === "imp") {
   await sleep(1500); await unsheet(); await shot("02-daily");
   const won = await page.$(".dend"); const txt = won ? await page.$eval(".dans", e => e.textContent) : "";
   if (!won || txt !== ans) errors.push("كلمة اليوم ما انحلت: " + txt);
+} else if (SC === "qad") {
+  // قضية: نجبر آخر قضية في القائمة (نعلّم الباقي «انلعب»)، ونضيف ٣ لاعبين وهميين بالمحاكي، ونمشي القصة والأدلة لين التصويت
+  const { QCASES } = await import(path.join(HERE, "../../qadiya.js"));
+  const last = QCASES[QCASES.length - 1];
+  await page.evaluate(ids => localStorage.setItem("jalsa:seen:qad", JSON.stringify(ids)), QCASES.slice(0, -1).map(c => c.id));
+  await page.evaluate(() => window.__rawqTest?.createRoom("qad")); await sleep(1200); await unsheet();
+  await page.evaluate(async () => {
+    const m = await import("https://www.gstatic.com/__fbmock.js");
+    const p = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k));
+    for (const [i, n] of ["سعود", "نورة", "فهد"].entries()) await m.updateDoc(m.doc({ type: "db" }, p), { ["players.fake" + i]: { name: n, at: Date.now() } });
+  });
+  await sleep(800); await unsheet(); await shot("02-lobby");
+  await page.click("#start"); await sleep(1500); await unsheet();
+  const t = await page.$eval(".qcase .big", e => e.textContent).catch(() => "");
+  console.log("القضية:", t);
+  if (t !== last.title) errors.push("ما طلعت القضية الجديدة: " + t);
+  await page.click("#secretCard").catch(() => errors.push("ما فيه بطاقة شخصية")); await sleep(400); await shot("03-story");
+  await page.click("#next"); await sleep(800);
+  for (let k = 1; k < 3; k++) { await unsheet(); await page.click("#nextClue"); await sleep(700); }
+  await unsheet(); await shot("04-clues");
+  const clues = await page.$$eval(".qclue", es => es.map(e => e.textContent.trim()));
+  console.log("الأدلة:\n" + clues.join("\n"));
+  if (clues.length !== 3 || clues.some(c => /\{\d\}|undefined/.test(c))) errors.push("الأدلة فيها مشكلة");
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
