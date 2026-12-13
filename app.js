@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=38";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=39";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=3";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -7157,7 +7157,10 @@ const DN = w => String(w).replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replac
 const D_START = Date.parse("2026-11-11");
 const dailyNo = () => Math.floor((Date.parse(dayKey(Date.now())) - D_START) / 864e5) + 1;
 const DAILY_ORDER = (() => { let a = 1234567; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-  const o = DAILY.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; })();
+  // أول ١٥٢ كلمة بنفس الخلط القديم (عشان أرقام الأيام اللي فاتت ما تتغير)، والكلمات المضافة بعدها تنخلط لحالها وتجي بعد دورتها
+  const sh = o => { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const B = Math.min(152, DAILY.length), base = sh(Array.from({ length: B }, (_, i) => i));
+  return base.concat(sh(Array.from({ length: DAILY.length - B }, (_, i) => B + i))); })();
 const dailyWord = n => DAILY[DAILY_ORDER[(n - 1) % DAILY.length]];
 const D_KEYS = [["ض", "ص", "ث", "ق", "ف", "غ", "ع", "ه", "خ", "ح", "ج"], ["ش", "س", "ي", "ب", "ل", "ا", "ت", "ن", "م", "ك", "ط"], ["⏎", "ذ", "ر", "ز", "و", "د", "ظ", "⌫"]];
 function dScore(guess, answer) {

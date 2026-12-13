@@ -1,6 +1,6 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
-// السيناريو: smoke (الرئيسية بس) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -59,6 +59,20 @@ if (SC === "imp") {
   const dup = words.filter((w, i) => words.indexOf(w) !== i);
   console.log("كلمات:", words.join("، "));
   if (dup.length) errors.push("كلمات تكررت: " + dup.join("، "));
+} else if (SC === "daily") {
+  // كلمة اليوم: نحسب كلمة اليوم بنفس طريقة التطبيق ونكتبها بالكيبورد، لازم يطلع «فزت»
+  const { DAILY } = await import(path.join(HERE, "../../content.js"));
+  let a = 1234567; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const sh = o => { for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const B = Math.min(152, DAILY.length), ord = sh(Array.from({ length: B }, (_, i) => i)).concat(sh(Array.from({ length: DAILY.length - B }, (_, i) => B + i)));
+  const dk = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10), n = Math.floor((Date.parse(dk) - Date.parse("2026-11-11")) / 864e5) + 1;
+  const ans = DAILY[ord[(n - 1) % DAILY.length]], A = ans.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+  console.log("كلمة اليوم #" + n + ":", ans, "· الكلمات:", DAILY.length);
+  await page.evaluate(() => window.__rawqTest.go("daily")); await sleep(600); await unsheet();
+  for (const c of [...A, "⏎"]) { await page.click(`[data-dk="${c}"]`); await sleep(120); }
+  await sleep(1500); await unsheet(); await shot("02-daily");
+  const won = await page.$(".dend"); const txt = won ? await page.$eval(".dans", e => e.textContent) : "";
+  if (!won || txt !== ans) errors.push("كلمة اليوم ما انحلت: " + txt);
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
