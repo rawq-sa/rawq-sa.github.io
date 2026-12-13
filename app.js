@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT } from "./content.js?v=41";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA } from "./content.js?v=42";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=4";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -6531,6 +6531,8 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
       ${mineTurn ? (sent ? `<div class="card safe pop"><span class="mid">انرسلت ✓</span><span class="hint">ننتظر تطلع للكل…</span></div>`
         : `<div><h2>دورك! 🎤</h2><p class="lead">اكتب شي عن نفسك، صح أو كذب، وخلهم يخمّنون.</p></div>
         <form class="wform" id="tF" autocomplete="off">
+          <div class="row"><button type="button" class="btn ghost" id="tIdea">💡 ما جاتك فكرة؟</button></div>
+          <p class="hint" id="tIdeaT" ${ui.tIdea?.round === room.round ? "" : "hidden"}>قول شي عن: <b>${esc(ui.tIdea?.round === room.round ? ui.tIdea.t : "")}</b></p>
           <textarea class="txt" id="tIn" rows="3" maxlength="120" dir="auto" placeholder="مثال: مرة نمت بالمطار يومين"></textarea>
           <p class="hint">وش الصدق؟ اختر عشان ترسل:</p>
           <div class="row"><button type="button" class="btn good" data-truth="1">صح ✅</button><button type="button" class="btn danger" data-truth="0">كذب ❌</button></div>
@@ -6539,6 +6541,7 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
       <div class="foot">${isHost() && !mineTurn ? `<button class="btn ghost" id="tSkip">${atL(teller)} تأخر؟ اللي بعده</button>` : ""}${leaveBtn()}</div></section>`;
     if (ui.tDraft && ui.tDraft.round === room.round) { const t = document.getElementById("tIn"); if (t && !t.value) t.value = ui.tDraft.t; }
     on("tIn", "input", e => ui.tDraft = { round: room.round, t: e.target.value });
+    on("tIdea", "click", () => { ui.tIdea = { round: room.round, t: fresh("tfi", TFIDEA) }; const h = document.getElementById("tIdeaT"); if (h) { h.hidden = false; h.querySelector("b").textContent = ui.tIdea.t; } document.getElementById("tIn")?.focus(); });
     onAll("[data-truth]", async b => {
       const t = cleanMsg(document.getElementById("tIn").value).slice(0, 120);
       if (!t) return toast("اكتب الجملة أول");
@@ -7078,9 +7081,11 @@ VIEWS["l-tf"] = () => {
   const next = () => { L.tf = { turn: (teller + 1) % L.count, stage: "say" }; render(true); };
   if (t.stage === "say") {
     V.innerHTML = `<section><div><h2>صح ولا خطأ</h2><p class="lead">واحد يقول شي عن نفسه، والباقين يخمّنون: صادق ولا يكذب؟</p></div>
-      <div class="card prompt pop tf-card"><span class="eyebrow">الدور على</span><span class="big">${esc(lname(teller))} 🎤</span><span class="hint">قول شي عن نفسك بصوت عالي، صح أو كذب. وحاول لا تفضح نفسك بوجهك 😏</span></div>
+      <div class="card prompt pop tf-card"><span class="eyebrow">الدور على</span><span class="big">${esc(lname(teller))} 🎤</span><span class="hint">قول شي عن نفسك بصوت عالي، صح أو كذب. وحاول لا تفضح نفسك بوجهك 😏</span>${t.idea ? `<span class="hint" id="lIdeaT">قول شي عن: <b>${esc(t.idea)}</b></span>` : ""}</div>
+      <div class="row"><button type="button" class="btn ghost" id="lIdea">💡 ما جاتك فكرة؟</button></div>
       <div class="foot"><button class="btn" id="cv">قالها، صوّتوا!</button><button class="btn ghost" id="sk">تخطّى دوره</button></div></section>`;
     on("sk", "click", next);
+    on("lIdea", "click", () => { t.idea = fresh("tfi", TFIDEA); render(false); });
     on("cv", "click", e => {
       const btn = e.currentTarget, card = V.querySelector(".tf-card"); btn.disabled = true;
       let n = 3; card.innerHTML = `<span class="eyebrow">على العد الكل يأشر</span><span class="count">${ar(n)}</span><span class="hint">👍 صح · 👎 كذب</span>`;

@@ -1,6 +1,6 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -96,6 +96,39 @@ if (SC === "imp") {
   const clues = await page.$$eval(".qclue", es => es.map(e => e.textContent.trim()));
   console.log("الأدلة:\n" + clues.join("\n"));
   if (clues.length !== 3 || clues.some(c => /\{\d\}|undefined/.test(c))) errors.push("الأدلة فيها مشكلة");
+} else if (SC === "tf") {
+  // صح ولا خطأ: زر «💡 ما جاتك فكرة؟» يطلع موضوع (أونلاين بغرفة مع لاعب وهمي، وبالجوال الواحد)
+  const { TFIDEA } = await import(path.join(HERE, "../../content.js"));
+  await page.evaluate(() => window.__rawqTest?.createRoom("tf")); await sleep(1200); await unsheet();
+  await page.evaluate(async () => {
+    const m = await import("https://www.gstatic.com/__fbmock.js");
+    const p = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k));
+    await m.updateDoc(m.doc({ type: "db" }, p), { "players.fake0": { name: "سعود", at: Date.now() } });
+  });
+  await sleep(800); await unsheet();
+  await page.click("#start"); await sleep(1200); await unsheet();
+  for (let k = 0; k < 3 && !(await page.$("#tIdea")); k++) { const sk = await page.$("#tSkip"); if (!sk) break; await sk.click(); await sleep(300); await sk.click().catch(() => {}); await page.click("#tSkip").catch(() => {}); await sleep(1000); await unsheet(); }
+  if (!(await page.$("#tIdea"))) errors.push("ما طلع زر الفكرة أونلاين");
+  else {
+    await page.click("#tIdea"); await sleep(300);
+    const a = await page.$eval("#tIdeaT b", e => e.textContent);
+    await page.fill("#tIn", "مرة نمت بالمطار"); await page.click("#tIdea"); await sleep(300);
+    const b = await page.$eval("#tIdeaT b", e => e.textContent), keep = await page.$eval("#tIn", e => e.value);
+    console.log("أونلاين:", a, "←", b);
+    if (!TFIDEA.includes(a) || !TFIDEA.includes(b) || a === b) errors.push("الفكرة أونلاين غلط");
+    if (keep !== "مرة نمت بالمطار") errors.push("الفكرة مسحت الكتابة");
+    await unsheet(); await shot("02-tf-online");
+  }
+  await page.evaluate(() => { localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); window.__rawqTest.go("l-tf"); }); await sleep(600); await unsheet();
+  if (!(await page.$("#lIdea"))) errors.push("ما طلع زر الفكرة بالجوال الواحد");
+  else {
+    // طلع موضوعين أونلاين، فالباقي (٤٨) لازم يطلع كله بدون تكرار
+    const seen = [], N = TFIDEA.length - 2;
+    for (let k = 0; k < N; k++) { await page.click("#lIdea"); await sleep(40); seen.push(await page.$eval("#lIdeaT b", e => e.textContent)); }
+    console.log("بالجوال الواحد:", N, "ضغطة =", new Set(seen).size, "موضوع مختلف");
+    if (new Set(seen).size < N) errors.push("المواضيع تكررت قبل ما تخلص");
+    await unsheet(); await shot("03-tf-local");
+  }
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
