@@ -1,6 +1,6 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو rank (تبويب الضومنة في بطولة الأسبوع)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -16,6 +16,8 @@ mkdirSync(OUT, { recursive: true });
 
 const UID = "u_tester";
 const SEED = { ["users/" + UID]: { username: "tester", xp: 1200, stats: {}, owned: [], streak: 3, createdAt: null }, ["usernames/tester"]: { uid: UID } };
+// rank: نقاط ضومنة هالأسبوع عشان نشوف تبويب الضومنة في البطولة
+if (SC === "rank") { const d = new Date(Date.now() + 3 * 3600e3); d.setUTCDate(d.getUTCDate() - d.getUTCDay()); SEED["users/" + UID].stats = { wk: { k: d.toISOString().slice(0, 10), bal: 0, jak: 0, dom: 3 } }; }
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW || 390), height: +(process.env.RAWQ_VH || 844) }, deviceScaleFactor: 1, serviceWorkers: "block", locale: "ar-SA" });
@@ -59,6 +61,16 @@ if (SC === "imp") {
   const dup = words.filter((w, i) => words.indexOf(w) !== i);
   console.log("كلمات:", words.join("، "));
   if (dup.length) errors.push("كلمات تكررت: " + dup.join("، "));
+} else if (SC === "rank") {
+  // بطولة الأسبوع: الضومنة لها تبويب، وسطر الرئيسية يقول ترتيبك فيها
+  const line = await page.$eval("#rankBtn", e => e.textContent).catch(() => "");
+  console.log("سطر الرئيسية:", line);
+  if (!line.includes("الضومنة")) errors.push("سطر البطولة ما فيه الضومنة: " + line);
+  await page.evaluate(() => window.__rawqTest.go("rank")); await sleep(500); await unsheet();
+  await page.click('[data-rg="dom"]'); await sleep(400); await shot("02-rank-dom");
+  const pod = await page.$eval(".rk-pod", e => e.textContent).catch(() => "");
+  console.log("المنصة:", pod);
+  if (!pod.includes("أنت") || !pod.includes("٣")) errors.push("الضومنة ما طلعت في الترتيب");
 } else if (SC === "daily") {
   // كلمة اليوم: نحسب كلمة اليوم بنفس طريقة التطبيق ونكتبها بالكيبورد، لازم يطلع «فزت»
   const { DAILY } = await import(path.join(HERE, "../../content.js"));
