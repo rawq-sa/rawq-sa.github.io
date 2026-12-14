@@ -44,3 +44,4 @@
 - ٢٠٢٦-١٢-١١: ترتيب النشر باقي: five-1، dakheel-word-1، post-games-1، most-lastpiece-1.
 - ٢٠٢٦-١٢-١٢: اقترحت post-games-1 قبل dakheel-word-1 لأنه يعلن ضومنة.
 - ٢٠٢٦-١٢-١٣: ترتيب النشر المقترح ما تغيّر: post-games-1 أول، بعدها five-1 و dakheel-word-1 و most-lastpiece-1.
+- ٢٠٢٦-١٢-١٤: ترتيب النشر ما تغيّر: post-games-1 أول، وبعده five-1 و dakheel-word-1 و most-lastpiece-1.
