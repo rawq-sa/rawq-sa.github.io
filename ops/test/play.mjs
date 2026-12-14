@@ -1,6 +1,6 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -140,6 +140,18 @@ if (SC === "imp") {
   console.log("الجديدة:", NEW.length, "· طلع:", new Set(got).size, "مختلف · مثال:", got.slice(0, 3).join(" | "));
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("مين الأكثر: الجديدة ما طلعت صح");
   await unsheet(); await shot("03-most");
+} else if (SC === "who") {
+  // مين قالها بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ١٣٢) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  const { WHO } = await import(path.join(HERE, "../../content.js"));
+  const OLD = 132, NEW = WHO.slice(OLD);
+  await page.evaluate(ids => { localStorage.setItem("jalsa:seen:who", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, WHO.slice(0, OLD));
+  await page.evaluate(() => window.__rawqTest.go("l-who")); await sleep(600); await unsheet(); await shot("02-who");
+  for (let k = 0; k < NEW.length - 1; k++) { await page.click("#nq"); await sleep(30); }
+  const seen = await page.evaluate(() => JSON.parse(localStorage.getItem("jalsa:seen:who") || "[]"));
+  const got = seen.slice(OLD);
+  console.log("الجديدة:", NEW.length, "· طلع:", new Set(got).size, "مختلف · مثال:", got.slice(0, 3).join(" | "));
+  if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("مين قالها: الجديدة ما طلعت صح");
+  await page.click("#pc"); await sleep(300); await unsheet(); await shot("03-who");
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
