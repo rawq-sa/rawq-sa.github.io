@@ -274,12 +274,12 @@ function prof(uid) {
   return null;
 }
 let pendingJoin = (new URLSearchParams(location.search).get("r") || "").toUpperCase() || null;
-// فتح من إشعار: ?dm=uid (محادثة) أو ?go=friends (طلبات الصداقة)، أو من تحدي واتساب: ?go=daily (كلمة اليوم، حتى بدون حساب)
+// فتح من إشعار: ?dm=uid (محادثة) أو ?go=friends (طلبات الصداقة)، أو من واتساب: ?go=daily (كلمة اليوم) أو ?go=local (بجوال واحد)، حتى بدون حساب
 let pendingOpen = (() => { const q = new URLSearchParams(location.search), dm = q.get("dm") || "", g = q.get("go") || "";
-  if (/^[A-Za-z0-9]{10,40}$/.test(dm)) return { dm }; if (g === "friends" || g === "daily") return { go: g }; return null; })();
+  if (/^[A-Za-z0-9]{10,40}$/.test(dm)) return { dm }; if (g === "friends" || g === "daily" || g === "local") return { go: g }; return null; })();
 function runOpen(o) {
   if (!o || !me?.uid) return false;
-  if (o.go === "friends" || o.go === "daily") { go(o.go); return true; }
+  if (o.go === "friends" || o.go === "daily" || o.go === "local") { go(o.go); return true; }
   if (o.dm) {
     let n = 0;
     const tryDm = () => { if (!me?.uid) return; if (friends.get(o.dm)?.username && friends.get(o.dm).username !== "…") return openDm(o.dm); if (++n < 20) setTimeout(tryDm, 300); else if (friends.has(o.dm)) openDm(o.dm); else go("inbox"); };
@@ -292,8 +292,8 @@ function runOpen(o) {
   if (/^[a-z0-9_-]{2,20}$/.test(r)) { try { localStorage.setItem("jalsa:ref", JSON.stringify({ u: r, at: Date.now() })); } catch (e) {}
     if (!pendingJoin) history.replaceState(null, "", location.pathname); } })();
 if (pendingOpen) history.replaceState(null, "", location.pathname); // بعد ref عشان ما يضيع
-// اللي جاي من تحدي كلمة اليوم بدون حساب: يلعبها على طول بدل شاشة الدخول
-const guestHome = () => { if (pendingOpen?.go === "daily") { pendingOpen = null; go("daily"); } else go("auth"); };
+// اللي جاي من رابط واتساب (كلمة اليوم أو بجوال واحد) بدون حساب: يلعب على طول بدل شاشة الدخول
+const guestHome = () => { const g = pendingOpen?.go; if (g === "daily" || g === "local") { pendingOpen = null; go(g); } else go("auth"); };
 
 const isOnline = f => { const t = f?.lastSeen?.toMillis?.(); return !!t && Date.now() - t < ONLINE_MS; };
 const pairId = (a, b) => [a, b].sort().join("_");
@@ -4559,7 +4559,7 @@ function nPushOpen(link) {
     const u = new URL(link || "./", location.href);
     if (u.origin !== location.origin) return;
     const q = u.searchParams, r = (q.get("r") || "").toUpperCase(), dm = q.get("dm") || "", g = q.get("go") || "";
-    const o = /^[A-Za-z0-9]{10,40}$/.test(dm) ? { dm } : g === "friends" || g === "daily" ? { go: g } : null;
+    const o = /^[A-Za-z0-9]{10,40}$/.test(dm) ? { dm } : g === "friends" || g === "daily" || g === "local" ? { go: g } : null;
     if (!me?.uid || me.guest) { if (r) pendingJoin = r; else if (o) pendingOpen = o; return; }
     if (r) { if (roomCode !== r) joinRoom(r); return; }
     if (o) runOpen(o);
@@ -6710,7 +6710,8 @@ const L = {
 };
 const lname = i => (L.names[i] || "").trim() || "اللاعب " + ar(i + 1);
 const lmaxImps = () => L.count >= 7 ? 2 : 1;
-function laddScore(i, n) { L.scores["p" + i] = (L.scores["p" + i] || 0) + n; store.set("scores", L.scores); }
+function laddScore(i, n) { L.scores["p" + i] = (L.scores["p" + i] || 0) + n; store.set("scores", L.scores); store.set("scoresAt", Date.now()); }
+const lHasPts = () => Array.from({ length: L.count }, (_, i) => L.scores["p" + i] || 0).some(Boolean);
 function stopLocalTimers() { clearInterval(L.timer); L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = null; }
 
 VIEWS.gjoin = viewGjoin;
@@ -6758,12 +6759,27 @@ VIEWS["l-players"] = () => {
   on("done", "click", () => go("local"));
 };
 
-VIEWS["l-scores"] = () => {
+// نتيجة السهرة: المتعادلين بنفس المركز
+function lRanks() {
   const rows = Array.from({ length: L.count }, (_, i) => ({ i, pts: L.scores["p" + i] || 0 })).sort((a, b) => b.pts - a.pts);
-  const top = rows[0]?.pts || 0;
-  V.innerHTML = `<section><h2>النقاط</h2><p class="lead">تنحسب من ألعاب الجوال الواحد.</p>
-    <div class="board">${rows.map((r, k) => `<div class="r ${r.pts > 0 && r.pts === top ? "top" : ""}"><span class="rank">${ar(k + 1)}</span><span class="nm">${esc(lname(r.i))}</span><span class="pts">${ar(r.pts)}</span></div>`).join("")}</div>
-    <div class="foot"><button class="btn ghost" id="reset">صفّر النقاط</button></div></section>`;
+  rows.forEach((r, k) => r.k = k && rows[k - 1].pts === r.pts ? rows[k - 1].k : k + 1);
+  return rows;
+}
+const lAnd = a => a.length < 2 ? a.join("") : a.slice(0, -1).join("، ") + " و" + a[a.length - 1];
+function lShareText() {
+  const rows = lRanks(), win = rows.filter(r => r.k === 1), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🏆 نتيجة سهرتنا في روق\n${rows.map(r => `${["🥇", "🥈", "🥉"][r.pts ? r.k - 1 : 9] || "▫️"} ${lname(r.i)}: ${ar(r.pts)}`).join("\n")}\n\n${win.length > 1 ? "تعادل في الصدارة، لازم سهرة ثانية 😏" : `${lname(win[0].i)} بطل السهرة، مين يقدر عليه؟ 😏`}\nالعبوها بجوال واحد وبدون حساب:\n${url}`;
+}
+VIEWS["l-scores"] = () => {
+  const rows = lRanks(), top = rows[0]?.pts || 0, win = rows.filter(r => r.k === 1), old = top > 0 && Date.now() - store.get("scoresAt", Date.now()) > 12 * 3600e3;
+  V.innerHTML = `<section><h2>النقاط</h2>${top ? "" : `<p class="lead">ما فيه نقاط لسا. العبوا أي لعبة بجوال واحد وتنحسب هنا.</p>`}
+    ${top ? `<div class="card word pop ls-win"><span class="eyebrow">${win.length > 1 ? "تعادل في الصدارة 🤝" : "بطل السهرة 🏆"}</span><span class="mid">${win.length > 3 ? `${ar(win.length)} لاعبين` : esc(lAnd(win.map(r => lname(r.i))))}</span></div>` : ""}
+    ${old ? `<p class="hint center">هذي نقاط من سهرة قبل. إذا بديتوا سهرة جديدة صفّروها.</p>` : ""}
+    <div class="board">${rows.map(r => `<div class="r ${top && r.k === 1 ? "top" : ""}"><span class="rank">${top ? ar(r.k) : "–"}</span><span class="nm">${esc(lname(r.i))}</span><span class="pts">${ar(r.pts)}</span></div>`).join("")}</div>
+    ${top ? `<button class="lob-wa d-wa ls-wa" id="lsWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+    <div class="foot"><button class="btn" id="more">${top ? "كمّلوا اللعب" : "اختاروا لعبة"}</button>${top ? `<button class="btn ghost" id="reset">صفّر النقاط</button>` : ""}</div></section>`;
+  on("more", "click", () => go("local"));
+  on("lsWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
   on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; L.scores = {}; store.set("scores", {}); toast("تصفّرت النقاط"); render(true); });
 };
 
@@ -6823,7 +6839,8 @@ VIEWS["l-play"] = () => {
     <div class="row"><button class="btn good" id="c" ${r.scored ? "disabled" : ""}>مسكناه</button><button class="btn danger" id="e" ${r.scored ? "disabled" : ""}>نجا منّا</button></div>
     ${r.wordShown ? "" : `<p class="hint center">الدخيل يقول وش يتوقع الكلمة:</p>
     <div class="row"><button class="btn ghost" id="g">خمّن صح (+١)</button><button class="btn ghost" id="gn">خمّن غلط</button></div>`}
-    <button class="btn ghost" id="ag">جولة جديدة</button></div></section>`;
+    <button class="btn ghost" id="ag">جولة جديدة</button>${r.scored || r.guessed ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
+  on("ls", "click", () => go("l-scores"));
   on("c", "click", () => { if (r.scored) return; for (let k = 0; k < L.count; k++) if (!r.imps.includes(k)) laddScore(k, 1); r.scored = true; toast("+١ لكل اللي مسكوه"); render(true); });
   on("e", "click", () => { if (r.scored) return; ids.forEach(k => laddScore(k, 2)); r.scored = true; toast("+٢ للدخيل"); render(true); });
   on("g", "click", () => { ids.forEach(k => laddScore(k, 1)); r.guessed = true; r.wordShown = true; toast("+١ للدخيل"); render(true); });
@@ -6850,7 +6867,8 @@ VIEWS["l-five"] = () => {
   L.fiveTurn = L.fiveTurn % L.count;
   V.innerHTML = `<section><div class="card prompt"><span class="eyebrow">الدور على ${esc(lname(L.fiveTurn))}</span><span class="eyebrow">اذكر خمسة…</span>
     <span class="mid">${esc(L.fivePrompt)}</span><div class="timer" aria-hidden="true"><i id="bar"></i></div><span class="count" id="sec">${ar(10)}</span></div>
-    <div class="foot" id="ff"><button class="btn" id="go">ابدأ العد</button><button class="btn ghost" id="sk">فئة ثانية</button></div></section>`;
+    <div class="foot" id="ff"><button class="btn" id="go">ابدأ العد</button><button class="btn ghost" id="sk">فئة ثانية</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
+  on("ls", "click", () => { stopLocalTimers(); go("l-scores"); });
   const next = () => { L.fiveTurn = (L.fiveTurn + 1) % L.count; store.set("fiveTurn", L.fiveTurn); L.fivePrompt = null; render(true); };
   on("sk", "click", () => { stopLocalTimers(); L.fivePrompt = null; render(true); });
   on("go", "click", () => {
@@ -6990,7 +7008,8 @@ VIEWS["l-kq"] = () => {
       <div class="kmem">${lkMem(t).map(i => `<span>${esc(lname(i))}</span>`).join("")}</div></div>`;
     V.innerHTML = `<section><div class="card pop ${win}" style="min-height:120px"><span class="eyebrow">النتيجة</span><span class="big">${win ? `فاز ${kTeamName(win)} 🏆` : "تعادل 🤝"}</span></div>
       <div class="kteams">${team("r")}${team("b")}</div>
-      <div class="foot"><button class="btn" id="again">جولة جديدة</button><button class="btn ghost" id="back">رجوع</button></div></section>`;
+      <div class="foot"><button class="btn" id="again">جولة جديدة</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}<button class="btn ghost" id="back">رجوع</button></div></section>`;
+    on("ls", "click", () => go("l-scores"));
     on("again", "click", () => go("l-kal")); on("back", "click", () => go("local"));
     return;
   }
@@ -7112,8 +7131,9 @@ VIEWS["l-tf"] = () => {
     V.innerHTML = `<section><div><h2>صح ولا خطأ</h2><p class="lead">واحد يقول شي عن نفسه، والباقين يخمّنون: صادق ولا يكذب؟</p></div>
       <div class="card prompt pop tf-card"><span class="eyebrow">الدور على</span><span class="big">${esc(lname(teller))} 🎤</span><span class="hint">قول شي عن نفسك بصوت عالي، صح أو كذب. وحاول لا تفضح نفسك بوجهك 😏</span>${t.idea ? `<span class="hint" id="lIdeaT">قول شي عن: <b>${esc(t.idea)}</b></span>` : ""}</div>
       <div class="row"><button type="button" class="btn ghost" id="lIdea">💡 ما جاتك فكرة؟</button></div>
-      <div class="foot"><button class="btn" id="cv">قالها، صوّتوا!</button><button class="btn ghost" id="sk">تخطّى دوره</button></div></section>`;
+      <div class="foot"><button class="btn" id="cv">قالها، صوّتوا!</button><button class="btn ghost" id="sk">تخطّى دوره</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
     on("sk", "click", next);
+    on("ls", "click", () => { stopLocalTimers(); go("l-scores"); });
     on("lIdea", "click", () => { t.idea = fresh("tfi", TFIDEA); render(false); });
     on("cv", "click", e => {
       const btn = e.currentTarget, card = V.querySelector(".tf-card"); btn.disabled = true;

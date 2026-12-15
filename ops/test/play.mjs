@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -25,7 +25,7 @@ const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW 
 await ctx.addInitScript(([seed, uid, anon]) => {
   window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid };
   try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
-}, [SEED, UID, SC === "chal"]);
+}, [SEED, UID, SC === "chal" || SC === "party"]);
 await ctx.route("**/*", route => {
   const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // نسكّر أي نافذة منبثقة (السلسلة، العروض…) عشان ما تغطي اللعبة
 const unsheet = () => page.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove()));
 
-await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
+await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : SC === "party" ? "?go=local&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
 await sleep(2500);
 await shot("01-home");
 
@@ -252,6 +252,25 @@ if (SC === "imp") {
   await open("uno"); await shot("04-uno"); const u = await line(); console.log("أونو:", u); if (!u.includes("سوّ غرفة عامة")) errors.push("سطر الأونو غلط: " + u);
   await page.click("#gsPub"); await sleep(1200); await shot("05-created"); m = await mine(); console.log("سوّى:", JSON.stringify(m));
   if (m.length !== 1 || m[0].g !== "uno" || !m[0].pub || !m[0].listed) errors.push("ما سوّى غرفة عامة للأونو");
+} else if (SC === "party") {
+  // زائر جاي من رابط الواتساب: يفتح «بجوال واحد» على طول
+  if (!(await page.$("#m1"))) errors.push("?go=local ما فتح بجوال واحد");
+  if (await page.evaluate(() => JSON.parse(localStorage.getItem("jalsa:ref") || "null")?.u) !== "abusaad") errors.push("الدعوة ضاعت");
+  await page.evaluate(() => window.__rawqTest.go("l-scores")); await sleep(400); await unsheet(); await shot("02-empty");
+  if (await page.$("#lsWa") || await page.$("#reset")) errors.push("زر المشاركة طلع بدون نقاط");
+  const load = async (sc, at) => { await page.evaluate(([sc, at]) => { const S = (k, v) => localStorage.setItem("jalsa:" + k, JSON.stringify(v)); S("players", 5); S("names", ["سعد", "نورة <b>", "فهد", "", "عبدالرحمن العتيبي"]); S("scores", sc); S("scoresAt", at); }, [sc, at]); await page.reload({ waitUntil: "domcontentloaded" }); await sleep(2500); await page.evaluate(() => window.__rawqTest.go("l-scores")); await sleep(400); await unsheet(); };
+  const wa = async () => { await page.evaluate(() => { window.open = u => { window.__wa = u; return {}; }; }); await page.click("#lsWa"); return decodeURIComponent((await page.evaluate(() => window.__wa)).split("text=")[1]); };
+  await load({ p0: 7, p1: 4, p2: 4, p4: 1 }, Date.now()); await shot("03-win");
+  const ranks = await page.$$eval(".board .rank", e => e.map(x => x.textContent).join(",")); console.log("المراكز:", ranks); if (ranks !== "١,٢,٢,٤,٥") errors.push("المراكز غلط: " + ranks);
+  const t = await wa(); console.log(t); if (!t.includes("🥇 سعد: ٧") || !t.includes("?go=local") || !t.includes("🥈 فهد: ٤")) errors.push("رسالة الواتساب غلط");
+  await load({ p0: 3, p4: 3 }, Date.now() - 2 * 864e5); await shot("04-tie-old"); if (!(await wa()).includes("تعادل")) errors.push("التعادل ما انكتب");
+  if (!(await page.locator("text=سهرة قبل").count())) errors.push("تنبيه النقاط القديمة ما طلع");
+  for (const [v, n] of [["l-five", "05-five"], ["l-tf", "06-tf"]]) { await page.evaluate(v => window.__rawqTest.go(v), v); await sleep(400); await shot(n); await page.click("#ls"); await sleep(300); if (!(await page.$("#lsWa"))) errors.push(v + ": زر النقاط ما فتح"); }
+  await page.evaluate(() => window.__rawqTest.go("l-imp")); await sleep(300); await page.click("#go"); await sleep(200);
+  while (await page.$("#pc")) { await page.click("#pc"); await sleep(80); await page.click("#nx"); await sleep(80); }
+  await page.click("#rv"); await page.click("#rv"); await sleep(300); if (await page.$("#ls")) errors.push("زر النقاط طلع قبل الحساب");
+  await page.click("#c"); await sleep(300); await shot("07-imp"); await page.click("#ls"); await sleep(300);
+  await page.click("#reset"); await page.click("#reset"); await sleep(300); if (await page.$("#lsWa")) errors.push("التصفير ما اشتغل");
 } else if (SC === "pubfail") {
   // غرفة عامة تفشل (النت فصل) وبعدها غرفة خاصة: لازم تطلع خاصة، مو عامة
   await page.evaluate(() => window.__rawqTest.go("pub")); await sleep(700); await unsheet(); await shot("02-pub");
