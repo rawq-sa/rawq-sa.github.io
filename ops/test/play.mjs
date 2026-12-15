@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو rank (تبويب الضومنة في بطولة الأسبوع)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو rank (تبويب الضومنة في بطولة الأسبوع)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -22,10 +22,10 @@ if (SC === "rank") { const d = new Date(Date.now() + 3 * 3600e3); d.setUTCDate(d
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW || 390), height: +(process.env.RAWQ_VH || 844) }, deviceScaleFactor: 1, serviceWorkers: "block", locale: "ar-SA" });
-await ctx.addInitScript(([seed, uid]) => {
-  window.__MOCK_SEED = seed; window.__MOCK_USER = { uid };
+await ctx.addInitScript(([seed, uid, anon]) => {
+  window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid };
   try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
-}, [SEED, UID]);
+}, [SEED, UID, SC === "chal"]);
 await ctx.route("**/*", route => {
   const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
@@ -42,7 +42,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // نسكّر أي نافذة منبثقة (السلسلة، العروض…) عشان ما تغطي اللعبة
 const unsheet = () => page.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove()));
 
-await page.goto(BASE, { waitUntil: "domcontentloaded" });
+await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
 await sleep(2500);
 await shot("01-home");
 
@@ -86,6 +86,39 @@ if (SC === "imp") {
   await sleep(1500); await unsheet(); await shot("02-daily");
   const won = await page.$(".dend"); const txt = won ? await page.$eval(".dans", e => e.textContent) : "";
   if (!won || txt !== ans) errors.push("كلمة اليوم ما انحلت: " + txt);
+} else if (SC === "chal") {
+  // زائر من رابط تحدي واتساب: كلمة اليوم تفتح على طول، والدعوة تنحفظ، وزر واتساب فيه الرابط، ولما يسجّل تنحسب نتيجته مرة وحدة
+  const st0 = await page.evaluate(() => ({ grid: !!document.querySelector(".dgrid"), ref: localStorage.getItem("jalsa:ref"), q: location.search }));
+  console.log("بعد فتح الرابط:", JSON.stringify(st0));
+  if (!st0.grid) errors.push("الرابط ما فتح كلمة اليوم");
+  if (!st0.ref?.includes("abusaad")) errors.push("الدعوة ضاعت");
+  if (st0.q) errors.push("الرابط ما تنظف: " + st0.q);
+  await page.evaluate(() => { window.__opened = []; window.open = u => { window.__opened.push(u); return {}; }; });
+  for (let t = 0; t < 6; t++) { for (const c of [..."ضضضضض", "⏎"]) await page.click(`[data-dk="${c}"]`); await sleep(100); }
+  await sleep(900); await shot("02-guest-end");
+  await page.click("#dWa");
+  const wa = decodeURIComponent((await page.evaluate(() => window.__opened[0])) || "");
+  console.log("رسالة الزائر:\n" + wa);
+  if (!wa.includes("?go=daily") || wa.includes("&ref=")) errors.push("رسالة الزائر غلط");
+  await page.click("#dAcc"); await sleep(300);
+  if (!(await page.$("#guestTg"))) errors.push("زر «سوّ حساب» ما فتح شاشة الدخول");
+  const login = () => page.evaluate(async uid => { const S = globalThis.__FBM; S.user = { uid, isAnonymous: false, providerData: [], getIdToken: async () => "t" }; S.authCbs.forEach(cb => cb(S.user)); }, UID);
+  const db = () => page.evaluate(uid => { const D = globalThis.__FBM.docs; return { res: [...D.entries()].filter(([k]) => /^daily\/\d+\/res\//.test(k)).map(([k, v]) => [k, v.t, v.name]), g: D.get("users/" + uid)?.stats?.g_daily || 0, left: localStorage.getItem("jalsa:dailyGuest") }; }, UID);
+  if ((await db()).res.length) errors.push("نتيجة الزائر انكتبت قبل ما يسجّل");
+  await login(); await sleep(6500); await unsheet();
+  const a = await db(); console.log("بعد التسجيل:", JSON.stringify(a));
+  if (a.res.length !== 1 || a.res[0][1] !== 7 || a.res[0][2] !== "tester") errors.push("نتيجته ما انحسبت بعد التسجيل");
+  if (a.left && a.left !== "null") errors.push("النتيجة المعلقة ما انمسحت");
+  await page.evaluate(() => window.__rawqTest.go("daily")); await sleep(800); await unsheet(); await shot("03-member-end");
+  await page.evaluate(() => { window.__opened = []; }); await page.click("#dWa");
+  const wb = decodeURIComponent((await page.evaluate(() => window.__opened[0])) || "");
+  if (!wb.includes("?go=daily&ref=tester")) errors.push("رابط المسجّل بدون دعوة: " + wb);
+  // زائر فاز (مو خسر): لازم ياخذ خبرة ولعبة وحدة بس
+  const bx = await page.evaluate(uid => { const D = globalThis.__FBM.docs; const k = [...D.keys()].find(k => /^daily\/\d+\/res\//.test(k)); D.delete(k); localStorage.setItem("jalsa:dailyGuest", JSON.stringify({ n: +k.split("/")[1], won: true, tries: 3 })); return D.get("users/" + uid).xp; }, UID);
+  await login(); await sleep(6500); await login(); await sleep(6500);
+  const c = await db(), ax = await page.evaluate(uid => globalThis.__FBM.docs.get("users/" + uid).xp, UID);
+  console.log("فوز زائر:", JSON.stringify(c), "خبرة", bx, "←", ax);
+  if (c.g !== 1 || ax - bx !== 25 || c.res[0]?.[1] !== 3) errors.push("فوز الزائر انحسب غلط");
 } else if (SC === "qad") {
   // قضية: نجبر آخر قضية في القائمة (نعلّم الباقي «انلعب»)، ونضيف ٣ لاعبين وهميين بالمحاكي، ونمشي القصة والأدلة لين التصويت
   const { QCASES } = await import(path.join(HERE, "../../qadiya.js"));

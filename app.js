@@ -274,13 +274,12 @@ function prof(uid) {
   return null;
 }
 let pendingJoin = (new URLSearchParams(location.search).get("r") || "").toUpperCase() || null;
-// فتح من إشعار: ?dm=uid (محادثة) أو ?go=friends (طلبات الصداقة)
+// فتح من إشعار: ?dm=uid (محادثة) أو ?go=friends (طلبات الصداقة)، أو من تحدي واتساب: ?go=daily (كلمة اليوم، حتى بدون حساب)
 let pendingOpen = (() => { const q = new URLSearchParams(location.search), dm = q.get("dm") || "", g = q.get("go") || "";
-  if (/^[A-Za-z0-9]{10,40}$/.test(dm)) return { dm }; if (g === "friends") return { go: "friends" }; return null; })();
-if (pendingOpen) history.replaceState(null, "", location.pathname);
+  if (/^[A-Za-z0-9]{10,40}$/.test(dm)) return { dm }; if (g === "friends" || g === "daily") return { go: g }; return null; })();
 function runOpen(o) {
   if (!o || !me?.uid) return false;
-  if (o.go === "friends") { go("friends"); return true; }
+  if (o.go === "friends" || o.go === "daily") { go(o.go); return true; }
   if (o.dm) {
     let n = 0;
     const tryDm = () => { if (!me?.uid) return; if (friends.get(o.dm)?.username && friends.get(o.dm).username !== "…") return openDm(o.dm); if (++n < 20) setTimeout(tryDm, 300); else if (friends.has(o.dm)) openDm(o.dm); else go("inbox"); };
@@ -292,6 +291,9 @@ function runOpen(o) {
 (() => { const r = (new URLSearchParams(location.search).get("ref") || "").toLowerCase();
   if (/^[a-z0-9_-]{2,20}$/.test(r)) { try { localStorage.setItem("jalsa:ref", JSON.stringify({ u: r, at: Date.now() })); } catch (e) {}
     if (!pendingJoin) history.replaceState(null, "", location.pathname); } })();
+if (pendingOpen) history.replaceState(null, "", location.pathname); // بعد ref عشان ما يضيع
+// اللي جاي من تحدي كلمة اليوم بدون حساب: يلعبها على طول بدل شاشة الدخول
+const guestHome = () => { if (pendingOpen?.go === "daily") { pendingOpen = null; go("daily"); } else go("auth"); };
 
 const isOnline = f => { const t = f?.lastSeen?.toMillis?.(); return !!t && Date.now() - t < ONLINE_MS; };
 const pairId = (a, b) => [a, b].sort().join("_");
@@ -776,6 +778,7 @@ async function claimUsername(name) {
 /* ================= live data ================= */
 function startGlobal() {
   setTimeout(claimStreak, 1500);
+  setTimeout(dClaimGuest, 4000);
   setTimeout(wrapCheck, 4000);
   setTimeout(tPrizeCheck, 9000);
   if (pushState() === "granted") setTimeout(() => pushSaveToken(true), 3000);
@@ -4549,7 +4552,7 @@ function nPushOpen(link) {
     const u = new URL(link || "./", location.href);
     if (u.origin !== location.origin) return;
     const q = u.searchParams, r = (q.get("r") || "").toUpperCase(), dm = q.get("dm") || "", g = q.get("go") || "";
-    const o = /^[A-Za-z0-9]{10,40}$/.test(dm) ? { dm } : g === "friends" ? { go: "friends" } : null;
+    const o = /^[A-Za-z0-9]{10,40}$/.test(dm) ? { dm } : g === "friends" || g === "daily" ? { go: g } : null;
     if (!me?.uid || me.guest) { if (r) pendingJoin = r; else if (o) pendingOpen = o; return; }
     if (r) { if (roomCode !== r) joinRoom(r); return; }
     if (o) runOpen(o);
@@ -7182,6 +7185,20 @@ function dFinish(n, won, tries) {
   const st = dStats();
   st.played++; if (won) { st.wins++; st.dist[tries - 1]++; st.streak = st.last === n - 1 ? st.streak + 1 : 1; st.best = Math.max(st.best, st.streak); } else st.streak = 0;
   st.last = won ? n : st.last; store.set("dailyStats", st);
+  if (!me?.uid || !me.username || me.guest) { store.set("dailyGuest", { n, won, tries }); return; } // نحسبها له لو سوّى حساب اليوم
+  dSubmit(n, won, tries);
+}
+// لعبها بدون حساب وبعدين سجّل بنفس اليوم: تدخل الترتيب وياخذ خبرتها (مرة وحدة)
+async function dClaimGuest() {
+  const g = store.get("dailyGuest", null); if (!g) return;
+  if (me?._q || ui.streakBusy) { setTimeout(dClaimGuest, 1500); return; }
+  if (!me?.uid || !me.username || me.guest) return;
+  store.set("dailyGuest", null);
+  if (g.n !== dailyNo()) return;
+  try { if ((await getDoc(doc(db, "daily", String(g.n), "res", me.uid))).exists()) return; } catch (e) { console.error(e); return; }
+  dSubmit(g.n, g.won, g.tries);
+}
+function dSubmit(n, won, tries) {
   if (me?.uid && me.username && !me.guest) setDoc(doc(db, "daily", String(n), "res", me.uid), { t: won ? tries : 7, name: me.username, at: serverTimestamp() }).then(() => { ui.dBoard = null; if (screen === "daily") dLoadBoard(n); }).catch(e => console.error(e));
   if (won && me?.uid && me.username && !me.guest) {
     const s = { ...(me.stats || {}) }; s.games = (s.games || 0) + 1; s.g_daily = (s.g_daily || 0) + 1; const add = Math.max(10, 40 - tries * 5);
@@ -7190,7 +7207,8 @@ function dFinish(n, won, tries) {
 }
 function dShareText(n, st) {
   const ans = dailyWord(n), rows = st.g.map(g => "‎" + dScore(g, ans).map(r => r === "g" ? "🟩" : r === "y" ? "🟨" : "⬛").reverse().join(""));
-  return `روق · كلمة اليوم #${ar(n)}  ${st.won ? ar(st.g.length) : "✗"}/٦\n${rows.join("\n")}\n${appLink().replace(/^https?:\/\//, "")}`;
+  const url = appLink() + "?go=daily" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `روق · كلمة اليوم #${ar(n)}  ${st.won ? ar(st.g.length) : "✗"}/٦\n${rows.join("\n")}\n${st.won ? `حليتها بـ ${ar(st.g.length)} من ٦، تقدر علي؟ 😏` : "ما قدرت عليها، تقدر أنت؟ 😅"}\nالعبها على طول بدون حساب:\n${url}`;
 }
 // ترتيب كلمة اليوم: الأقل محاولات أول، واللي حلها أبدر
 async function dLoadBoard(n) {
@@ -7205,7 +7223,7 @@ async function dLoadBoard(n) {
   if (screen === "daily") render(false);
 }
 function dBoardHtml(n) {
-  if (!me?.uid || me.guest) return `<p class="hint center">سوّ حساب عشان تدخل ترتيب اليوم وتنافس ربعك 🏆</p>`;
+  if (!me?.uid || me.guest) return `<div class="dboard"><b>🏆 ترتيب اليوم</b><p class="hint center">سوّ حساب اليوم وتنحسب لك نتيجتك في الترتيب وتنافس ربعك</p><button class="btn ghost" id="dAcc">سوّ حساب وادخل الترتيب</button></div>`;
   const b = ui.dBoard; if (!b || b.n !== n) { dLoadBoard(n); return `<p class="hint center">نجيب الترتيب…</p>`; }
   if (!b.rows.length) return "";
   const fr = b.rows.filter(r => r.u === me.uid || friends.has(r.u));
@@ -7227,12 +7245,13 @@ VIEWS.daily = () => {
   ui.dAnim = -1; ui.dPop = false;
   const S = dStats(), next = Date.parse(dayKey(Date.now())) + 864e5 - 3 * 3600e3 - Date.now();
   V.innerHTML = `<section class="daily">
-    <div class="row-h"><div><h2>كلمة اليوم 📅</h2><p class="hint">#${ar(n)} · خمّن الكلمة بـ ٦ محاولات</p></div>${S.streak ? `<span class="sk-chip">🔥 ${ar(S.streak)}</span>` : ""}</div>
+    <div class="row-h"><div><h2>كلمة اليوم 📅</h2><p class="hint">#${ar(n)} · خمّن الكلمة بـ ٦ محاولات</p></div>${S.streak && S.last >= n - 1 ? `<span class="sk-chip">🔥 ${ar(S.streak)}</span>` : ""}</div>
     <div class="dgrid" dir="rtl">${rows}</div>
     ${st.done ? `<div class="dend pop"><b>${st.won ? ["عبقري 🤯", "خطير 🔥", "كفو 👏", "حلو 😎", "نجحت 😅", "على الحافة 😮‍💨"][st.g.length - 1] : "ما لحقت 😢"}</b>
         <span class="hint">الكلمة كانت</span><span class="dans">${esc(ans)}</span>
         <div class="dstats"><span><b>${ar(S.played)}</b>لعبت</span><span><b>${ar(S.played ? Math.round(S.wins / S.played * 100) : 0)}٪</b>فزت</span><span><b>${ar(S.streak)}</b>السلسلة</span><span><b>${ar(S.best)}</b>أفضل سلسلة</span></div>
-        <button class="btn" id="dShare">شارك نتيجتك 📤</button><span class="hint" id="dNext">الكلمة الجاية بعد ${ar(Math.floor(next / 3600e3))} ساعة و${ar(Math.floor(next / 60000) % 60)} دقيقة</span></div>
+        <button class="lob-wa d-wa" id="dWa"><i>${ICO_WA}</i><span><b>تحدَّ ربعك بالواتساب</b><small>${refOk() ? "يلعبونها على طول · وكل واحد جديد = VIP أسبوع لك 👑" : "يلعبونها على طول بدون حساب"}</small></span></button>
+        <button class="btn ghost" id="dShare">شارك نتيجتك 📤</button><span class="hint" id="dNext">الكلمة الجاية بعد ${ar(Math.floor(next / 3600e3))} ساعة و${ar(Math.floor(next / 60000) % 60)} دقيقة</span></div>
         ${dBoardHtml(n)}`
       : `<div class="dkeys">${D_KEYS.map(r => `<div class="dkr">${r.map(k => `<button class="dk ${k.length > 1 || k === "⏎" || k === "⌫" ? "wide" : ""} ${known[k] ? "k" + known[k] : ""}" data-dk="${k}" aria-label="${k === "⏎" ? "أدخل" : k === "⌫" ? "امسح" : k}">${k === "⏎" ? "أدخل" : k}</button>`).join("")}</div>`).join("")}</div>
         <p class="hint center">🟩 الحرف صح ومكانه صح · 🟨 الحرف موجود بمكان ثاني · ⬛ مو موجود. (ة = ه)</p>`}
@@ -7251,6 +7270,8 @@ VIEWS.daily = () => {
     render(true);
   };
   onAll("[data-dk]", b => press(b.dataset.dk));
+  on("dWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dShareText(n, dState(n))), w = window.open(u, "_blank"); if (!w) location.href = u; });
+  on("dAcc", "click", () => go("auth"));
   on("dShare", "click", async () => { const t = dShareText(n, dState(n)); try { if (navigator.share) await navigator.share({ text: t }); else copyText(t, "انسخت النتيجة"); } catch (e) { if (e?.name !== "AbortError") copyText(t, "انسخت النتيجة"); } });
   if (!st.done) { document.onkeydown = e => { if (screen !== "daily") { document.onkeydown = null; return; } const k = e.key === "Backspace" ? "⌫" : e.key === "Enter" ? "⏎" : DN(e.key); if (k === "⌫" || k === "⏎" || D_KEYS.flat().includes(k)) { e.preventDefault(); press(k); } }; }
 };
@@ -7296,14 +7317,14 @@ if (configured) {
     if (!user) {
       me = null;
       if (pendingJoin) go("gjoin");
-      else if (!GUEST_OK.has(screen)) go("auth");
+      else if (!GUEST_OK.has(screen)) guestHome();
       signInAnonymously(auth).catch(() => {});
       return;
     }
     if (user.isAnonymous) {
       me = null; startGuest(user.uid);
       if (pendingJoin) go("gjoin");
-      else if (!GUEST_OK.has(screen)) go("auth"); else renderHeader();
+      else if (!GUEST_OK.has(screen)) guestHome(); else renderHeader();
       return;
     }
     // فتح سريع: نعرض آخر نسخة محفوظة من حسابك فورًا، ونتأكد من السيرفر بنفس الوقت
