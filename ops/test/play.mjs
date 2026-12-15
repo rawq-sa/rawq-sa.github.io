@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -214,9 +214,9 @@ if (SC === "imp") {
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("مين الأكثر: الجديدة ما طلعت صح");
   await unsheet(); await shot("03-most");
 } else if (SC === "five") {
-  // خمسة بعشر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٢٦٤) ونضغط «فئة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // خمسة بعشر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٢٦٢) ونضغط «فئة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { FIVE } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 264, NEW = FIVE.slice(OLD);
+  const OLD = 262, NEW = FIVE.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:five", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, FIVE.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-five")); await sleep(600); await unsheet(); await shot("02-five");
   const got = [];
@@ -252,6 +252,15 @@ if (SC === "imp") {
   await open("uno"); await shot("04-uno"); const u = await line(); console.log("أونو:", u); if (!u.includes("سوّ غرفة عامة")) errors.push("سطر الأونو غلط: " + u);
   await page.click("#gsPub"); await sleep(1200); await shot("05-created"); m = await mine(); console.log("سوّى:", JSON.stringify(m));
   if (m.length !== 1 || m[0].g !== "uno" || !m[0].pub || !m[0].listed) errors.push("ما سوّى غرفة عامة للأونو");
+} else if (SC === "pubfail") {
+  // غرفة عامة تفشل (النت فصل) وبعدها غرفة خاصة: لازم تطلع خاصة، مو عامة
+  await page.evaluate(() => window.__rawqTest.go("pub")); await sleep(700); await unsheet(); await shot("02-pub");
+  if (!(await page.$("#pubGo")) && await page.$("#pubNew")) { await page.click("#pubNew"); await sleep(300); }
+  await page.evaluate(() => { globalThis.__failSet = "rooms/"; }); await page.click("#pubGo"); await sleep(900);
+  await page.evaluate(() => { globalThis.__failSet = null; }); await page.evaluate(() => window.__rawqTest.createRoom("uno")); await sleep(900); await shot("03-private");
+  const R = await page.evaluate(() => [...globalThis.__FBM.docs.entries()].filter(([k]) => /^rooms\/[A-Z0-9]{5}$/.test(k)).map(([, v]) => ({ g: v.game, pub: v.public, listed: v.listed })));
+  console.log("الغرف:", JSON.stringify(R)); if (R.length !== 1 || R[0].pub || R[0].listed) errors.push("الغرفة الخاصة طلعت عامة");
+  errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));

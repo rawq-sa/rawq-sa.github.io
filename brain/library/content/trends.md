@@ -61,3 +61,8 @@
 - **SocialPilot** (محدّث ٨ ديسمبر ٢٠٢٦): «In This Town» (يبدأ بقانون غريب للمدينة وينتهي بكشف، صوت Numbers، ٤٣٥ ألف فيديو، طالع)، و«Wait, Let Me Wipe the Lens» (لقطة مغبشة وبعدين الكشف)، ورقصات جماعية (Jingle Bell Rock Brazil ٧٥٣ ألف فيديو). https://www.socialpilot.co/blog/tiktok-trends
   - **لروق:** «In This Town» تنفع للدخيل: «في شلتنا قانون: اللي يطلع دخيل…» وبعدين الكشف. فكرة بس.
 - ولا شي سعودي. الأصوات الرائجة في السعودية تحتاج Apify (مو مربوط).
+## ٢٠٢٦-١٢-١٥ (تركي، بحث النت بس)
+- **Virlo** (محدّث ١٥ ديسمبر ٢٠٢٦، ٩٥ ترند من ٤٠,٥٧٠ فيديو تيك توك وانستقرام): «In this town everybody goes out partying except me» ١,٧٤٦ فيديو، وحالته **نازل** (Fading). «First to React Loses» وتحدي حجرة ورقة مقص على الأكل باقين في القائمة بدون أرقام. https://virlo.ai/trends/2026-12
+  - **لروق:** فكرة «في شلتنا قانون» المحفوظة أمس مبنية على ترند نازل حسب Virlo (SocialPilot قال طالع في ٨ ديسمبر). لو تأخرت ما تنفع.
+- **que.es** (١ ديسمبر، ينقل من SocialPilot): «brr basket» ٣٩,٥٠٠ فيديو، و«Jingle Bell Rock Brazil» ٧٥٣,٤٠٠ فيديو على الصوت. https://www.que.es/2026/12/01/trends-tiktok-diciembre-2026/
+- ولا شي سعودي. الأصوات الرائجة في السعودية تحتاج Apify (مو مربوط).

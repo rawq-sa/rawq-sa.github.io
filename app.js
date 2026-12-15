@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA } from "./content.js?v=49";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA } from "./content.js?v=50";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -890,6 +890,7 @@ const atL = u => `<span dir="ltr">${at(pname(u))}</span>`;
 const roundPlayers = () => (room?.roundPlayers || order()).filter(u => room.players[u]);
 
 async function createRoom(game = "imp") {
+  const pub = !!ui.makePublic; ui.makePublic = false; // نصفّرها أول شي: لو فشلت الغرفة العامة ما تطلع الغرفة الخاصة اللي بعدها عامة
   try {
     let code;
     for (let i = 0; i < 6; i++) {
@@ -899,9 +900,8 @@ async function createRoom(game = "imp") {
     await setDoc(doc(db, "rooms", code), {
       host: me.uid, createdAt: serverTimestamp(), phase: "lobby", game: GAMES[game] ? game : "imp", cat: "عشوائي", imps: 1,
       round: 0, players: { [me.uid]: { name: me.username, at: Date.now() } }, scores: {},
-      public: !!ui.makePublic, listed: !!ui.makePublic, ping: Date.now(), hostName: me.username
+      public: pub, listed: pub, ping: Date.now(), hostName: me.username
     });
-    ui.makePublic = false;
     enterRoom(code);
   } catch (e) { console.error(e); toast("ما قدرنا نسوي الغرفة"); }
 }
@@ -5190,7 +5190,7 @@ function gameSheet(id) {
       close();
       if (roomCode) return go("room");
       if (R[0]) return joinRoom(R[0].code);
-      ui.makePublic = true; await createRoom(id); ui.makePublic = false;
+      ui.makePublic = true; await createRoom(id);
       if (roomCode) toast("غرفتك صارت عامة 🌍 أي أحد يفتح «غرف عامة» يشوفها");
     });
   }

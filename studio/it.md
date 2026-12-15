@@ -46,3 +46,8 @@
 - يزن شال سؤالين من MOST، content v48 و app v277. حسام: القائمة تنقرا بالنص فالحذف آمن.
 - أمل: smoke, most, who, imp, rank, dom2, hdict كلها بدون أخطاء (ضومنة ١٠٩-١٠).
 - لسا واقف: قواعد Firestore لحقول dom و domend.
+## ٢٠٢٦-١٢-١٥ (رائد)
+- **عطل خصوصية انصلح:** لو سويت غرفة عامة وفشلت (النت فصل) وبعدها سويت غرفة خاصة لربعك، كانت تطلع عامة للناس. السبب: ui.makePublic ما تنصفر إلا بعد النجاح. الحين تنصفر أول createRoom. app v284.
+- سيناريو جديد: node ops/test/play.mjs pubfail (فشل قبل الإصلاح ونجح بعده).
+- أمل: smoke, five, qad, chal, old, gpub, daily, perf قبل التعديل، و pubfail, gpub, five, smoke, daily, rank, perf بعده: بدون أخطاء.
+- لسا واقف: قواعد Firestore لحقول dom و domend.

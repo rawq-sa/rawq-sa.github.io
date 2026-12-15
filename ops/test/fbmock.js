@@ -125,7 +125,7 @@ function opUpdate(ref, data, ...rest) {
 }
 function opDelete(ref) { S.docs.delete(ref.path); changed(ref.path); }
 const delay = () => new Promise(r => setTimeout(r, 2));
-export async function setDoc(ref, data, opts) { await delay(); opSet(ref, data, opts); }
+export async function setDoc(ref, data, opts) { await delay(); if (globalThis.__failSet && ref.path.startsWith(globalThis.__failSet)) throw new Error("mock: النت فصل"); opSet(ref, data, opts); }
 export async function updateDoc(ref, data, ...rest) { await delay(); opUpdate(ref, data, ...rest); }
 export async function deleteDoc(ref) { await delay(); opDelete(ref); }
 export async function addDoc(c, data) { const r = doc(c); await setDoc(r, data); return r; }
