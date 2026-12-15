@@ -3912,9 +3912,9 @@ async function shrinkBanner(file) {
 const BOOT_TIPS = ["نجهّز الجلسة…", "نعزم الشلة 🎉", "نجيب القهوة ☕"], BOOT_G = ["imp", "draw", "uno", "baloot", "jak", "kal", "who", "most"];
 let bootN = 0;
 setInterval(() => { const t = document.querySelector(".bt-tip"); if (t) t.textContent = BOOT_TIPS[(BOOT_TIPS.indexOf(t.textContent) + 1) % BOOT_TIPS.length]; }, 2600);
-document.addEventListener("animationiteration", e => { if (!e.target.classList?.contains("bt-c") || !e.target.classList.contains("b")) return; bootN++; e.target.parentElement.querySelectorAll("img").forEach((im, k) => im.src = `img/gi/${BOOT_G[(bootN * 3 + k) % BOOT_G.length]}.webp`); });
+document.addEventListener("animationiteration", e => { if (!e.target.classList?.contains("bt-c") || !e.target.classList.contains("b")) return; bootN++; e.target.parentElement.querySelectorAll("img").forEach((im, k) => im.src = `img/gi/${BOOT_G[(bootN * 3 + k) % BOOT_G.length]}.webp?v=1`); });
 VIEWS.rank = viewRank;
-VIEWS.loading = () => { if (V.querySelector(".boot")) return; V.innerHTML = `<div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan">${["a", "c", "b"].map((c, k) => `<i class="bt-c ${c}"><img src="img/gi/${BOOT_G[k]}.webp" alt=""></i>`).join("")}</div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">${BOOT_TIPS[0]}</span></div>`; };
+VIEWS.loading = () => { if (V.querySelector(".boot")) return; V.innerHTML = `<div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan">${["a", "c", "b"].map((c, k) => `<i class="bt-c ${c}"><img src="img/gi/${BOOT_G[k]}.webp?v=1" alt=""></i>`).join("")}</div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">${BOOT_TIPS[0]}</span></div>`; };
 
 VIEWS.setup = () => {
   V.innerHTML = `<section>
