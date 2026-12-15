@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -236,6 +236,22 @@ if (SC === "imp") {
   console.log("الجديدة:", NEW.length, "· طلع:", new Set(got).size, "مختلف · مثال:", got.slice(0, 3).join(" | "));
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("مين قالها: الجديدة ما طلعت صح");
   await page.click("#pc"); await sleep(300); await unsheet(); await shot("03-who");
+} else if (SC === "gpub") {
+  // غرف وهمية: بلوت (وحدة ناقصها واحد، وحدة فيها واحد، وحدة ميتة، وحدة مليانة، وحدة طاردتك) وما فيه ولا غرفة أونو
+  await page.evaluate(uid => { const D = globalThis.__FBM.docs, P = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ["p" + n + i, { name: "لاعب" + i, at: 1 }]));
+    const add = (c, n, o = {}) => D.set("rooms/" + c, { host: "p" + n + "0", hostName: "host", phase: "lobby", game: "bal", cat: "عشوائي", imps: 1, round: 0, players: P(n), scores: {}, public: true, listed: true, ping: Date.now(), ...o });
+    add("AAAAA", 1); add("BBBBB", 3); add("CCCCC", 3, { ping: Date.now() - 9e5 }); add("DDDDD", 4); add("EEEEE", 3, { kicked: { [uid]: true } }); add("FFFFF", 1, { game: "jak", phase: "jak" }); }, UID);
+  const open = async g => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); await unsheet(); await page.locator(`[data-game-card="${g}"]`).first().click(); await sleep(500); };
+  const line = () => page.$eval("#gsPubS", e => e.textContent), mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([k, v]) => ({ c: k.slice(6), g: v.game, pub: v.public, listed: v.listed, n: Object.keys(v.players).length })), UID);
+  await open("five"); if (await page.$("#gsPub")) errors.push("الزر طلع في لعبة مو أونلاين");
+  await open("bal"); await shot("02-bal"); const a = await line(); console.log("بلوت:", a); if (!a.includes("ناقصهم واحد")) errors.push("سطر البلوت غلط: " + a);
+  await page.click("#gsPub"); await sleep(1200); await unsheet(); await shot("03-joined"); let m = await mine(); console.log("دخل:", JSON.stringify(m));
+  if (m.length !== 1 || m[0].c !== "BBBBB" || m[0].n !== 4) errors.push("ما دخل الغرفة الصح");
+  await open("uno"); if (await page.$("#gsPub")) errors.push("الزر طلع وهو داخل غرفة");
+  await page.reload({ waitUntil: "domcontentloaded" }); await sleep(2500); await unsheet(); // صفحة جديدة = قاعدة جديدة بدون غرف
+  await open("uno"); await shot("04-uno"); const u = await line(); console.log("أونو:", u); if (!u.includes("سوّ غرفة عامة")) errors.push("سطر الأونو غلط: " + u);
+  await page.click("#gsPub"); await sleep(1200); await shot("05-created"); m = await mine(); console.log("سوّى:", JSON.stringify(m));
+  if (m.length !== 1 || m[0].g !== "uno" || !m[0].pub || !m[0].listed) errors.push("ما سوّى غرفة عامة للأونو");
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));

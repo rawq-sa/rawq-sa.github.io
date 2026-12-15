@@ -4483,6 +4483,13 @@ async function pubNudge() {
   const t = setTimeout(() => el.remove(), 15000);
   el.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (!b) return; clearTimeout(t); el.remove(); if (b.dataset.pn === "go") joinRoom(best.code); });
 }
+// غرف عامة تنتظر في لعبة معيّنة (لزر «مع ناس جدد» في بطاقة اللعبة): اللي ناقصهم واحد أول، وبدون غرف اللي حظرتهم أو طردوك
+async function pubFind(game) {
+  const q = await getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))), now = Date.now();
+  return q.docs.map(d => ({ code: d.id, ...d.data() })).filter(r => r.game === game && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE
+      && !r.kicked?.[me.uid] && !isBlocked(r.host) && Object.keys(r.players || {}).length < maxPlayers(game))
+    .sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players || {}).length - Object.keys(a.players || {}).length));
+}
 function pubQuick() {
   const f = ui.pubF || "all", L = pubWaiting().filter(r => f === "all" || r.game === f && r.code !== roomCode);
   L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
@@ -5153,11 +5160,13 @@ function gameSheet(id) {
   document.getElementById("gSheet")?.remove();
   const el = document.createElement("div");
   el.id = "gSheet"; el.className = "sheet-bg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.title);
+  const canPub = !!me?.username && !me.guest && !roomCode && PUB_GAMES.includes(id);
   el.innerHTML = `<div class="sheet">
     <span class="gs-ic">${ICONS[g.icon]}</span>
     <b class="pf-name">${g.title}</b>
     <p class="pf-bio">${g.desc}</p>
     ${g.online ? `<button class="btn" id="gsOn">العب أونلاين مع أصحابك</button>` : ""}
+    ${canPub ? `<button class="btn ghost gs-pub" id="gsPub"><span>🌍 العب مع ناس جدد</span><small id="gsPubS">نشوف مين ينتظر…</small></button>` : ""}
     ${g.local ? `<button class="btn ${g.online ? "ghost" : ""}" id="gsLo">العب بجوال واحد</button>` : ""}
     <button class="btn ghost" id="gsX">إغلاق</button></div>`;
   document.body.appendChild(el);
@@ -5170,6 +5179,21 @@ function gameSheet(id) {
     if (roomCode) { if (isHost() && room?.phase === "lobby") setRoom({ game: id }); go("room"); return; }
     createRoom(id);
   });
+  // «العب مع ناس جدد»: يدخلك غرفة عامة تنتظر في نفس اللعبة، ولو ما فيه يسوي لك غرفة عامة
+  if (canPub) {
+    const line = t => { const s = el.querySelector("#gsPubS"); if (s) s.innerHTML = t; }, none = "سوّ غرفة عامة والناس يدخلون عندك";
+    pubFind(id).then(R => line(!R.length ? none : `<i class="pub-dot"></i>${pubOneLeft(R[0]) ? "ناقصهم واحد! 🔥" : R.length === 1 ? "فيه غرفة تنتظرك الحين" : R.length === 2 ? "غرفتين تنتظرك الحين" : `${ar(R.length)} ${R.length < 11 ? "غرف" : "غرفة"} تنتظرك الحين`}`)).catch(() => line(none));
+    el.querySelector("#gsPub").addEventListener("click", async e => {
+      const b = e.currentTarget; if (b.disabled) return; b.disabled = true; line("لحظة…");
+      let R = []; try { R = await pubFind(id); } catch (err) { console.error(err); }
+      if (!el.isConnected) return; // سكّر البطاقة وهو ينتظر
+      close();
+      if (roomCode) return go("room");
+      if (R[0]) return joinRoom(R[0].code);
+      ui.makePublic = true; await createRoom(id); ui.makePublic = false;
+      if (roomCode) toast("غرفتك صارت عامة 🌍 أي أحد يفتح «غرف عامة» يشوفها");
+    });
+  }
   el.querySelector("#gsLo")?.addEventListener("click", () => { close(); L.mostPrompt = null; L.fivePrompt = null; L.letter = null; go(g.local); });
 }
 
