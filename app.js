@@ -382,7 +382,7 @@ const BACK = {
   local: () => me?.username ? "home" : (configured ? "auth" : "setup"),
   "l-players": "local", "l-imp": "local", "l-pass": "local", "l-play": "local",
   "l-most": "local", "l-five": "local", "l-scores": "local",
-  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-who": "local"
+  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-who": "local"
 };
 /* ================= الشريط السفلي (زجاجي) ================= */
 const NAV_SCREENS = new Set(["home", "friends", "rank", "shop", "profile"]);
@@ -5112,7 +5112,7 @@ VIEWS.home = () => {
       : `<div class="h-empty"><span aria-hidden="true">😴</span><div><b>ربعك نايمين</b><span class="hint">صحّهم واعزمهم يلعبون معك</span></div><button class="btn small" id="wakeBtn">اعزمهم</button></div>`}
 
     <div class="h-tri">
-      <button class="h-tile daily ${st.done ? "done" : ""}" id="dailyBtn"><span class="ht-ic" aria-hidden="true">📅</span><b>كلمة اليوم #${ar(n)}</b><span>${st.done ? (st.won ? "حليتها ✅" : "بكرة غيرها") : "خمّن قبل ربعك 🧠"}</span></button>
+      <button class="h-tile daily ${st.done ? "done" : ""}" id="dailyBtn"><span class="ht-ic" aria-hidden="true">📅</span><b>كلمة اليوم #${ar(n)}</b><span>${st.done ? (dMissed().length ? "العب كلمات فاتتك" : st.won ? "حليتها ✅" : "بكرة غيرها") : "خمّن قبل ربعك 🧠"}</span></button>
       <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
@@ -7233,8 +7233,22 @@ function dBoardHtml(n) {
     <span class="label">الأسرع في روق</span>${b.rows.slice(0, 10).map(line).join("")}
     ${b.rows.findIndex(r => r.u === me.uid) >= 10 ? `<p class="hint">ترتيبك: ${ar(b.rows.findIndex(r => r.u === me.uid) + 1)}</p>` : ""}</div>`;
 }
-VIEWS.daily = () => {
-  const n = dailyNo(), ans = dailyWord(n), A = DN(ans), st = dState(n);
+// كلمات الأيام اللي فاتت: للتسلية بس، بدون خبرة ولا ترتيب ولا تأثير على السلسلة
+const D_OLD_MAX = 60;
+const dOldDays = () => { const t = dailyNo(), L = []; for (let n = t - 1; n >= 1 && n >= t - D_OLD_MAX; n--) L.push(n); return L; };
+const dMissed = () => dOldDays().filter(n => !dState(n).done);
+const dCnt = c => c === 1 ? "كلمة وحدة" : c === 2 ? "كلمتين" : c <= 10 ? `${ar(c)} كلمات` : `${ar(c)} كلمة`;
+const dOldGo = n => { ui.dOld = n; ui.dAnim = -1; go("dold"); };
+function dOldSheet() {
+  const el = sheet(`<h3>كلمات الأيام اللي فاتت 🗓️</h3><p class="hint center">للتسلية، ما تأثر على سلسلتك ولا ترتيبك</p>
+    <div class="dold-g">${dOldDays().map(n => { const s = dState(n), m = s.done ? (s.won ? "✅" : "✗") : s.g.length ? "⏳" : "";
+      return `<button class="dold-b ${s.done ? "done" : ""}" data-dold="${n}" aria-label="كلمة رقم ${ar(n)}${s.done ? (s.won ? "، حليتها" : "، ما حليتها") : s.g.length ? "، ما كملتها" : ""}">${ar(n)}<i>${m}</i></button>`; }).join("")}</div>
+    <button class="btn ghost" data-close>إغلاق</button>`);
+  el.querySelectorAll("[data-dold]").forEach(b => b.addEventListener("click", () => { el.remove(); dOldGo(+b.dataset.dold); }));
+}
+VIEWS.dold = () => { if (!(ui.dOld >= 1 && ui.dOld < dailyNo())) return go("daily"); VIEWS.daily(ui.dOld); };
+VIEWS.daily = old => {
+  const n = old || dailyNo(), scr = old ? "dold" : "daily", miss = dState(n).done ? dMissed() : [], ans = dailyWord(n), A = DN(ans), st = dState(n);
   ui.dCur = ui.dDay === n ? (ui.dCur || "") : ""; ui.dDay = n;
   const known = {}; st.g.forEach(g => dScore(g, ans).forEach((r, i) => { const c = g[i], rank = { g: 3, y: 2, x: 1 }; if (!known[c] || rank[r] > rank[known[c]]) known[c] = r; }));
   const rows = Array.from({ length: 6 }, (_, r) => {
@@ -7245,14 +7259,16 @@ VIEWS.daily = () => {
   ui.dAnim = -1; ui.dPop = false;
   const S = dStats(), next = Date.parse(dayKey(Date.now())) + 864e5 - 3 * 3600e3 - Date.now();
   V.innerHTML = `<section class="daily">
-    <div class="row-h"><div><h2>كلمة اليوم 📅</h2><p class="hint">#${ar(n)} · خمّن الكلمة بـ ٦ محاولات</p></div>${S.streak && S.last >= n - 1 ? `<span class="sk-chip">🔥 ${ar(S.streak)}</span>` : ""}</div>
+    <div class="row-h"><div><h2>${old ? `كلمة #${ar(n)} 🗓️` : "كلمة اليوم 📅"}</h2><p class="hint">${old ? "من الأيام اللي فاتت · للتسلية" : `#${ar(n)} · خمّن الكلمة بـ ٦ محاولات`}</p></div>${!old && S.streak && S.last >= n - 1 ? `<span class="sk-chip">🔥 ${ar(S.streak)}</span>` : ""}</div>
     <div class="dgrid" dir="rtl">${rows}</div>
     ${st.done ? `<div class="dend pop"><b>${st.won ? ["عبقري 🤯", "خطير 🔥", "كفو 👏", "حلو 😎", "نجحت 😅", "على الحافة 😮‍💨"][st.g.length - 1] : "ما لحقت 😢"}</b>
         <span class="hint">الكلمة كانت</span><span class="dans">${esc(ans)}</span>
-        <div class="dstats"><span><b>${ar(S.played)}</b>لعبت</span><span><b>${ar(S.played ? Math.round(S.wins / S.played * 100) : 0)}٪</b>فزت</span><span><b>${ar(S.streak)}</b>السلسلة</span><span><b>${ar(S.best)}</b>أفضل سلسلة</span></div>
+        ${old ? `${miss.length ? `<button class="btn" id="dNextOld">كلمة ثانية 🧠</button><span class="hint">باقي لك ${dCnt(miss.length)}</span>` : `<span class="hint">خلصتها كلها 👏 بكرة كلمة جديدة</span>`}
+        <button class="btn ghost" id="dOldList">اختر يوم</button><button class="btn ghost" id="dToday">ارجع لكلمة اليوم</button></div>` : `<div class="dstats"><span><b>${ar(S.played)}</b>لعبت</span><span><b>${ar(S.played ? Math.round(S.wins / S.played * 100) : 0)}٪</b>فزت</span><span><b>${ar(S.streak)}</b>السلسلة</span><span><b>${ar(S.best)}</b>أفضل سلسلة</span></div>
         <button class="lob-wa d-wa" id="dWa"><i>${ICO_WA}</i><span><b>تحدَّ ربعك بالواتساب</b><small>${refOk() ? "يلعبونها على طول · وكل واحد جديد = VIP أسبوع لك 👑" : "يلعبونها على طول بدون حساب"}</small></span></button>
         <button class="btn ghost" id="dShare">شارك نتيجتك 📤</button><span class="hint" id="dNext">الكلمة الجاية بعد ${ar(Math.floor(next / 3600e3))} ساعة و${ar(Math.floor(next / 60000) % 60)} دقيقة</span></div>
-        ${dBoardHtml(n)}`
+        ${dOldDays().length ? `<button class="dold-c" id="dOldList"><span aria-hidden="true">🗓️</span><span><b>${miss.length ? "ما شبعت؟ العب كلمات فاتتك" : "كلمات الأيام اللي فاتت"}</b><small>${miss.length ? `فاتتك ${dCnt(miss.length)}، العبها للتسلية` : "خلصتها كلها 👏"}</small></span><i aria-hidden="true">‹</i></button>` : ""}
+        ${dBoardHtml(n)}`}`
       : `<div class="dkeys">${D_KEYS.map(r => `<div class="dkr">${r.map(k => `<button class="dk ${k.length > 1 || k === "⏎" || k === "⌫" ? "wide" : ""} ${known[k] ? "k" + known[k] : ""}" data-dk="${k}" aria-label="${k === "⏎" ? "أدخل" : k === "⌫" ? "امسح" : k}">${k === "⏎" ? "أدخل" : k}</button>`).join("")}</div>`).join("")}</div>
         <p class="hint center">🟩 الحرف صح ومكانه صح · 🟨 الحرف موجود بمكان ثاني · ⬛ مو موجود. (ة = ه)</p>`}
   </section>`;
@@ -7265,15 +7281,18 @@ VIEWS.daily = () => {
       if (ui.dCur === A || s2.g[s2.g.length - 1] === A) { s2.done = true; s2.won = true; }
       else if (s2.g.length >= 6) { s2.done = true; }
       store.set("daily:" + n, s2);
-      if (s2.done) dFinish(n, s2.won, s2.g.length);
+      if (s2.done && !old) dFinish(n, s2.won, s2.g.length);
     } else if ([...ui.dCur].length < 5) { ui.dCur += k; ui.dPop = true; }
     render(true);
   };
   onAll("[data-dk]", b => press(b.dataset.dk));
   on("dWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dShareText(n, dState(n))), w = window.open(u, "_blank"); if (!w) location.href = u; });
   on("dAcc", "click", () => go("auth"));
+  on("dOldList", "click", dOldSheet);
+  on("dToday", "click", () => go("daily"));
+  on("dNextOld", "click", () => { const m = dMissed(); if (m.length) dOldGo(m.find(x => x < n) || m[0]); });
   on("dShare", "click", async () => { const t = dShareText(n, dState(n)); try { if (navigator.share) await navigator.share({ text: t }); else copyText(t, "انسخت النتيجة"); } catch (e) { if (e?.name !== "AbortError") copyText(t, "انسخت النتيجة"); } });
-  if (!st.done) { document.onkeydown = e => { if (screen !== "daily") { document.onkeydown = null; return; } const k = e.key === "Backspace" ? "⌫" : e.key === "Enter" ? "⏎" : DN(e.key); if (k === "⌫" || k === "⏎" || D_KEYS.flat().includes(k)) { e.preventDefault(); press(k); } }; }
+  if (!st.done) { document.onkeydown = e => { if (screen !== scr) { document.onkeydown = null; return; } if (document.getElementById("gSheet")) return; const k = e.key === "Backspace" ? "⌫" : e.key === "Enter" ? "⏎" : DN(e.key); if (k === "⌫" || k === "⏎" || D_KEYS.flat().includes(k)) { e.preventDefault(); press(k); } }; }
 };
 
 // ابقِ الشاشة شغالة أثناء اللعب لو الجهاز يسمح
@@ -7309,7 +7328,7 @@ if (configured) {
   onSnapshot(doc(db, "config", "banner"), s => {
     promo = s.exists() ? s.data() : null; renderBanner(); if (screen === "home") render(false); if (screen === "admin") render(false);
   }, err);
-  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-who", "gjoin", "daily"]);
+  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-who", "gjoin", "daily", "dold"]);
   nPushInit();
   onAuthStateChanged(auth, async user => {
     if (user?.isAnonymous && me?.guest && me.uid === user.uid) return; // ضيف داخل غرفة، لا نقطع عليه

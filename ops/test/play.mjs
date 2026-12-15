@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو rank (تبويب الضومنة في بطولة الأسبوع)
+// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -86,6 +86,33 @@ if (SC === "imp") {
   await sleep(1500); await unsheet(); await shot("02-daily");
   const won = await page.$(".dend"); const txt = won ? await page.$eval(".dans", e => e.textContent) : "";
   if (!won || txt !== ans) errors.push("كلمة اليوم ما انحلت: " + txt);
+} else if (SC === "old") {
+  // كلمات الأيام اللي فاتت: بعد كلمة اليوم تطلع البطاقة، وتختار يوم وتلعبه، وما يتغير شي في الحساب ولا السلسلة
+  const lose = async () => { for (let t = 0; t < 6; t++) { for (const c of [..."ضضضضض", "⏎"]) await page.click(`[data-dk="${c}"]`); await sleep(80); } await sleep(900); };
+  const snap = () => page.evaluate(uid => { const D = globalThis.__FBM.docs, u = D.get("users/" + uid); return JSON.stringify({ xp: u.xp, st: u.stats, res: [...D.keys()].filter(k => /^daily\//.test(k)), ds: localStorage.getItem("jalsa:dailyStats"), dg: localStorage.getItem("jalsa:dailyGuest") }); }, UID);
+  await page.evaluate(() => window.__rawqTest.go("daily")); await sleep(400); await unsheet();
+  if (await page.$("#dOldList")) errors.push("البطاقة طلعت قبل ما يخلص كلمة اليوم");
+  await lose(); await unsheet(); await shot("02-today-end");
+  const before = await snap();
+  await page.locator("#dOldList").scrollIntoViewIfNeeded(); await shot("02b-card"); await page.click("#dOldList"); await sleep(400); await shot("03-list");
+  const days = await page.$$eval("[data-dold]", L => L.map(b => +b.dataset.dold)); console.log("الأيام:", days.length, "من", days[0], "إلى", days[days.length - 1]);
+  await page.click(`[data-dold="${days[2]}"]`); await sleep(400);
+  await page.click('[data-dk="م"]'); await sleep(100); await shot("04-old-play"); await page.click('[data-dk="⌫"]');
+  await page.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "م" }))); await sleep(100); if ((await page.$$(".dt.full")).length !== 1) errors.push("الكيبورد ما اشتغل"); await page.keyboard.press("Backspace");
+  await lose(); await shot("05-old-end");
+  const lost = await page.$eval(".dans", e => e.textContent);
+  await page.evaluate(n => localStorage.removeItem("jalsa:daily:" + n), days[2]); // نعيد نفس اليوم ونحلها صح
+  await page.evaluate(() => window.__rawqTest.go("dold")); await sleep(300);
+  for (const c of [...lost.replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"), "⏎"]) { await page.click(`[data-dk="${c}"]`); await sleep(60); }
+  await sleep(900); await shot("06-old-won"); if (!(await page.$("#dNextOld"))) errors.push("ما انحلت الكلمة القديمة");
+  await page.click("#dNextOld"); await sleep(400); const h = await page.$eval(".daily h2", e => e.textContent); console.log("الجاية:", h);
+  if (!h.includes(days[3].toLocaleString("ar-SA-u-nu-arab"))) errors.push("«كلمة ثانية» راحت ليوم غلط: " + h);
+  await sleep(2000); if (await snap() !== before) errors.push("الكلمة القديمة غيّرت الحساب أو السلسلة:\n" + before + "\n" + await snap());
+  await page.evaluate(() => window.__rawqTest.go("daily")); await sleep(300); if (!(await page.$("#dWa"))) errors.push("كلمة اليوم ضاعت نتيجتها");
+  // كلها محلولة: الرئيسية والبطاقة ما تقول «فاتتك»
+  await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); await unsheet(); await shot("07-home");
+  await page.evaluate(L => L.forEach(n => localStorage.setItem("jalsa:daily:" + n, JSON.stringify({ g: ["ضضضضض"], done: true, won: false }))), days);
+  await page.evaluate(() => window.__rawqTest.go("daily")); await sleep(400); const t = await page.$eval("#dOldList", e => e.textContent); console.log("بعد ما خلصت:", t); if (t.includes("فاتتك")) errors.push("لسا يقول فاتتك");
 } else if (SC === "chal") {
   // زائر من رابط تحدي واتساب: كلمة اليوم تفتح على طول، والدعوة تنحفظ، وزر واتساب فيه الرابط، ولما يسجّل تنحسب نتيجته مرة وحدة
   const st0 = await page.evaluate(() => ({ grid: !!document.querySelector(".dgrid"), ref: localStorage.getItem("jalsa:ref"), q: location.search }));

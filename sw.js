@@ -7,7 +7,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
   await self.clients.claim();
 })()));
-// لما تنحفظ نسخة جديدة من ملف (app.js?v=281) نمسح نسخه القديمة عشان ما تاكل مساحة الجوال
+// لما تنحفظ نسخة جديدة من ملف (app.js?v=282) نمسح نسخه القديمة عشان ما تاكل مساحة الجوال
 const dropOld = async (c, r, u) => { if (u.origin !== self.location.origin) return; for (const k of await c.keys(r, { ignoreSearch: true })) if (k.url !== r.url) await c.delete(k); };
 self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
