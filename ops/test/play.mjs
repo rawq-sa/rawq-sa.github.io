@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -170,6 +170,29 @@ if (SC === "imp") {
   const clues = await page.$$eval(".qclue", es => es.map(e => e.textContent.trim()));
   console.log("الأدلة:\n" + clues.join("\n"));
   if (clues.length !== 3 || clues.some(c => /\{\d\}|undefined/.test(c))) errors.push("الأدلة فيها مشكلة");
+} else if (SC === "impq") {
+  // الدخيل: «💡 وش أسأل؟» يطلع سؤال عام بدون ما يغيّر الغرفة، وما يبقى للجولة الجاية، وكل الأسئلة تطلع بدون تكرار
+  const { IMPQ } = await import(path.join(HERE, "../../content.js")), seen = [];
+  const room = () => page.evaluate(() => { const k = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k)); return [k, JSON.stringify(globalThis.__FBM.docs.get(k))]; });
+  const upd = o => page.evaluate(async o => { const m = await import("https://www.gstatic.com/__fbmock.js"); const p = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k)); await m.updateDoc(m.doc({ type: "db" }, p), o); }, o);
+  const ask = async () => { await page.click("#impQ"); await sleep(60); const t = await page.$eval(".impq b", e => e.textContent); seen.push(t); return t; };
+  await page.evaluate(() => window.__rawqTest.createRoom("imp")); await sleep(1200); await unsheet();
+  await upd({ "players.fake0": { name: "سعود", at: Date.now() }, "players.fake1": { name: "نورة", at: Date.now() + 1 } }); await sleep(800); await unsheet();
+  await page.click("#start"); await sleep(1200); await unsheet(); await page.click("#next"); await sleep(600); await unsheet();
+  if (await page.$(".impq:not([hidden])")) errors.push("السؤال طلع قبل ما يضغط");
+  await shot("02-impq-before");
+  const a = await room(); await ask(); await page.click("#peek"); await sleep(100); if (!(await page.$(".impq:not([hidden])"))) errors.push("السؤال اختفى بعد إعادة الرسم"); await ask(); const b = await room();
+  if (a[1] !== b[1]) errors.push("الزر غيّر بيانات الغرفة");
+  await shot("03-impq-online");
+  await page.click("#next"); await sleep(400); await upd({ phase: "discuss", round: JSON.parse(b[1]).round + 1 }); await sleep(500);
+  if (await page.$(".impq:not([hidden])")) errors.push("سؤال الجولة اللي قبل بقى");
+  await page.evaluate(() => { localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); window.__rawqTest.go("l-imp"); }); await sleep(600); await unsheet();
+  await page.click("#go"); await sleep(200); while (await page.$("#pc")) { await page.click("#pc"); await sleep(80); await page.click("#nx"); await sleep(80); }
+  while (seen.length < IMPQ.length) await ask();
+  await shot("04-impq-local");
+  console.log("أسئلة:", seen.length, "بدون تكرار:", new Set(seen).size);
+  if (new Set(seen).size !== IMPQ.length || seen.some(q => !IMPQ.includes(q))) errors.push("الأسئلة تكررت أو ناقصة");
+  if ((await page.$eval("#rv", e => e.getBoundingClientRect().bottom)) > await page.evaluate(() => innerHeight)) console.log("ملاحظة: زر الكشف تحت الشاشة");
 } else if (SC === "tf") {
   // صح ولا خطأ: زر «💡 ما جاتك فكرة؟» يطلع موضوع (أونلاين بغرفة مع لاعب وهمي، وبالجوال الواحد)
   const { TFIDEA } = await import(path.join(HERE, "../../content.js"));

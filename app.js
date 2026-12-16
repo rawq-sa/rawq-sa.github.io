@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA } from "./content.js?v=50";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ } from "./content.js?v=51";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -5977,6 +5977,10 @@ function qTick() {
   el.classList.toggle("over", left <= 0);
 }
 const qCast = c => `<div class="field"><span class="label">الشخصيات</span><div class="qcast">${roundPlayers().map(u => { const ch = c.chars[room.qChars?.[u]] || {}; return `<div class="qc"><span>${ch.ic || "❔"}</span><b>${esc(ch.n || "")}</b><i dir="ltr">${at(pname(u))}</i></div>`; }).join("")}</div></div>`;
+// الدخيل: سؤال جاهز للي ما يدري وش يسأل (بجواله هو بس، ما ينرسل لأحد)
+const impQBox = q => `<div class="impq" id="impQT" role="status" ${q ? "" : "hidden"}><span class="hint">اسأله:</span><b>${esc(q || "")}</b></div><button type="button" class="btn ghost" id="impQ">💡 ${q ? "سؤال ثاني" : "وش أسأل؟"}</button>`;
+// نغيّر السؤال في مكانه بدون إعادة رسم (عشان البطاقة ما ترمش مع كل ضغطة)
+const impQNext = () => { const q = fresh("impq", IMPQ), h = document.getElementById("impQT"); if (h) { h.hidden = false; h.querySelector("b").textContent = q; document.getElementById("impQ").textContent = "💡 سؤال ثاني"; } return q; };
 const ROOM_VIEWS = {
   lobby() {
     if (ui.solo) { V.innerHTML = `<section class="solo-wait"><div class="spinner" aria-hidden="true"></div><p class="lead center" role="status">نجهّز الطاولة والبوتات 🤖</p><div class="foot">${leaveBtn()}</div></section>`; return; }
@@ -6062,12 +6066,15 @@ const ROOM_VIEWS = {
 
   discuss() {
     const mine = secret && secret.round === room.round ? secret : null;
+    const qk = roomCode + ":" + room.round, q = ui.impQ?.k === qk ? ui.impQ.t : "";
     V.innerHTML = `<section>${statusBar()}
       <div class="card pop"><span class="eyebrow">يبدأ الأسئلة</span><span class="big" dir="ltr">${at(pname(room.starter))}</span>
       <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. تكلموا بالصوت أو وأنتم قاعدين.</span></div>
       ${mine ? `<button class="btn ghost" id="peek">${ui.peek ? (mine.role === "imp" ? "أنت الدخيل" : "كلمتك: " + esc(mine.word)) : "شف كلمتك مرة ثانية"}</button>` : ""}
+      ${roundPlayers().includes(me.uid) ? impQBox(q) : ""}
       <div class="foot">${isHost() ? `<button class="btn danger" id="next">ابدأوا التصويت</button>` : `<p class="hint center">المضيف يفتح التصويت لما تخلصون.</p>`}${leaveBtn()}</div></section>`;
     on("peek", "click", () => { ui.peek = !ui.peek; render(false); });
+    on("impQ", "click", () => { ui.impQ = { k: qk, t: impQNext() }; });
     on("next", "click", () => { ui.peek = false; setRoom({ phase: "vote" }); });
   },
 
@@ -7028,7 +7035,9 @@ VIEWS["l-play"] = () => {
   if (r.stage === "play") {
     V.innerHTML = `<section><div class="card pop"><span class="eyebrow">يبدأ الأسئلة</span><span class="big">${esc(lname(r.starter))}</span>
       <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. بعدها صوّتوا على الدخيل.</span></div>
+      ${impQBox(r.q)}
       <div class="foot"><button class="btn danger" id="rv">صوّتنا، اكشف الدخيل</button><button class="btn ghost" id="ag">جولة جديدة</button></div></section>`;
+    on("impQ", "click", () => { r.q = impQNext(); });
     on("rv", "click", e => { if (!confirmTap(e.currentTarget, "متأكدين؟ اضغط مرة ثانية")) return; r.stage = "result"; render(true); });
     on("ag", "click", lNewRound);
     return;
