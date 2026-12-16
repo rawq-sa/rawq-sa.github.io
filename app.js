@@ -855,24 +855,66 @@ async function sendRequest(raw) {
   try {
     const s = await getDoc(doc(db, "usernames", key));
     if (!s.exists()) return toast("ما لقينا هذا اليوزر");
-    const to = s.data().uid;
-    const u = await getDoc(doc(db, "users", to));
-    if (!u.exists()) return toast("ما لقينا هذا اليوزر");
-    const name = u.data().username;
-    if (friends.has(to)) return toast("هو صديقك من قبل");
-    const back = await getDoc(doc(db, "friendRequests", to + "_" + me.uid));
-    if (back.exists()) { await acceptRequest(to); return; }
-    await setDoc(doc(db, "friendRequests", me.uid + "_" + to), { from: me.uid, to, fromName: me.username, toName: name, at: serverTimestamp() });
-    toast("انرسل الطلب إلى @" + name); pushNotify(to, "friend");
+    if (!await requestUid(s.data().uid)) return;
     const inp = document.getElementById("addName"); if (inp) inp.value = "";
   } catch (e) { console.error(e); toast("ما قدرنا نرسل الطلب"); }
+}
+// نرسل الطلب بالحساب نفسه (مو باليوزر) عشان لو غيّر يوزره ما يروح الطلب لغيره. ترجع true لو انرسل (أو انقبل طلبه)
+async function requestUid(to) {
+  const u = await getDoc(doc(db, "users", to));
+  if (!u.exists()) { toast("ما لقينا هذا اليوزر"); return false; }
+  const name = u.data().username;
+  if (friends.has(to)) { toast("هو صديقك من قبل"); return false; }
+  const back = await getDoc(doc(db, "friendRequests", to + "_" + me.uid));
+  if (back.exists()) return acceptRequest(to);
+  await setDoc(doc(db, "friendRequests", me.uid + "_" + to), { from: me.uid, to, fromName: me.username, toName: name, at: serverTimestamp() });
+  toast("انرسل الطلب إلى @" + name); pushNotify(to, "friend");
+  return true;
+}
+/* ================= لعبت معهم: ناس لعبت معهم وما هم أصحابك ================= */
+// من me.mon.p و me.monPrev.p (نفس بيانات ملخص الشهر، بدون ضيوف ولا بوتات). اللي أرسلت له أو شلته ما يرجع يطلع بهالجوال
+const PAL_MAX = 6;
+const palSkip = () => { const a = store.get("palSkip:" + me?.uid, []); return Array.isArray(a) ? a : []; };
+const palHide = uid => store.set("palSkip:" + me.uid, [...palSkip().filter(x => x !== uid), uid].slice(-200));
+const palOk = uid => uid !== me?.uid && !friends.has(uid) && !blocked.has(uid) && !reqOut.some(r => r.to === uid) && !reqIn.some(r => r.from === uid) && !palSkip().includes(uid);
+function palList() {
+  const all = {};
+  [me?.monPrev, me?.mon].forEach(m => Object.entries(m?.p || {}).forEach(([u, o]) => { all[u] = { u, n: o.n, c: (all[u]?.c || 0) + (o.c || 0) }; }));
+  return Object.values(all).filter(x => palOk(x.u)).sort((a, b) => b.c - a.c).slice(0, PAL_MAX);
+}
+const palRounds = c => c === 1 ? "لعبتوا جولة" : c === 2 ? "لعبتوا جولتين" : `لعبتوا ${ar(c)} ${c < 11 ? "جولات" : "جولة"}`;
+const palRow = (x, hide) => { const p = prof(x.u), n = p?.username || x.n;
+  return `<div class="li" data-pal="${esc(x.u)}">${avatar(n, p?.photo, 40)}<span class="who-t"><span class="nm" dir="ltr">${at(n)}</span>${x.c ? `<span class="who-bio">${palRounds(x.c)}</span>` : ""}</span>
+    <button class="btn small" data-paladd="${esc(x.u)}" aria-label="أضف ${esc(n)}">+ أضف</button>${hide ? `<button class="pal-x" data-palx="${esc(x.u)}" aria-label="شيل ${esc(n)} من القائمة">✕</button>` : ""}</div>`; };
+async function palAdd(b) {
+  const uid = b.dataset.paladd; if (b.disabled) return; b.disabled = true;
+  let ok = false; try { ok = await requestUid(uid); } catch (e) { console.error(e); toast("ما قدرنا نرسل الطلب"); }
+  if (!ok) { b.disabled = false; return; }
+  palHide(uid); b.textContent = "انرسل ✓"; b.classList.add("ghost"); refresh();
+}
+// بعد الجولة: بطاقة خفيفة لو لعبت مع ناس مو أصحابك. مرة لكل غرفة، وما تتكرر قبل ٣ ساعات
+async function palNudge(tries = 0) {
+  const code = roomCode, still = () => room && roomCode === code && screen === "room" && (END_PHASES[room.phase] || room.phase === "lobby");
+  if (!still() || me?.guest || Date.now() - store.get("palNudgeAt", 0) < 3 * 3600e3) return;
+  if (document.querySelector(".sheet-bg, .wincard-bg, .pub-nudge, #chatPanel")) { if (tries < 8) setTimeout(() => { if (roomCode === code) palNudge(tries + 1); }, 3000); return; }
+  const L = (room.roundPlayers || []).filter(u => room.players?.[u] && !room.players[u].g && !room.players[u].bot && palOk(u)).map(u => ({ u, n: pname(u), c: (me.mon?.p?.[u]?.c || 0) })).slice(0, PAL_MAX);
+  if (!L.length) return;
+  store.set("palNudgeAt", Date.now());
+  const el = document.createElement("div");
+  el.id = "palNudge"; el.className = "pub-nudge"; el.setAttribute("role", "status");
+  el.innerHTML = `<span class="pn-ic" aria-hidden="true">🤝</span><span class="pn-t"><b>عجبك اللعب معهم؟</b><small>${L.length === 1 ? `أضف ${at(L[0].n)} وتلاقيه المرة الجاية` : "أضفهم وتلاقيهم المرة الجاية"}</small></span><button class="btn small" data-pn="go">أضف</button><button class="pn-x" data-pn="x" aria-label="إغلاق">✕</button>`;
+  document.body.appendChild(el);
+  const t = setTimeout(() => el.remove(), 15000), w = setInterval(() => { if (!el.isConnected) clearInterval(w); else if (!still()) { clearTimeout(t); el.remove(); } }, 500);
+  el.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (!b) return; clearTimeout(t); el.remove(); if (b.dataset.pn !== "go") return;
+    const s = sheet(`<b class="pf-name">لعبت معهم 🤝</b><p class="hint">أرسل طلب، وإذا قبل تشوفه أونلاين وتعزمه بضغطة.</p><div class="list pal-list">${L.map(x => palRow(x)).join("")}</div><button class="btn ghost" data-close>تم</button>`);
+    s.querySelectorAll("[data-paladd]").forEach(x => x.addEventListener("click", () => palAdd(x))); });
 }
 async function acceptRequest(from) {
   const members = [from, me.uid].sort();
   const b = writeBatch(db);
   b.set(doc(db, "friendships", members.join("_")), { members, at: serverTimestamp() });
   b.delete(doc(db, "friendRequests", from + "_" + me.uid));
-  try { await b.commit(); toast("صرتوا أصدقاء"); } catch (e) { console.error(e); toast("ما زبط القبول"); }
+  try { await b.commit(); toast("صرتوا أصدقاء"); return true; } catch (e) { console.error(e); toast("ما زبط القبول"); return false; }
 }
 async function sendInvite(uid) {
   if (!roomCode) return;
@@ -2436,7 +2478,7 @@ async function awardXp() {
     me.xp = (me.xp || 0) + add; me.stats = s; Object.assign(me, mu);
     maybeAskRating(won);
     setTimeout(maybeWelcomeOffer, 3500);
-    if (!room.public && !isHost()) setTimeout(pubNudge, 6500);
+    setTimeout(async () => { if (room && !room.public && !isHost()) await pubNudge(); palNudge(); }, 6500);
     if (s.games <= 3) setTimeout(refCheck, 4000);
     const fresh = achGot(s, me.xp, me.username).filter(x => !before.includes(x.id));
     setTimeout(() => {
@@ -5708,7 +5750,7 @@ function openDeleteAccount() {
 }
 
 VIEWS.friends = () => {
-  const list = [...friends.entries()].sort((a, b) => (isOnline(b[1]) - isOnline(a[1])) || a[1].username.localeCompare(b[1].username));
+  const list = [...friends.entries()].sort((a, b) => (isOnline(b[1]) - isOnline(a[1])) || a[1].username.localeCompare(b[1].username)), pals = palList();
   V.innerHTML = `<section>
     <h2>أضف صديق</h2>
     <p class="lead">اكتب يوزر صديقك. ويوزرك <b dir="ltr">@${esc(me.username)}</b> <button class="link" id="copyMe">انسخ</button></p>
@@ -5726,6 +5768,7 @@ VIEWS.friends = () => {
       ${roomCode && !room?.players?.[uid] ? `<button class="btn small" data-inv="${esc(uid)}">اعزمه</button>` : ""}
       ${playingOf(f) && playingOf(f).c !== roomCode ? "" : `<button class="btn small ghost" data-rm="${esc(uid)}">حذف</button>`}</div>`).join("")}</div>`
       : `<p class="hint">ما عندك أصدقاء للحين. اكتب يوزر صديقك فوق وأرسل له طلب.</p>`}</div>
+    ${pals.length ? `<div class="field" id="palBox"><span class="label">لعبت معهم 🤝</span><div class="list">${pals.map(x => palRow(x, true)).join("")}</div></div>` : ""}
     ${reqOut.length ? `<div class="field"><span class="label">طلبات أرسلتها</span><div class="list">${reqOut.map(r => `
       <div class="li"><span class="nm" dir="ltr">${at(r.toName)}</span><span class="tag">ينتظر</span>
       <button class="btn small ghost" data-can="${esc(r.to)}">إلغاء</button></div>`).join("")}</div></div>` : ""}
@@ -5733,6 +5776,8 @@ VIEWS.friends = () => {
   on("copyMe", "click", () => copyText("@" + me.username, "انسخ اليوزر"));
   on("addF", "submit", e => { e.preventDefault(); sendRequest(document.getElementById("addName").value); });
   onAll("[data-acc]", b => acceptRequest(b.dataset.acc));
+  onAll("[data-paladd]", b => palAdd(b));
+  onAll("[data-palx]", b => { palHide(b.dataset.palx); refresh(); });
   onAll("[data-pf]", b => showProfile(b.dataset.pf));
   onAll("[data-msg]", b => openDm(b.dataset.msg));
   onAll("[data-jn]", b => joinRoom(b.dataset.jn));

@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -253,6 +253,47 @@ if (SC === "imp") {
   await open("uno"); await shot("04-uno"); const u = await line(); console.log("أونو:", u); if (!u.includes("سوّ غرفة عامة")) errors.push("سطر الأونو غلط: " + u);
   await page.click("#gsPub"); await sleep(1200); await shot("05-created"); m = await mine(); console.log("سوّى:", JSON.stringify(m));
   if (m.length !== 1 || m[0].g !== "uno" || !m[0].pub || !m[0].listed) errors.push("ما سوّى غرفة عامة للأونو");
+} else if (SC === "pals") {
+  // ناس لعبت معهم: صديق، وواحد أرسلت له، وواحد أرسل لي، وثلاثة جدد (واحد غيّر يوزره، وواحد حذف حسابه)
+  const D = f => page.evaluate(f, UID), reqs = () => D(() => [...globalThis.__FBM.docs.keys()].filter(k => k.startsWith("friendRequests/")).sort());
+  await page.evaluate(async uid => { const D = globalThis.__FBM.docs, M = await import("https://www.gstatic.com/__fbmock.js"), db = {};
+    for (const [u, n] of [["sadiq", "sadiq"], ["sentt", "sentt"], ["gotme", "gotme"], ["newa", "new_name"], ["newb", "fahad_99"], ["newc", "noura"]]) D.set("users/" + u, { username: n, xp: 300, stats: {}, owned: [] });
+    await M.setDoc(M.doc(db, "friendships", "sadiq_" + uid), { members: ["sadiq", uid], at: M.serverTimestamp() });
+    await M.setDoc(M.doc(db, "friendRequests", uid + "_sentt"), { from: uid, to: "sentt", fromName: "tester", toName: "sentt" });
+    await M.setDoc(M.doc(db, "friendRequests", "gotme_" + uid), { from: "gotme", to: uid, fromName: "gotme", toName: "tester" }); }, UID);
+  // جولة وحدة حقيقية في غرفة عامة: «مين الأكثر» توصل النتيجة
+  await page.evaluate(() => window.__rawqTest.createRoom("most")); await sleep(900); await unsheet();
+  const code = await page.evaluate(uid => [...globalThis.__FBM.docs.entries()].find(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid])[0], UID);
+  const upd = o => page.evaluate(async ([c, o]) => { const M = await import("https://www.gstatic.com/__fbmock.js"); await M.updateDoc(M.doc({}, ...c.split("/")), o); }, [code, o]);
+  const P = { sadiq: "sadiq", sentt: "sentt", gotme: "gotme", newa: "old_name", newb: "fahad_99", newc: "noura", gone: "gone" }, o = { public: true };
+  Object.entries(P).forEach(([u, n], i) => { o["players." + u] = { name: n, at: Date.now() + i }; });
+  o["players.guest1"] = { name: "ضيف", at: Date.now() + 50, g: true }; o["players.bot_1"] = { name: "بوت سعد", at: Date.now() + 51, g: true, bot: true };
+  await upd(o); await sleep(400);
+  const ids = [UID, ...Object.keys(P), "guest1", "bot_1"];
+  await upd({ phase: "mresult", round: 1, prompt: "يتأخر", roundPlayers: ids, result: { tally: { newa: 3 }, votes: {} } });
+  await sleep(4000); await shot("02-result"); if (await page.$("#palNudge")) errors.push("البطاقة طلعت فوق بطاقة الفايز");
+  await page.evaluate(() => document.querySelectorAll(".wincard-bg,.sheet-bg").forEach(e => e.remove()));
+  await page.waitForSelector("#palNudge", { timeout: 15000 }).catch(() => errors.push("البطاقة ما طلعت بعد الجولة"));
+  await shot("03-nudge"); await page.click('#palNudge [data-pn="go"]'); await sleep(500); await shot("04-sheet");
+  const ls = sel => page.$$eval(sel + " [data-pal]", L => L.map(e => e.dataset.pal)); let l = await ls("#gSheet"); console.log("في البطاقة:", l.join(" "));
+  if (await page.$$eval("#gSheet [data-pal]", L => L.some(e => e.querySelector(".nm").offsetWidth < 60 || e.scrollWidth > e.clientWidth + 1))) errors.push("الأسماء مغطاة في البطاقة");
+  if (l.sort().join() !== "gone,newa,newb,newc") errors.push("ناس غلط في البطاقة: " + l);
+  await page.click('#gSheet [data-paladd="newa"]'); await sleep(300); await page.click('#gSheet [data-paladd="gone"]'); await sleep(300); await shot("05-sent");
+  let q = await reqs(); console.log("الطلبات:", q.join(" ")); if (!q.includes("friendRequests/" + UID + "_newa") || q.some(k => k.includes("gone"))) errors.push("الطلب غلط: " + q);
+  if ((await D(uid => globalThis.__FBM.docs.get("friendRequests/" + uid + "_newa").toName)) !== "new_name") errors.push("الاسم القديم انرسل");
+  await unsheet(); await page.evaluate(() => window.__rawqTest.go("friends")); await sleep(500); await unsheet(); await shot("06-friends");
+  l = await ls("#palBox"); console.log("في الأصدقاء:", l.join(" ")); if (l.sort().join() !== "gone,newb,newc") errors.push("قائمة الأصدقاء غلط: " + l);
+  await page.click('[data-palx="gone"]'); await sleep(200);
+  await page.evaluate(() => { globalThis.__failSet = "friendRequests"; }); await page.click('[data-paladd="newb"]'); await sleep(300);
+  if (!(await ls("#palBox")).includes("newb") || await page.$('[data-paladd="newb"][disabled]')) errors.push("بعد ما فصل النت ضاع الزر");
+  await page.evaluate(() => { globalThis.__failSet = null; }); await page.click('[data-paladd="newb"]'); await sleep(400);
+  l = await ls("#palBox"); if (l.join() !== "newc") errors.push("بعد الإضافة والشيل: " + l);
+  await page.locator("#palBox").scrollIntoViewIfNeeded(); await shot("07-after");
+  const ov = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (ov > 0) errors.push("سكرول جانبي " + ov);
+  // جولة ثانية على طول: ما تتكرر البطاقة
+  await page.evaluate(() => window.__rawqTest.go("room")); await upd({ phase: "mresult", round: 2 }); await sleep(3000); await page.evaluate(() => document.querySelectorAll(".wincard-bg,.sheet-bg").forEach(e => e.remove())); await sleep(7500);
+  if (await page.$("#palNudge")) errors.push("البطاقة تكررت");
+  errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
 } else if (SC === "solo") {
   // «العب لحالك ضد البوتات»: ضغطة وحدة تبدأ اللعبة، غرفة خاصة، والبوتات تلعب. ويعيدها مرتين (بوت ما يوقف باللعبة الثانية)
   const mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([, v]) => ({ ph: v.phase, pub: v.public, n: Object.keys(v.players).length, v: v[v.phase]?.v, turn: v[v.phase]?.turn, r: v.round })), UID);
