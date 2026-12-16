@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -407,6 +407,19 @@ if (SC === "imp") {
   const R = await page.evaluate(() => [...globalThis.__FBM.docs.entries()].filter(([k]) => /^rooms\/[A-Z0-9]{5}$/.test(k)).map(([, v]) => ({ g: v.game, pub: v.public, listed: v.listed })));
   console.log("الغرف:", JSON.stringify(R)); if (R.length !== 1 || R[0].pub || R[0].listed) errors.push("الغرفة الخاصة طلعت عامة");
   errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
+} else if (SC === "seen") {
+  // لعبة ثانية بعد ما تطلع من أول لعبة: عدّاد الدور يبدأ من جديد (ما يكمل عدّاد الغرفة القديمة ويلعب عنك)
+  const st = () => page.evaluate(uid => { const r = [...globalThis.__FBM.docs.entries()].find(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid])?.[1]; return r ? { ph: r.phase, v: r[r.phase]?.v, mine: r[r.phase]?.order?.[r[r.phase].turn] === uid, miss: r[r.phase]?.miss?.[uid] || 0 } : null; }, UID);
+  const start = async g => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(300); await unsheet(); await page.locator(`[data-game-card="${g}"]`).first().click(); await sleep(250); await page.click("#gsBot"); let m; for (let i = 0; i < 60 && m?.ph !== g; i++) { await sleep(50); m = await st(); } await unsheet(); };
+  const leave = async () => { await page.evaluate(() => window.__rawqTest.leave()); await sleep(300); };
+  const num = t => t == null ? null : +String(t).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g, "");
+  for (const [g, sec, T] of [["bal", "#bSec", 15], ["jak", "#jSec", 15], ["dom", "#dSec", 20]]) {
+    let m; for (let i = 0; i < 25; i++) { await start(g); await sleep(650); m = await st(); if (m.mine && m.v === 1) break; await leave(); } // أول دور لنا وما لعبنا
+    await leave(); await sleep((T + 2) * 1000);
+    for (let i = 0; i < 25; i++) { await start(g); await sleep(650); m = await st(); if (m.mine && m.v === 1 || m.miss) break; await leave(); }
+    const left = num(await page.$eval(sec, e => e.textContent).catch(() => null)); await sleep(1500); m = await st(); console.log(g, "الباقي:", left ?? "ما يطلع وقت الشراء", JSON.stringify(m)); await shot("seen-" + g);
+    if (left != null && left < T - 3 || m.miss) errors.push(g + ": العدّاد كمّل من الغرفة القديمة"); await leave();
+  }
 } else if (SC === "late") {
   // صاحبك يفتح رابط الغرفة والجولة شغّالة: ينتظر ويدخل لحاله. وأي رابط ما ينفع (غرفة خلصت / طردوك) ما يعلّق على شاشة التحميل
   const P = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ["p" + i, { name: "لاعب" + (i + 1), at: i + 1 }]));

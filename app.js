@@ -1068,7 +1068,7 @@ async function resyncRoom(why = "") {
 function enterRoom(code, keep = false) {
   roomCode = code; if (!keep) { room = null; votes = {}; secret = null; ui.shownRound = 0;
     // كل غرفة جديدة تبدأ نظيفة: الجولات ترجع من ١، فما نخلي شي محفوظ من غرفة قبل
-    ["hAns", "hDoneRound", "hStop", "hDoneCount", "wDraft", "wSent", "tDraft", "tSent", "tAdv", "unoTrail", "unoSeen", "jk", "jPrev", "jShuf", "jDeal", "jAnim", "jSeen", "dReplayed", "peek", "dGuessState"].forEach(k => ui[k] = null); }
+    ["hAns", "hDoneRound", "hStop", "hDoneCount", "wDraft", "wSent", "tDraft", "tSent", "tAdv", "unoTrail", "unoSeen", "bSeen", "dSeen", "unoWait", "bWait", "jWait", "dWait", "unoKickV", "bKickV", "jKickV", "dKickV", "unoStallV", "bStallV", "jStallV", "dStallV", "sawaArm", "bDealK", "jk", "jPrev", "jShuf", "jDeal", "jAnim", "jSeen", "dReplayed", "peek", "dGuessState"].forEach(k => ui[k] = null); }
   sub("room", onSnapshot(doc(db, "rooms", code), { includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache) return; // الغرفة لازم تكون من السيرفر دايماً
     if (!s.exists()) { exitRoomLocal("انتهت الغرفة"); return; }
@@ -1463,10 +1463,10 @@ function watchUnoMoves() {
 }
 async function unoMove(type, card, color) {
   const uno = unoState(); if (!uno) return;
-  ui.unoWait = uno.v; const v0 = uno.v, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: color || "" };
+  ui.unoWait = uno.v; const v0 = uno.v, rc = roomCode, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: color || "" };
   // لو الحركة ما وصلت خلال ٤ ثواني نعيد إرسالها مرة، وبعدها نفك الانتظار ونعيد الربط
-  setTimeout(() => { if (ui.unoWait === v0 && room?.uno?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
-  setTimeout(() => { if (ui.unoWait === v0) { ui.unoWait = null; resyncRoom("move"); render(false); } }, 9000);
+  setTimeout(() => { if (roomCode === rc && ui.unoWait === v0 && room?.round === mv.round && room?.uno?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
+  setTimeout(() => { if (roomCode === rc && ui.unoWait === v0) { ui.unoWait = null; resyncRoom("move"); render(false); } }, 9000);
   try { await setDoc(doc(db, "rooms", roomCode, "moves", me.uid), mv); }
   catch (e) { console.error(e); ui.unoWait = null; toast("ما انرسلت الحركة، جرّب مرة ثانية"); }
   render(false);
@@ -1992,9 +1992,9 @@ function watchBalMoves() {
 }
 async function balMove(type, card, extra) {
   const g = balState(); if (!g) return;
-  ui.bWait = g.v; const v0 = g.v, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: extra ? JSON.stringify(extra) : "" };
-  setTimeout(() => { if (ui.bWait === v0 && room?.bal?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
-  setTimeout(() => { if (ui.bWait === v0) { ui.bWait = null; resyncRoom("move"); render(false); } }, 9000);
+  ui.bWait = g.v; const v0 = g.v, rc = roomCode, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: extra ? JSON.stringify(extra) : "" };
+  setTimeout(() => { if (roomCode === rc && ui.bWait === v0 && room?.round === mv.round && room?.bal?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
+  setTimeout(() => { if (roomCode === rc && ui.bWait === v0) { ui.bWait = null; resyncRoom("move"); render(false); } }, 9000);
   try { await setDoc(doc(db, "rooms", roomCode, "moves", me.uid), mv); }
   catch (e) { console.error(e); ui.bWait = null; toast("ما انرسلت الحركة، جرّب مرة ثانية"); }
   render(false);
@@ -2168,9 +2168,9 @@ function watchJakMoves() {
 }
 async function jakMove(type, card, m) {
   const g = jakState(); if (!g) return;
-  ui.jWait = g.v; const v0 = g.v, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: m ? JSON.stringify(m) : "" };
-  setTimeout(() => { if (ui.jWait === v0 && room?.jak?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
-  setTimeout(() => { if (ui.jWait === v0) { ui.jWait = null; resyncRoom("move"); render(false); } }, 9000);
+  ui.jWait = g.v; const v0 = g.v, rc = roomCode, mv = { round: room.round, seq: Date.now(), type, card: card || "", color: m ? JSON.stringify(m) : "" };
+  setTimeout(() => { if (roomCode === rc && ui.jWait === v0 && room?.round === mv.round && room?.jak?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
+  setTimeout(() => { if (roomCode === rc && ui.jWait === v0) { ui.jWait = null; resyncRoom("move"); render(false); } }, 9000);
   try { await setDoc(doc(db, "rooms", roomCode, "moves", me.uid), mv); }
   catch (e) { console.error(e); ui.jWait = null; toast("ما انرسلت الحركة، جرّب مرة ثانية"); }
   render(false);
@@ -2294,9 +2294,9 @@ function watchDomMoves() {
 }
 async function domMove(type, t, s) {
   const g = room?.dom; if (!g) return;
-  ui.dWait = g.v; const v0 = g.v, mv = { round: room.round, seq: Date.now(), type, card: t || "", color: s || "" };
-  setTimeout(() => { if (ui.dWait === v0 && room?.dom?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
-  setTimeout(() => { if (ui.dWait === v0) { ui.dWait = null; resyncRoom("move"); render(false); } }, 9000);
+  ui.dWait = g.v; const v0 = g.v, rc = roomCode, mv = { round: room.round, seq: Date.now(), type, card: t || "", color: s || "" };
+  setTimeout(() => { if (roomCode === rc && ui.dWait === v0 && room?.round === mv.round && room?.dom?.v === v0) setDoc(doc(db, "rooms", roomCode, "moves", me.uid), { ...mv, seq: Date.now() }).catch(() => {}); }, 4000);
+  setTimeout(() => { if (roomCode === rc && ui.dWait === v0) { ui.dWait = null; resyncRoom("move"); render(false); } }, 9000);
   try { await setDoc(doc(db, "rooms", roomCode, "moves", me.uid), mv); }
   catch (e) { console.error(e); ui.dWait = null; toast("ما انرسلت الحركة، جرّب مرة ثانية"); }
   render(false);
