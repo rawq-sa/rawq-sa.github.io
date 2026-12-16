@@ -136,6 +136,7 @@ export function writeBatch() {
   return b;
 }
 export async function runTransaction(db, fn) {
+  if (globalThis.__failTx) throw new Error("mock: النت فصل");
   const tx = { get: async r => snapOf(r), set: (r, d, o) => (opSet(r, d, o), tx), update: (r, d, ...x) => (opUpdate(r, d, ...x), tx), delete: r => (opDelete(r), tx) };
   await delay(); return fn(tx);
 }

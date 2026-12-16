@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -294,6 +294,46 @@ if (SC === "imp") {
   await page.click("#rv"); await page.click("#rv"); await sleep(300); if (await page.$("#ls")) errors.push("زر النقاط طلع قبل الحساب");
   await page.click("#c"); await sleep(300); await shot("07-imp"); await page.click("#ls"); await sleep(300);
   await page.click("#reset"); await page.click("#reset"); await sleep(300); if (await page.$("#lsWa")) errors.push("التصفير ما اشتغل");
+} else if (SC === "tasks") {
+  // مهام اليوم: نثبّت الوقت على يوم معروف ونمشي جولات وهمية
+  const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };
+  const U = () => page.evaluate(u => { const d = globalThis.__FBM.docs.get("users/" + u); return { xp: d.xp, tk: d.stats?.tk }; }, UID);
+  const home = async () => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(300); await unsheet(); };
+  const line = () => page.$eval("#tkBtn", e => e.textContent.replace(/\s+/g, " "));
+  const rows = async () => { await home(); await page.click("#tkBtn"); await sleep(200); return page.$$eval(".tk-row", e => e.map(x => (x.classList.contains("on") ? "✓" : "") + x.querySelector("b").textContent)); };
+  const word = () => page.evaluate(() => { const k = window.__rawqTest.dailyNo(); localStorage.setItem("jalsa:daily:" + k, JSON.stringify({ g: ["سلامة"], done: true, won: false })); });
+  const endRound = async (o = {}) => { // جولة خلصت في غرفة فيها أنا ولاعب ثاني (حقيقي أو بوت)
+    await page.evaluate(([uid, o]) => { const f = globalThis.__FBM; const k = [...f.docs.keys()].find(k => /^rooms\/[A-Z0-9]{5}$/.test(k) && f.docs.get(k).players?.[uid]); window.__rk = k; }, [UID, o]);
+    const set = async d => { await page.evaluate(async d => { const m = await import("https://www.gstatic.com/__fbmock.js"); await m.updateDoc({ path: window.__rk, type: "doc", id: window.__rk.split("/")[1] }, d); }, d); await sleep(500); };
+    const pid = o.bot ? "bot_1" : "u_real"; const r = (endRound.r = (endRound.r || 0) + 1);
+    await set({ round: r, game: o.game || "most", phase: "most", public: !!o.pub, roundPlayers: [UID, pid], prompt: "مين؟", ["players." + pid]: { username: "saad", at: 1, ...(o.bot ? { bot: true } : {}) }, ["names." + pid]: "saad" });
+    await set({ phase: "mresult", result: { tally: {}, top: [] }, ...(o.win ? { ["scores." + UID]: r } : {}) }); await set({ phase: "lobby" }); await sleep(300); await unsheet(); };
+  const day = async iso => { await page.clock.setSystemTime(new Date(iso)); };
+  await day("2026-12-16T09:00:00Z"); const seen = new Set();
+  for (let i = 0; i < 9; i++) { await day(new Date(Date.parse("2026-12-16T09:00:00Z") + i * 864e5).toISOString()); const L = await rows(); seen.add(L.map(x => x.split(":")[0]).join("|")); console.log(L.join(" | ")); if (i === 0) await shot("02-sheet"); }
+  ok(seen.size === 9, "٩ أيام ورا بعض كلها مختلفة: " + seen.size);
+  // ندوّر يوم مهامه: جولتين + لاعب حقيقي (D%3=0 و social=r1)
+  let D = Math.floor(Date.parse("2026-12-16") / 864e5); while (D % 3 !== 0 || (D + Math.floor(D / 3)) % 3 !== 0) D++;
+  const T = new Date(D * 864e5 + 9 * 3600e3).toISOString(); await day(T);
+  let L = await rows(); console.log(L.join(" | ")); ok(L[1] === "العب جولتين" && L[2] === "العب جولة مع لاعب حقيقي" && !L.join().includes("✓"), "يوم جديد يبدأ من الصفر");
+  await home(); await page.evaluate(() => window.__rawqTest.createRoom("most")); await sleep(900); await unsheet();
+  await endRound({ bot: true }); let u = await U(); console.log(JSON.stringify(u)); ok(u.tk?.n === 1 && u.tk.r === 0, "جولة مع بوت: ما تنحسب لاعب حقيقي");
+  await endRound(); u = await U(); console.log(JSON.stringify(u)); ok(u.tk.n === 2 && u.tk.r === 1, "جولة مع لاعب حقيقي انحسبت");
+  await home(); await sleep(300); console.log(await line()); ok((await line()).includes("+٣٠"), "الرئيسية تقول +٣٠"); await shot("03-home-ready");
+  // النت فصل: ما ينصرف شي ويقدر يعيد
+  const x0 = (await U()).xp; await page.click("#tkBtn"); await sleep(200); await shot("04-claim");
+  await page.evaluate(() => { globalThis.__failTx = true; }); await page.click("#tkGet"); await sleep(600); ok((await U()).xp === x0 && !(await page.$eval("#tkGet", b => b.disabled)), "النت فصل: ما انصرف ويقدر يعيد");
+  await page.evaluate(() => { globalThis.__failTx = false; }); await page.click("#tkGet"); await sleep(700); u = await U(); ok(u.xp === x0 + 30 && u.tk.got.length === 2, "استلم +٣٠: " + (u.xp - x0)); await shot("05-claimed");
+  ok(!(await page.$("#tkGet")), "زر الجائزة اختفى");
+  // جولة بعد الاستلام ما ترجّع الجائزة
+  await page.evaluate(() => window.__rawqTest.go("room")); await sleep(300); await unsheet(); await endRound(); ok((await U()).tk.got.length === 2, "الاستلام محفوظ بعد جولة ثانية");
+  // كلمة اليوم: الثالثة + الزيادة
+  await word(); const x1 = (await U()).xp; await home(); ok((await line()).includes("+٣٠"), "الثالثة ومعها الزيادة: +٣٠");
+  // جهاز ثاني استلمها قبل: ما تنصرف مرتين
+  await page.click("#tkBtn"); await sleep(200); await page.evaluate(u => { globalThis.__FBM.docs.get("users/" + u).stats.tk.got = ["day", "n2", "r1"]; }, UID); await page.click("#tkGet"); await sleep(700);
+  ok((await U()).xp === x1, "جهازين: ما انصرفت مرتين"); await shot("06-all"); await home(); console.log(await line()); ok((await line()).includes("خلصتها كلها"), "خلصت كلها"); await shot("07-home-done");
+  await day(new Date(Date.parse(T) + 864e5).toISOString()); L = await rows(); ok(!L.join().includes("✓"), "بكرة تتجدد");
+  errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
 } else if (SC === "pubfail") {
   // غرفة عامة تفشل (النت فصل) وبعدها غرفة خاصة: لازم تطلع خاصة، مو عامة
   await page.evaluate(() => window.__rawqTest.go("pub")); await sleep(700); await unsheet(); await shot("02-pub");

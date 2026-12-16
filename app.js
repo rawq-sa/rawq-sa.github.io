@@ -2428,6 +2428,7 @@ async function awardXp() {
     s.wk[game] = (s.wk[game] || 0) + (isWkend() ? 2 : 1);
   }
   const h = new Date().getHours(); if (h >= 2 && h < 5) s.night = (s.night || 0) + 1;
+  const tkWas = tkList().filter(x => x.done).map(x => x.id); s.tk = tkRound(s, game, won);
   const before = achGot(me.stats, me.xp, me.username).map(x => x.id), oldL = myLvl();
   const mu = monUpdate(game, won);
   try {
@@ -2442,6 +2443,8 @@ async function awardXp() {
       toast(`+${ar(add)} خبرة ⭐${boost ? " (VIP ×١٫٥)" : ""}${sahra ? " 🌙 سهرة" : ""}`);
       if (myLvl() > oldL) setTimeout(() => toast(`🎉 وصلت المستوى ${ar(myLvl())}!`), 1400);
       fresh.forEach((x, i) => setTimeout(() => toast(`🎖️ إنجاز جديد: ${x.t}`), 2800 + i * 1400));
+      const tkNew = tkList().find(x => x.done && !x.taken && !tkWas.includes(x.id));
+      if (tkNew) setTimeout(() => toast("🎯 خلصت مهمة اليوم! جائزتك في الرئيسية"), 2800 + fresh.length * 1400);
     }, 600);
   } catch (e) { console.warn("xp", e); }
 }
@@ -4796,6 +4799,66 @@ function showStreak(streak, add, broke) {
     <button class="btn" data-close>يلا نلعب</button></div>`);
 }
 
+/* ================= مهام اليوم =================
+   ٣ مهام تتغير كل يوم (بتوقيت السعودية) ونفسها للكل: كلمة اليوم + وحدة سهلة + وحدة مع ناس. كل مهمة +١٥ خبرة، ولو خلصت الثلاث +١٥ زيادة.
+   التقدم في stats.tk: d اليوم، n جولات، w فوز، r جولات مع لاعب حقيقي، p جولات في غرف عامة، g الألعاب، got اللي استلم جائزتها */
+const TK_XP = 15;
+const tkNow = (st = me?.stats) => { const d = dayKey(Date.now()); return st?.tk?.d === d ? st.tk : { d, n: 0, w: 0, r: 0, p: 0, g: [], got: [] }; };
+function tkList(t = tkNow()) {
+  const D = Math.floor(Date.parse(t.d) / 864e5), feat = featGame(), G = t.g || [], got = t.got || [];
+  const easy = [["n2", "🎮", "العب جولتين", t.n || 0, 2, "games"], ["w1", "🏆", "فز بجولة وحدة", t.w || 0, 1, "games"], ["g2", "🔀", "العب لعبتين مختلفة", G.length, 2, "games"]][D % 3];
+  const soc = [["r1", "🤝", "العب جولة مع لاعب حقيقي", t.r || 0, 1, "pub"], ["f1", "🔥", `العب لعبة اليوم: ${feat.title}`, G.includes(feat.id) ? 1 : 0, 1, "feat"], ["p1", "🌍", "العب جولة في غرفة عامة", t.p || 0, 1, "pub"]][(D + Math.floor(D / 3)) % 3];
+  return [["day", "📅", "العب كلمة اليوم", dState(dailyNo()).done ? 1 : 0, 1, "daily"], easy, soc].map(([id, ic, title, v, max, to]) => {
+    const taken = got.includes(id), done = taken || v >= max; return { id, ic, title, v: done ? max : v, max, to, done, taken }; });
+}
+const tkPrize = L => { const c = L.filter(x => x.done && !x.taken).length; return c ? c * TK_XP + (L.every(x => x.done) ? TK_XP : 0) : 0; };
+// بعد كل جولة: نزيد التقدم (ينكتب مع الخبرة بنفس الكتابة)
+function tkRound(st, game, won) {
+  const t = tkNow(st), real = (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot);
+  return { ...t, n: (t.n || 0) + 1, w: (t.w || 0) + (won ? 1 : 0), r: (t.r || 0) + (real ? 1 : 0), p: (t.p || 0) + (room.public ? 1 : 0), g: [...new Set([...(t.g || []), game])] };
+}
+function tkCard() {
+  const L = tkList(), prize = tkPrize(L), left = L.find(x => !x.done);
+  return `<button class="h-task ${prize ? "got" : ""}" id="tkBtn"><span class="hr-ic" aria-hidden="true">🎯</span><span class="tk-t"><b>مهام اليوم</b><span class="hint">${prize ? `جائزتك جاهزة: +${ar(prize)} خبرة ⭐` : left ? `باقي: ${left.title}` : "خلصتها كلها 👏 بكرة مهام جديدة"}</span></span>
+    <span class="tk-dots" role="img" aria-label="خلصت ${ar(L.filter(x => x.done).length)} من ${ar(L.length)}">${L.map(x => `<i class="${x.done ? "on" : ""}"></i>`).join("")}</span><span class="hr-go" aria-hidden="true">‹</span></button>`;
+}
+function openTasks(won = 0) {
+  const L = tkList(), prize = tkPrize(L), all = L.every(x => x.taken);
+  const el = sheet(`<div class="streak-s tk-s"><h3>${won ? `+${ar(won)} خبرة ⭐` : "مهام اليوم 🎯"}</h3>
+    <p class="hint">${all ? "خلصت مهام اليوم كلها 👏 بكرة مهام جديدة" : `كل مهمة +${ar(TK_XP)} خبرة، ولو خلصت الثلاث +${ar(TK_XP)} زيادة`}</p>
+    ${L.map(x => `<div class="tk-row ${x.done ? "on" : ""}"><span class="tk-ic" aria-hidden="true">${x.ic}</span><span class="tk-t"><b>${x.title}</b><span class="hint">${x.taken ? "استلمت جائزتها" : x.done ? "خلصتها 🎉" : x.max > 1 ? `${ar(x.v)} من ${ar(x.max)}` : "باقي ما خلصتها"}</span></span>${x.done ? `<span class="tk-ok" aria-hidden="true">✓</span>` : `<button class="btn small ghost" data-tk="${x.to}">يلا</button>`}</div>`).join("")}
+    ${prize ? `<button class="btn" id="tkGet">خذ جائزتك +${ar(prize)} ⭐</button>` : `<button class="btn ghost" data-close>${all ? "تمام" : "إغلاق"}</button>`}
+    ${all ? "" : `<p class="hint">تنحسب الجولات أونلاين اللي تكملها للآخر، والمهام تتجدد كل يوم ١٢ الليل بتوقيت السعودية.</p>`}</div>`);
+  el.querySelectorAll("[data-tk]").forEach(b => b.addEventListener("click", () => {
+    const to = b.dataset.tk; el.remove();
+    if (to === "feat" && !roomCode) return gameSheet(featGame().id);
+    if (to !== "daily" && roomCode) return go("room");
+    if (to === "games") { if (screen !== "home") go("home"); document.querySelector(".games-h")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    go(to);
+  }));
+  el.querySelector("#tkGet")?.addEventListener("click", tkClaim);
+}
+// الاستلام بعملية وحدة على بيانات السيرفر، عشان ما تنصرف مرتين لو الحساب مفتوح بجهازين
+async function tkClaim() {
+  if (ui.tkBusy || me?._q || !me?.uid || me.guest) return;
+  ui.tkBusy = true; const b = document.getElementById("tkGet"); if (b) b.disabled = true;
+  try {
+    const mine = tkNow(), ids = tkList(mine).filter(x => x.done).map(x => x.id);
+    const res = await runTransaction(db, async tx => {
+      const r = doc(db, "users", me.uid), s = await tx.get(r), d = s.data() || {}, srv = tkNow(d.stats);
+      const had = srv.got || [], add0 = ids.filter(i => !had.includes(i)), got = [...had, ...add0];
+      const tk = { ...mine, got }, add = add0.length ? add0.length * TK_XP + (got.length >= 3 ? TK_XP : 0) : 0, xp = Math.max(me.xp || 0, d.xp || 0) + add;
+      if (add) tx.update(r, { xp, xpAt: serverTimestamp(), "stats.tk": tk });
+      return { tk, add, xp };
+    });
+    const oldL = myLvl(); me.stats = { ...(me.stats || {}), tk: res.tk }; me.xp = Math.max(me.xp || 0, res.xp);
+    if (screen === "home") render(false);
+    if (document.querySelector(".tk-s")) openTasks(res.add);
+    if (myLvl() > oldL) setTimeout(() => toast(`🎉 وصلت المستوى ${ar(myLvl())}!`), 900);
+  } catch (e) { console.warn("tasks", e); toast("ما ضبطت، شيّك النت وجرّب مرة ثانية"); if (b) b.disabled = false; }
+  ui.tkBusy = false;
+}
+
 /* ================= الدخلة الملكية ================= */
 function entranceCheck() {
   if (!room || !roomCode) return;
@@ -5209,6 +5272,7 @@ VIEWS.home = () => {
       <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
+    ${tkCard()}
     ${sahraCard()}
     <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>${isWkend() ? "بطولة الويكند 🔥" : "بطولة الأسبوع"}</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
 
@@ -5224,6 +5288,7 @@ VIEWS.home = () => {
   on("pushHide", "click", () => { store.set("pushHide", Date.now()); render(false); });
   on("pubBtn", "click", () => go("pub"));
   on("rankBtn", "click", () => go("rank"));
+  on("tkBtn", "click", () => openTasks());
   on("sahraGo", "click", () => roomCode ? go("room") : createRoom("imp"));
   on("invBtn", "click", openInvite);
   on("wakeBtn", "click", openInvite);
@@ -7322,6 +7387,7 @@ function dFinish(n, won, tries) {
   st.last = won ? n : st.last; store.set("dailyStats", st);
   if (!me?.uid || !me.username || me.guest) { store.set("dailyGuest", { n, won, tries }); return; } // نحسبها له لو سوّى حساب اليوم
   dSubmit(n, won, tries);
+  if (!tkNow().got?.includes("day")) setTimeout(() => toast("🎯 خلصت مهمة اليوم! جائزتك في الرئيسية"), 4400);
 }
 // لعبها بدون حساب وبعدين سجّل بنفس اليوم: تدخل الترتيب وياخذ خبرتها (مرة وحدة)
 async function dClaimGuest() {
@@ -7503,4 +7569,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
