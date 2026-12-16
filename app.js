@@ -347,6 +347,7 @@ function go(name) {
   if (me?.guest && GUEST_NO.has(name)) name = roomCode ? "room" : "auth";
   if (IN_APP && !IAP_ON && name === "shop") return;
   stopLocalTimers();
+  if (name !== "wait" && ui.wait) waitStop();
   if (screen === "dm" && name !== "dm") { off("dm"); ui.dmWith = null; }
   if (name !== "pub") { off("pub"); pubRooms = null; ui.pubNew = false; }
   if (name !== "room") { document.getElementById("chatPanel")?.remove(); document.getElementById("chatFab")?.remove(); document.getElementById("rxBar")?.remove(); }
@@ -617,7 +618,7 @@ async function guestJoin(name, code) {
     me = { uid: auth.currentUser.uid, username: name, guest: true, photo: "", stats: {}, xp: 0, owned: [] };
     termsAccept(); pendingJoin = null; history.replaceState(null, "", location.pathname);
     await joinRoom(code);
-    if (!roomCode) { me = null; go("gjoin"); }
+    if (!roomCode && !ui.wait) { me = null; go("gjoin"); }
   } catch (e) { console.error(e); toast("ما قدرنا ندخلك، جرّب مرة ثانية"); }
 }
 function guestPromo() {
@@ -756,7 +757,7 @@ function afterLogin() {
   if (pendingJoin) {
     const c = pendingJoin; pendingJoin = null;
     history.replaceState(null, "", location.pathname);
-    joinRoom(c);
+    joinRoom(c).then(() => { if (!roomCode && !ui.wait && screen === "loading") go("home"); }); // رابط ما نفع (غرفة خلصت…): لا يعلّق على شاشة التحميل
   } else if (pendingOpen) { const o = pendingOpen; pendingOpen = null; go("home"); runOpen(o); }
   else go("home");
 }
@@ -838,7 +839,7 @@ function onVisible() {
   updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
 }
 function stopGlobal() {
-  offAll(); clearInterval(presenceTimer); presenceTimer = null;
+  offAll(); ui.wait = null; clearInterval(presenceTimer); presenceTimer = null;
   document.removeEventListener("visibilitychange", onVisible);
   friends.clear(); reqIn = []; reqOut = []; invites = []; banned = false; inbox = [];
   room = null; roomCode = null; votes = {}; secret = null;
@@ -919,7 +920,7 @@ function codeInput(el) {
   const fix = () => { const v = roomCodeFrom(el.value); if (v !== el.value) el.value = v; };
   el.addEventListener("input", fix); el.addEventListener("paste", () => setTimeout(fix, 0));
 }
-async function joinRoom(raw) {
+async function joinRoom(raw, o = {}) {
   const code = roomCodeFrom(raw);
   if (!/^[A-Z0-9]{5}$/.test(code)) return toast("الكود ٥ خانات");
   if (code === roomCode) return go("room");
@@ -927,15 +928,81 @@ async function joinRoom(raw) {
     const s = await getDoc(doc(db, "rooms", code));
     if (!s.exists()) return toast("ما لقينا غرفة بهذا الكود");
     const r = s.data();
+    if (!r.players[me.uid]) { // نتأكد إنه يقدر يدخل قبل ما نطلّعه من غرفته
+      if (r.kicked?.[me.uid]) return toast("المضيف طردك من هالغرفة 🚫");
+      const full = Object.keys(r.players).length >= maxPlayers(r.game);
+      if (r.phase !== "lobby" || full) {
+        if (!roomCode && !o.noWait) return waitStart(code, r);
+        return toast(r.phase !== "lobby" ? "اللعبة بدأت، انتظروا الجولة الجاية" : "الغرفة مليانة");
+      }
+    }
     if (roomCode) await leaveRoom(true);
     if (!r.players[me.uid]) {
-      if (r.kicked?.[me.uid]) return toast("المضيف طردك من هالغرفة 🚫");
-      if (r.phase !== "lobby") return toast("اللعبة بدأت، انتظروا الجولة الجاية");
-      if (Object.keys(r.players).length >= maxPlayers(r.game)) return toast("الغرفة مليانة");
       await updateDoc(doc(db, "rooms", code), { [`players.${me.uid}`]: { name: me.username, at: Date.now(), ...(me.guest ? { g: true } : {}) } });
     }
     enterRoom(code);
   } catch (e) { console.error(e); toast("ما قدرنا ندخل الغرفة"); }
+}
+/* ---- شاشة الانتظار: جاك رابط غرفة والجولة شغّالة (أو الغرفة مليانة) → ندخلك لحالنا أول ما يصير مكان ---- */
+// بشاشة النتيجة ندخله على طول (كل جولة جديدة تاخذ اللاعبين من جديد)، إلا ألعاب العدد الثابت: اللاعب الزايد يخرّب عليهم «لعبة جديدة»
+const WAIT_FIXED = ["bal", "jak", "dom"];
+const waitKey = r => r.round + ":" + r.phase;
+const waitCan = r => r.phase === "lobby" || !!END_PHASES[r.phase] && !WAIT_FIXED.includes(END_PHASES[r.phase]);
+function waitStart(code, r) {
+  ui.wait = { code, r, busy: false, no: "" };
+  go("wait");
+  sub("wait", onSnapshot(doc(db, "rooms", code), s => {
+    if (s.metadata.fromCache || ui.wait?.code !== code) return;
+    if (!s.exists()) return waitEnd("خلصت الغرفة، المضيف طلع منها");
+    ui.wait.r = s.data(); waitTry();
+  }, e => { console.error(e); if (ui.wait?.code === code) waitEnd("انقطع الاتصال بالغرفة"); }));
+}
+function waitStop() { off("wait"); clearTimeout(ui.wait?.t); ui.wait = null; }
+function waitEnd(msg) {
+  waitStop(); if (msg) toast(msg);
+  if (me?.guest) { me = null; go("gjoin"); } else go("home");
+}
+async function waitTry() {
+  const w = ui.wait; if (!w || w.busy) return;
+  const r = w.r, k = waitKey(r);
+  if (r.kicked?.[me.uid]) return waitEnd("المضيف طردك من هالغرفة 🚫");
+  if (!r.players?.[me.uid] && (!waitCan(r) || w.no === k || Object.keys(r.players || {}).length >= maxPlayers(r.game))) { if (screen === "wait") render(false); return; }
+  w.busy = true;
+  try {
+    const ref = doc(db, "rooms", w.code);
+    const got = await runTransaction(db, async tx => { // عشان ما ندخل بنفس اللحظة اللي يبدأ فيها المضيف جولة
+      const s = await tx.get(ref), d = s.exists() ? s.data() : null;
+      if (!d || ui.wait !== w) return null;
+      if (d.players?.[me.uid]) return d;
+      if (d.kicked?.[me.uid] || !waitCan(d) || Object.keys(d.players || {}).length >= maxPlayers(d.game)) return null;
+      tx.update(ref, { [`players.${me.uid}`]: { name: me.username, at: Date.now(), ...(me.guest ? { g: true } : {}) } });
+      return d;
+    });
+    if (got && ui.wait === w) {
+      ui.lateKey = w.code + ":" + waitKey(got); // جولة ما لعبها: ما تنحسب بملخصه ولا تطلع له بطاقة الفوز
+      sfx("win"); toast(got.phase === "lobby" ? "دخلت الغرفة 🎉" : "دخلت الغرفة 🎉 الجولة الجاية معك");
+      return enterRoom(w.code);
+    }
+  } catch (e) {
+    console.warn("wait", e);
+    if (w.r.phase !== "lobby") w.no = k; // ما انقبل بشاشة النتيجة: ننتظر اللوبي
+    else if (ui.wait === w) w.t = setTimeout(waitTry, 4000);
+  }
+  w.busy = false;
+  if (ui.wait === w && waitKey(w.r) !== k) waitTry(); else if (screen === "wait") render(false);
+}
+function viewWait() {
+  const w = ui.wait; if (!w) return go(me?.guest ? "gjoin" : "home");
+  const r = w.r, ps = Object.entries(r.players || {}).sort((a, b) => a[1].at - b[1].at), icon = ICONS[CATALOG.find(c => c.id === r.game)?.icon || "imp"];
+  const full = ps.length >= maxPlayers(r.game), end = !!END_PHASES[r.phase], host = r.players?.[r.host]?.name || "";
+  V.innerHTML = `<section class="wt">
+    <div class="hero"><span class="wt-ic" aria-hidden="true">${icon}</span>
+      <h2>${full ? "الغرفة مليانة 😅" : end ? "خلصت الجولة 🎉" : "ربعك يلعبون الحين 🎮"}</h2>
+      <p class="lead">${full ? "أول ما يطلع واحد منهم ندخلك على طول." : end ? `${host ? `قل لـ <b dir="auto">${esc(host)}</b>` : "قل للمضيف"} يضغط «رجوع للغرفة» وتدخل معهم على طول.` : "خلّك هنا، أول ما يخلصون ندخلك لحالنا."}</p></div>
+    <div class="wt-room" role="status"><div class="wt-top"><b>${GAMES[r.game] || ""}</b><span class="wt-live">${full ? `${ar(ps.length)} من ${ar(maxPlayers(r.game))}` : "ننتظر الجولة الجاية"}</span></div>
+      <div class="wt-ps">${ps.map(([u, p]) => `<span class="wt-p">${avatar(p.name, "", 40)}<span dir="auto">${at(p.name)}</span></span>`).join("")}</div></div>
+    <div class="foot"><button class="btn ghost" id="wtOut">ما أبي أنتظر</button></div></section>`;
+  on("wtOut", "click", () => waitEnd());
 }
 // يعيد ربط الغرفة من السيرفر (لما الجوال يرجع من الخلفية أو الدور يعلّق)
 async function resyncRoom(why = "") {
@@ -2207,7 +2274,7 @@ function trackSession() {
   Object.keys(room.players || {}).forEach(u => { s.names[u] = pname(u); });
   Object.entries(room.scores || {}).forEach(([u, p]) => { s.scores[u] = p; });
   const g = END_PHASES[room.phase];
-  if (g) { const k = room.round + ":" + room.phase; if (!s.rounds.has(k)) { s.rounds.add(k); s.games[g] = (s.games[g] || 0) + 1; sessHighlight(s); const rk = roomCode + ":" + k; setTimeout(() => { if (roomCode && room && room.round + ":" + room.phase === k && ui.winShown !== rk) { ui.winShown = rk; openWinCard(true); } }, 1800); } }
+  if (g && ui.lateKey !== roomCode + ":" + room.round + ":" + room.phase) { const k = room.round + ":" + room.phase; if (!s.rounds.has(k)) { s.rounds.add(k); s.games[g] = (s.games[g] || 0) + 1; sessHighlight(s); const rk = roomCode + ":" + k; setTimeout(() => { if (roomCode && room && room.round + ":" + room.phase === k && ui.winShown !== rk) { ui.winShown = rk; openWinCard(true); } }, 1800); } }
 }
 // لحظات الجلسة: أطرف شي صار، عشان تطلع في صورة الستوري
 function sessHighlight(s) {
@@ -4481,7 +4548,7 @@ async function pubNudge() {
   el.innerHTML = `<span class="pn-ic" aria-hidden="true">🌍</span><span class="pn-t"><b>تكمل مع ناس جدد؟</b><small>${one ? `${GAMES[best.game]}: ناقصهم واحد! 🔥` : `${ar(L.length)} ${L.length === 1 ? "غرفة عامة تنتظر" : "غرف عامة تنتظر"} · ${GAMES[best.game]}`}</small></span><button class="btn small" data-pn="go">ادخل</button><button class="pn-x" data-pn="x" aria-label="إغلاق">✕</button>`;
   document.body.appendChild(el);
   const t = setTimeout(() => el.remove(), 15000);
-  el.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (!b) return; clearTimeout(t); el.remove(); if (b.dataset.pn === "go") joinRoom(best.code); });
+  el.addEventListener("click", e => { const b = e.target.closest("[data-pn]"); if (!b) return; clearTimeout(t); el.remove(); if (b.dataset.pn === "go") joinRoom(best.code, { noWait: true }); });
 }
 // غرف عامة تنتظر في لعبة معيّنة (لزر «مع ناس جدد» في بطاقة اللعبة): اللي ناقصهم واحد أول، وبدون غرف اللي حظرتهم أو طردوك
 async function pubFind(game) {
@@ -4493,7 +4560,7 @@ async function pubFind(game) {
 function pubQuick() {
   const f = ui.pubF || "all", L = pubWaiting().filter(r => f === "all" || r.game === f && r.code !== roomCode);
   L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
-  if (L[0]) { joinRoom(L[0].code); return; }
+  if (L[0]) { joinRoom(L[0].code, { noWait: true }); return; }
   ui.pubPick = f !== "all" ? f : (ui.pubPick || "bal"); ui.pubNew = true; render(false); toast("ما فيه غرفة تنتظر، سوّ وحدة والناس يدخلون عندك 👇");
 }
 VIEWS.pub = () => {
@@ -4528,7 +4595,7 @@ VIEWS.pub = () => {
       ${ui.pubNew ? "" : `<button class="btn ghost" id="pubNew">${roomCode ? "ارجع لغرفتك" : "سوّ غرفة عامة"}</button>`}
       <p class="hint center">احترم الناس في الغرف العامة. أي أحد يسيء ينحظر 🚫</p>
     </div></section>`;
-  onAll("[data-pjoin]", b => { b.disabled = true; joinRoom(b.dataset.pjoin); });
+  onAll("[data-pjoin]", b => { b.disabled = true; joinRoom(b.dataset.pjoin, { noWait: true }); });
   onAll("[data-pubf]", b => { ui.pubF = b.dataset.pubf; render(false); });
   onAll("[data-ppick]", b => { ui.pubPick = b.dataset.ppick; render(false); });
   on("pubQuick", "click", () => { if (roomCode) return go("room"); pubQuick(); });
@@ -5189,7 +5256,7 @@ function gameSheet(id) {
       if (!el.isConnected) return; // سكّر البطاقة وهو ينتظر
       close();
       if (roomCode) return go("room");
-      if (R[0]) return joinRoom(R[0].code);
+      if (R[0]) return joinRoom(R[0].code, { noWait: true });
       ui.makePublic = true; await createRoom(id);
       if (roomCode) toast("غرفتك صارت عامة 🌍 أي أحد يفتح «غرف عامة» يشوفها");
     });
@@ -6715,6 +6782,7 @@ const lHasPts = () => Array.from({ length: L.count }, (_, i) => L.scores["p" + i
 function stopLocalTimers() { clearInterval(L.timer); L.timer = null; if (L.raf) cancelAnimationFrame(L.raf); L.raf = null; }
 
 VIEWS.gjoin = viewGjoin;
+VIEWS.wait = viewWait;
 VIEWS.local = () => {
   V.innerHTML = `<section>
     <div><h2>بجوال واحد</h2><p class="lead">مرّروا الجوال بينكم وخلوا السوالف تبدأ.</p></div>
@@ -7412,4 +7480,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), go: v => go(v), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };

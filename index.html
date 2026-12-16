@@ -38,7 +38,7 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js">
-<link rel="modulepreload" href="./app.js?v=285">
+<link rel="modulepreload" href="./app.js?v=286">
 <link rel="modulepreload" href="./content.js?v=50">
 <link rel="modulepreload" href="./icons.js?v=36">
 <link rel="modulepreload" href="./uno.js?v=41">
@@ -1115,6 +1115,7 @@ background:linear-gradient(120deg,#5c0a1e,#9e1838 45%,#5c0a1e);border:2px solid 
 @media (max-width:380px){.pill.shop .ps-t{display:none}.hdr .pill.shop{padding:3px 4px}}
 .hdr{gap:5px}.hdr .pill{font-size:13.5px;padding:6px 10px}.hdr .pill.icon{padding:5px 9px}.hdr .pill.shop{padding:3px 11px 3px 4px}
 .pill.shop.mini .ps-t{display:none}.hdr .pill.shop.mini{padding:3px 4px}
+.wt-ic{width:104px;height:104px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.4));animation:bob 3.2s ease-in-out infinite}.wt-ic svg,.wt-ic img{width:100%;height:100%;display:block}.wt-room{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:14px}.wt-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.wt-live{font-size:13px;color:var(--saffron)}.wt-ps{display:flex;flex-wrap:wrap;gap:12px 8px}.wt-p{width:72px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:var(--muted)}.wt-p>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gj{gap:8px}.gj .gj-code{font-family:ui-monospace,Menlo,monospace;letter-spacing:.3em;text-align:center;font-size:22px;text-transform:uppercase}
 .gj .btn{margin-top:6px}
 .daily{gap:12px}
@@ -1561,7 +1562,7 @@ video.share-img{background:#000}
   <main id="view"><div class="boot" role="status" aria-label="جاري التحميل"><div class="bt-fan"><i class="bt-c a"><img src="img/gi/imp.webp?v=1" alt=""></i><i class="bt-c c"><img src="img/gi/draw.webp?v=1" alt=""></i><i class="bt-c b"><img src="img/gi/uno.webp?v=1" alt=""></i></div><b class="bt-logo">روق</b><span class="bt-sadu"></span><span class="bt-tip">نجهّز الجلسة…</span></div></main>
 </div>
 <noscript><section style="padding:24px"><h1>روق: ألعاب الجلسات مع أصحابك</h1><p>ألعاب الجلسات مع الشلة من جوالك: ارسم وخمّن، الدخيل، أونو، مين قالها، صح ولا خطأ، ومين أكثر واحد. أونلاين أو بجوال واحد، ومجانية.</p><p>شغّل الجافاسكربت عشان تلعب.</p></section></noscript>
-<script type="module" src="./app.js?v=285" onerror="window.__rawqFail&&__rawqFail()"></script>
+<script type="module" src="./app.js?v=286" onerror="window.__rawqFail&&__rawqFail()"></script>
 <script>
 // إذا ما قدر روق يحمّل (نت ضعيف أو شي حاجب مكتبات فايربيس) نوري رسالة وزر إعادة بدل التحميل اللي ما يخلص.
 window.__rawqFail=function(){if(window.__rawqUp)return;var t=document.querySelector("#view .boot .bt-tip");if(!t||t.dataset.f)return;t.dataset.f=1;t.innerHTML='ما قدرنا نحمّل روق، تأكد من النت وجرّب مرة ثانية<br><button type="button" onclick="location.reload()" style="margin-top:14px;padding:10px 26px;border-radius:99px;border:0;background:#f2b134;color:#241a08;font:inherit;font-weight:700">جرّب مرة ثانية</button>';};

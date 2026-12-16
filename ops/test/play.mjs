@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -26,13 +26,14 @@ await ctx.addInitScript(([seed, uid, anon]) => {
   window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid };
   try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
 }, [SEED, UID, SC === "chal" || SC === "party"]);
-await ctx.route("**/*", route => {
+const ctxRoute = route => {
   const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
   if (u.includes("/__fbmock.js")) return route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: MOCK });
   if (/gstatic\.com\/firebasejs\/.*\.js/.test(u)) return route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: 'export * from "https://www.gstatic.com/__fbmock.js";' });
   return route.abort();
-});
+};
+await ctx.route("**/*", ctxRoute);
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", e => errors.push("pageerror: " + e.message));
@@ -280,6 +281,43 @@ if (SC === "imp") {
   const R = await page.evaluate(() => [...globalThis.__FBM.docs.entries()].filter(([k]) => /^rooms\/[A-Z0-9]{5}$/.test(k)).map(([, v]) => ({ g: v.game, pub: v.public, listed: v.listed })));
   console.log("الغرف:", JSON.stringify(R)); if (R.length !== 1 || R[0].pub || R[0].listed) errors.push("الغرفة الخاصة طلعت عامة");
   errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
+} else if (SC === "late") {
+  // صاحبك يفتح رابط الغرفة والجولة شغّالة: ينتظر ويدخل لحاله. وأي رابط ما ينفع (غرفة خلصت / طردوك) ما يعلّق على شاشة التحميل
+  const P = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ["p" + i, { name: "لاعب" + (i + 1), at: i + 1 }]));
+  const R = (o = {}) => { const n = o.n || 3, ps = Object.keys(P(n)); delete o.n; return { host: "p0", phase: "vote", game: "imp", cat: "عشوائي", imps: 1, round: 2, players: P(n), roundPlayers: ps, names: Object.fromEntries(ps.map((u, i) => [u, "لاعب" + (i + 1)])), scores: { p0: 2 }, public: false, listed: false, ping: Date.now(), result: null, ...o }; };
+  const imp = { caught: true, imps: ["p1"], word: "مشب", wordShown: true, tally: { p1: 2 } };
+  const open = async (room, anon) => { const c = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW || 390), height: 844 }, serviceWorkers: "block", locale: "ar-SA" });
+    await c.addInitScript(([seed, uid, anon]) => { window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid }; }, [{ ...SEED, ...(room ? { "rooms/LATE2": room } : {}) }, UID, anon]);
+    await c.route("**/*", ctxRoute); const p = await c.newPage(); p.on("pageerror", e => errors.push("pageerror: " + e.message)); p.on("console", m => { if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push("console: " + m.text()); });
+    await p.goto(BASE + "?r=LATE2", { waitUntil: "domcontentloaded" }); await sleep(2500); return p; };
+  const set = (p, o) => p.evaluate(async o => { const m = await import("https://www.gstatic.com/__fbmock.js"); await m.updateDoc({ path: "rooms/LATE2", type: "doc", id: "LATE2" }, o); }, o);
+  const st = p => p.evaluate(() => ({ boot: !!document.querySelector(".boot"), wait: !!document.querySelector("#wtOut"), lob: !!document.querySelector(".lob"), ph: window.__rawqTest.phase() || null, ps: Object.keys(globalThis.__FBM.docs.get("rooms/LATE2")?.players || {}), sheet: document.querySelector("#gSheet")?.innerText?.slice(0, 40) || "", xp: globalThis.__FBM.docs.get("users/u_tester")?.xp, g: globalThis.__FBM.docs.get("users/u_tester")?.stats?.games || 0 }));
+  const snap = async (p, n) => { await p.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove())); await p.screenshot({ path: path.join(OUT, n + ".png") }); console.log("📸", n); };
+  const ok = (c, m) => { console.log(c ? "✓" : "✗", m); if (!c) errors.push(m); };
+  let p, s;
+  // ١) رابط غرفة خلصت / طردوك منها: يروح الرئيسية
+  p = await open(null); ok(!(await st(p)).boot, "رابط غرفة خلصت ما يعلّق على التحميل");
+  p = await open(R({ kicked: { [UID]: true } })); ok(!(await st(p)).boot, "رابط غرفة طردتك ما يعلّق على التحميل");
+  // ٢) الجولة شغّالة: ينتظر وما يدخل، وأول ما يرجعون للغرفة يدخل
+  p = await open(R()); s = await st(p); ok(s.wait && s.ps.length === 3, "ينتظر والجولة شغّالة"); await snap(p, "late-1-wait");
+  await set(p, { phase: "lobby" }); await sleep(700); s = await st(p); ok(s.lob && s.ps.length === 4, "دخل لحاله لما رجعوا للغرفة"); await snap(p, "late-2-lobby");
+  // ٣) خلصت الجولة (نتيجة): يدخل وما ينحسب له شي من الجولة اللي ما لعبها
+  p = await open(R()); await set(p, { phase: "result", result: imp }); await sleep(3500); s = await st(p); ok(s.ph === "result" && s.ps.includes(UID), "دخل على شاشة النتيجة"); console.log("الخبرة:", s.xp, "(الزيادة هدية الدخول اليومية)"); ok(s.g === 0, "ما انحسبت له الجولة"); await snap(p, "late-3-result");
+  // ٤) بلوت/جكارو/ضومنة: ما يدخل بشاشة النهاية (يخرّب العدد على اللي يعيدون)، يدخل من اللوبي بس
+  p = await open(R({ n: 2, game: "dom", phase: "dom" })); await set(p, { phase: "domend", dom: null }); await sleep(700); s = await st(p); ok(s.wait && s.ps.length === 2, "الضومنة: ما يخرّب الإعادة"); await snap(p, "late-4-dom");
+  await set(p, { phase: "lobby" }); await sleep(700); ok((await st(p)).lob, "الضومنة: دخل من اللوبي");
+  // ٥) مليانة، بعدين واحد طلع
+  p = await open(R({ n: 8, game: "uno", phase: "unoend", uno: null })); s = await st(p); ok(s.wait && s.ps.length === 8, "مليانة: ينتظر"); await snap(p, "late-5-full");
+  await p.evaluate(() => { const d = globalThis.__FBM.docs.get("rooms/LATE2"); delete d.players.p7; }); await set(p, { phase: "lobby" }); await sleep(700); ok((await st(p)).lob, "مليانة: دخل لما فضى مكان");
+  // ٦) المضيف سكّر الغرفة وهو ينتظر، وزر «ما أبي أنتظر»
+  p = await open(R()); await p.evaluate(async () => { const m = await import("https://www.gstatic.com/__fbmock.js"); await m.deleteDoc({ path: "rooms/LATE2", type: "doc", id: "LATE2" }); }); await sleep(700); s = await st(p); ok(!s.wait && !s.boot, "الغرفة تسكّرت: طلع من الانتظار");
+  p = await open(R()); await p.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove())); await p.click("#wtOut"); await sleep(300); await set(p, { phase: "lobby" }); await sleep(600); ok((await st(p)).ps.length === 3, "طلع من الانتظار: ما يندخل غصب");
+  // ٧) ضيف بدون حساب
+  p = await open(R(), true); await p.fill("#gjName", "أبو فهد"); await p.click("#gjF .btn"); await sleep(900); ok((await st(p)).wait, "الضيف ينتظر"); await snap(p, "late-6-guest");
+  await set(p, { phase: "lobby" }); await sleep(700); s = await st(p); ok(s.lob && s.ps.length === 4, "الضيف دخل"); await snap(p, "late-7-guest-in");
+  // ٨) داخل غرفة ثانية: كود لعبة بدأت ما يطلّعه من غرفته
+  p = await open(null); await p.evaluate(() => window.__rawqTest.createRoom("imp")); await sleep(700);
+  await p.evaluate(async r => { const m = await import("https://www.gstatic.com/__fbmock.js"); await m.setDoc({ path: "rooms/LATE2", type: "doc", id: "LATE2" }, r); window.__rawqTest.join("LATE2"); }, R()); await sleep(700); s = await st(p); ok(s.lob && s.ps.length === 3, "ما طلع من غرفته");
 } else if (SC.startsWith("dom")) {
   const nBots = SC === "dom4" ? 3 : 1;
   await page.evaluate(() => window.__rawqTest?.createRoom("dom"));
