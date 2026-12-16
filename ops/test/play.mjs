@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -253,6 +253,28 @@ if (SC === "imp") {
   await open("uno"); await shot("04-uno"); const u = await line(); console.log("أونو:", u); if (!u.includes("سوّ غرفة عامة")) errors.push("سطر الأونو غلط: " + u);
   await page.click("#gsPub"); await sleep(1200); await shot("05-created"); m = await mine(); console.log("سوّى:", JSON.stringify(m));
   if (m.length !== 1 || m[0].g !== "uno" || !m[0].pub || !m[0].listed) errors.push("ما سوّى غرفة عامة للأونو");
+} else if (SC === "solo") {
+  // «العب لحالك ضد البوتات»: ضغطة وحدة تبدأ اللعبة، غرفة خاصة، والبوتات تلعب. ويعيدها مرتين (بوت ما يوقف باللعبة الثانية)
+  const mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([, v]) => ({ ph: v.phase, pub: v.public, n: Object.keys(v.players).length, v: v[v.phase]?.v, turn: v[v.phase]?.turn, r: v.round })), UID);
+  const open = async g => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); await unsheet(); await page.locator(`[data-game-card="${g}"]`).first().click(); await sleep(400); };
+  await open("uno"); if (await page.$("#gsBot")) errors.push("زر البوتات طلع في الأونو");
+  for (const [g, n] of [["bal", 4], ["jak", 4], ["dom", 2], ["bal", 4]]) {
+    await open(g); await shot("02-sheet-" + g); await page.click("#gsBot"); await sleep(60); await shot("03-wait-" + g);
+    let m = []; for (let i = 0; i < 40 && m[0]?.ph !== g; i++) { await sleep(150); m = await mine(); }
+    await unsheet(); await sleep(400); await shot("04-play-" + g); console.log(g, JSON.stringify(m));
+    if (m.length !== 1 || m[0].ph !== g || m[0].n !== n || m[0].pub) errors.push(g + ": ما بدأت صح");
+    const v0 = m[0]?.v || 0; let v = v0; for (let i = 0; i < 110 && v < v0 + 3; i++) { await sleep(500); await unsheet(); v = (await mine())[0]?.v || 0; }
+    console.log(g, "الحركات:", v0, "→", v); if (v < v0 + 3) errors.push(g + ": اللعب واقف"); await shot("05-later-" + g);
+    await page.evaluate(() => window.__rawqTest.leave()); await sleep(700); if ((await mine()).length) errors.push(g + ": الغرفة ما انحذفت");
+  }
+  // يطلع وهو يجهّز: ما يعلّق ولا يرجعه
+  await open("dom"); await page.click("#gsBot"); await sleep(30); await page.evaluate(() => window.__rawqTest.leave()); await sleep(1500); await unsheet();
+  console.log("بعد الطلوع:", JSON.stringify(await mine()));
+  await page.evaluate(() => window.__rawqTest.leave()); await sleep(500);
+  // البوتات ما انقبلت: يرجع للوبي العادي بدون تعليق
+  await open("dom"); await page.evaluate(() => { globalThis.__failUpd = "players.bot_"; }); await page.click("#gsBot"); await sleep(11500); await unsheet(); await shot("06-fail");
+  if (!(await page.$("#addBot"))) errors.push("علّق بعد فشل البوت");
+  errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
 } else if (SC === "party") {
   // زائر جاي من رابط الواتساب: يفتح «بجوال واحد» على طول
   if (!(await page.$("#m1"))) errors.push("?go=local ما فتح بجوال واحد");

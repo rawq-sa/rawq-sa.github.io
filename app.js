@@ -1595,6 +1595,24 @@ async function addBot() {
   try { await updateDoc(roomRef(), { [`players.${id}`]: { name, at: Date.now(), bot: true, g: true } }); }
   catch (e) { console.error(e); toast("ما قدرنا نضيف البوت"); }
 }
+// «العب لحالك»: غرفة خاصة تتعبى بوتات وتبدأ على طول (البوتات تنضاف وحدة وحدة مثل زر «أضف بوت» بالضبط)
+const SOLO = { bal: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], jak: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], dom: [1, "واحد ضد واحد · تبدأ على طول"] };
+async function startSolo(game) {
+  if (!SOLO[game] || ui.solo || roomCode) return;
+  ui.solo = true;
+  const until = async f => { for (let i = 0; i < 100; i++) { if (f()) return true; await new Promise(r => setTimeout(r, 100)); } return false; };
+  let code = null, ok = false;
+  try {
+    ui.makePublic = false; await createRoom(game); code = roomCode;
+    const here = () => !!code && roomCode === code;
+    if (here() && await until(() => !here() || room)) {
+      for (let i = 1; here() && i <= SOLO[game][0]; i++) { addBot(); if (!await until(() => !here() || order().length > i)) break; }
+      if (here() && order().length === SOLO[game][0] + 1) { ({ bal: startBal, jak: startJak, dom: startDom })[game]().catch(err); ok = await until(() => !here() || room?.phase !== "lobby"); }
+    }
+  } catch (e) { console.error("solo", e); }
+  ui.solo = null;
+  if (code && roomCode === code) { if (!ok) toast("ما قدرنا نبدأ على طول، كمّل من هنا"); if (screen === "room") render(false); }
+}
 // بلوت: قوة اليد للشراء
 function botDblV(g, hand) {
   return hand.reduce((s, c) => { const r = bRank(c), t = g.mode === "hokm" && bSuit(c) === g.trump; return s + (t ? ({ J: 5, "9": 4, A: 3, "10": 3 }[r] || 2) : ({ A: 3, "10": 2, K: 1 }[r] || 0)); }, 0);
@@ -1651,12 +1669,13 @@ setInterval(() => {
   ui.claimAt = Date.now();
   updateDoc(roomRef(), { host: me.uid, hb: serverTimestamp() }).then(() => toast("المضيف انقطع، صرت أنت تدير الجلسة 👑")).catch(e => console.error(e));
 }, 10000);
+const botK = (t, g) => [t, roomCode, room.round, g.v].join(":"); // الغرفة والجولة معه: لعبة جديدة بنفس الرقم ما توقف البوت
 function botTick() {
   if (!isHost() || !room) return;
   if (room.phase === "bal") {
     const g = room.bal; if (!g || g.winner != null || g.phase === "res") return;
-    const u = g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === "b" + g.v) return;
-    ui.botKey = "b" + g.v;
+    const u = g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === botK("b", g)) return;
+    ui.botKey = botK("b", g);
     setTimeout(async () => {
       if (room?.phase !== "bal" || room.bal?.v !== g.v) return;
       await balLoadHost(); if (!BAL.st) return;
@@ -1670,8 +1689,8 @@ function botTick() {
   }
   if (room.phase === "jak") {
     const g = room.jak; if (!g || g.winner != null) return;
-    const u = g.burn?.u || g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === "j" + g.v) return;
-    ui.botKey = "j" + g.v;
+    const u = g.burn?.u || g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === botK("j", g)) return;
+    ui.botKey = botK("j", g);
     setTimeout(async () => {
       if (room?.phase !== "jak" || room.jak?.v !== g.v) return;
       await jakLoadHost(); if (!JAK.st) return;
@@ -1686,8 +1705,8 @@ function botTick() {
 function botTickDom() {
   if (!isHost() || room?.phase !== "dom") return;
   const g = room.dom; if (!g || g.winner != null || g.phase !== "play") return;
-  const u = g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === "d" + g.v) return;
-  ui.botKey = "d" + g.v;
+  const u = g.order[g.turn]; if (!(isBot(u) || g.auto?.[u]) || ui.botKey === botK("d", g)) return;
+  ui.botKey = botK("d", g);
   setTimeout(async () => {
     if (room?.phase !== "dom" || room.dom?.v !== g.v) return;
     await domLoadHost(); if (!DOM.st) return;
@@ -5228,12 +5247,14 @@ function gameSheet(id) {
   const el = document.createElement("div");
   el.id = "gSheet"; el.className = "sheet-bg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", g.title);
   const canPub = !!me?.username && !me.guest && !roomCode && PUB_GAMES.includes(id);
+  const canBot = !!me?.username && !me.guest && !roomCode && !!SOLO[id];
   el.innerHTML = `<div class="sheet">
     <span class="gs-ic">${ICONS[g.icon]}</span>
     <b class="pf-name">${g.title}</b>
     <p class="pf-bio">${g.desc}</p>
     ${g.online ? `<button class="btn" id="gsOn">العب أونلاين مع أصحابك</button>` : ""}
     ${canPub ? `<button class="btn ghost gs-pub" id="gsPub"><span>🌍 العب مع ناس جدد</span><small id="gsPubS">نشوف مين ينتظر…</small></button>` : ""}
+    ${canBot ? `<button class="btn ghost gs-pub" id="gsBot"><span>🤖 العب لحالك ضد البوتات</span><small>${SOLO[id][1]}</small></button>` : ""}
     ${g.local ? `<button class="btn ${g.online ? "ghost" : ""}" id="gsLo">العب بجوال واحد</button>` : ""}
     <button class="btn ghost" id="gsX">إغلاق</button></div>`;
   document.body.appendChild(el);
@@ -5261,6 +5282,7 @@ function gameSheet(id) {
       if (roomCode) toast("غرفتك صارت عامة 🌍 أي أحد يفتح «غرف عامة» يشوفها");
     });
   }
+  el.querySelector("#gsBot")?.addEventListener("click", () => { close(); startSolo(id); });
   el.querySelector("#gsLo")?.addEventListener("click", () => { close(); L.mostPrompt = null; L.fivePrompt = null; L.letter = null; go(g.local); });
 }
 
@@ -5847,6 +5869,7 @@ function qTick() {
 const qCast = c => `<div class="field"><span class="label">الشخصيات</span><div class="qcast">${roundPlayers().map(u => { const ch = c.chars[room.qChars?.[u]] || {}; return `<div class="qc"><span>${ch.ic || "❔"}</span><b>${esc(ch.n || "")}</b><i dir="ltr">${at(pname(u))}</i></div>`; }).join("")}</div></div>`;
 const ROOM_VIEWS = {
   lobby() {
+    if (ui.solo) { V.innerHTML = `<section class="solo-wait"><div class="spinner" aria-hidden="true"></div><p class="lead center" role="status">نجهّز الطاولة والبوتات 🤖</p><div class="foot">${leaveBtn()}</div></section>`; return; }
     const ps = order(), host = isHost(), n = ps.length;
     const onlineFriends = [...friends.entries()].filter(([u, f]) => isOnline(f) && !room.players[u]);
     const hasScores = ps.some(u => room.scores?.[u]);
@@ -7480,4 +7503,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
