@@ -6466,12 +6466,13 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
     const tm = balTimeLeft(g);
     const bidding = g.phase === "bid1" || g.phase === "bid2";
     const tip = g.winner != null ? "" : g.phase === "res" ? "انتهت التوزيعة 🎉" : !myTurn ? `ننتظر ${esc(atn(pname(turnU)))}` : waiting ? "لحظة…" : bidding ? "دورك تشتري؟" : "دورك! العب ورقة 👇";
-    const bidBtns = myTurn && bidding && !waiting ? `<div class="bbids">
+    const bidHead = t => `<div class="bbt"><span>${t}</span><b class="usec ${tm.left <= 5 ? "hot" : ""}" id="bSec">⏱ ${ar(Math.ceil(tm.left))}</b></div>`;
+    const bidBtns = myTurn && bidding && !waiting ? `<div class="bbids">${bidHead("دورك تشتري؟")}<div class="bbr ${g.phase === "bid2" && !g.bid ? "many" : ""}">
       <button class="bbid" data-bid="pass">${g.phase === "bid2" ? "ولا" : "بس"}</button>
       <button class="bbid gold" data-bid="sun">صن</button>
       ${g.bid ? "" : g.phase === "bid1" ? `<button class="bbid gold" data-bid="hokm" data-s="${bSuit(g.shown)}">حكم ${SUIT_IC[bSuit(g.shown)]}</button>` : ["s", "h", "d", "c"].filter(s => s !== bSuit(g.shown)).map(s => `<button class="bbid gold" data-bid="hokm" data-s="${s}">حكم ${SUIT_IC[s]}</button>`).join("")}
       ${g.asked >= 2 && !g.bid ? `<button class="bbid" data-bid="ashkal">اشكل</button>` : ""}
-</div>` : g.phase === "dbl" && myTurn && !waiting ? `<div class="bbids"><button class="bbid" data-dbl="0">بس</button><button class="bbid gold" data-dbl="1">${["دبل", "ثري", "فور", "قهوة ☕"][g.dbl?.s || 0]}</button></div>` : "";
+</div></div>` : g.phase === "dbl" && myTurn && !waiting ? `<div class="bbids">${bidHead(["تدبّل؟", "ثري؟", "فور؟", "قهوة؟"][g.dbl?.s || 0])}<div class="bbr"><button class="bbid" data-dbl="0">بس</button><button class="bbid gold" data-dbl="1">${["دبل", "ثري", "فور", "قهوة ☕"][g.dbl?.s || 0]}</button></div></div>` : "";
     const res = g.res && (g.phase === "res" || g.winner != null) ? `<div class="bres bres2" dir="rtl" style="background:#0f0b1f;color:#f5ecd7;border-radius:18px;padding:14px;margin:8px auto;max-width:340px">
       <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:10px"><span>${g.res.mode === "sun" ? "صن" : "حكم"}</span><span>${g.res.buyer != null && teamOf(g.res.buyer) === myT ? "فريقنا اشترى" : "الخصم اشترى"}</span></div>
       <div style="display:grid;grid-template-columns:1fr 1px 1fr;align-items:center;padding:2px 4px 12px">
@@ -6502,7 +6503,7 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
 ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحين <button class="btn small" id="autoBack">ارجع العب بنفسك</button></div>` : ""}
       ${bidBtns || `<div class="ubar ${myTurn ? "mine" : ""}"><span class="ub-t">${tip}</span>${g.winner != null ? "" : `<b class="usec ${tm.left <= 5 ? "hot" : ""}" id="bSec">⏱ ${ar(Math.ceil(tm.left))}</b>`}</div>`}
       
-      ${playing && (g.phase === "play" || g.phase === "dbl") && g.winner == null ? (() => {
+      ${playing && g.phase === "play" && g.winner == null ? (() => {
         const first = g.phase === "play" && g.tricks === 0 && !g.trick.some(x => x.k === myK);
         const my = first ? projects(g, myHand) : [];
         if (first && (!ui.bDec || ui.bDecH !== g.hand + ":" + room.round)) { ui.bDec = new Set(); ui.bDecH = g.hand + ":" + room.round; }
