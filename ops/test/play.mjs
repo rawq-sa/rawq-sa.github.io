@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -492,6 +492,27 @@ if (SC === "imp") {
   ok((await U()).xp === x1, "جهازين: ما انصرفت مرتين"); await shot("06-all"); await home(); console.log(await line()); ok((await line()).includes("خلصتها كلها"), "خلصت كلها"); await shot("07-home-done");
   await day(new Date(Date.parse(T) + 864e5).toISOString()); L = await rows(); ok(!L.join().includes("✓"), "بكرة تتجدد");
   errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
+} else if (SC === "year") {
+  // سنتك في روق: ديسمبر، وبعدها يناير (جولات يناير ما تنحسب)، وبعد ٧ يناير تختفي
+  const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };
+  const open = async (iso, u) => { await page.clock.setSystemTime(new Date(iso));
+    await page.evaluate(([id, u]) => { for (const k of Object.keys(localStorage)) if (k.startsWith("jalsa:me:")) localStorage.removeItem(k); window.__u = [id, u]; }, [UID, u]);
+    await ctx.addInitScript(([id, u]) => { Object.assign(window.__MOCK_SEED["users/" + id], u); }, [UID, u]);
+    await page.goto(BASE, { waitUntil: "domcontentloaded" }); await sleep(2500); await unsheet(); };
+  const card = () => page.$("#yearBtn"), Y = () => page.evaluate(() => window.__rawqTest.year());
+  const S = { games: 70, wins: 33, night: 12, g_daily: 9, g_bal: 30, g_imp: 18, g_jak: 9, g_dom: 4 }, P = { u_a: { n: "abusaad", c: 14 }, u_b: { n: "nora", c: 9 } };
+  ok(!(await card()), "حساب بدون جولات: ما تطلع البطاقة");
+  await open("2026-12-17T18:00:00Z", { stats: S, mon: { m: "2026-12", r: 61, w: 33, g: { bal: 30 }, p: P, d: [1] } });
+  ok(!!(await card()), "ديسمبر: البطاقة طلعت"); await page.evaluate(() => document.querySelector("#yearBtn")?.scrollIntoView({ block: "center" })); await shot("02-card");
+  let d = await Y(); console.log(JSON.stringify(d)); ok(d.sub.includes("٦١ جولة") && d.sub.includes("abusaad") && d.sub.includes("بلوت"), "الأرقام صح وكلمة اليوم برا الجولات");
+  await page.click("#yearBtn"); await page.waitForSelector(".share-img", { timeout: 15000 }); await sleep(300); await shot("03-sheet");
+  const b64 = await page.evaluate(async () => { const b = await (await fetch(document.querySelector(".share-img").src)).blob(); return new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(",")[1]); f.readAsDataURL(b); }); });
+  (await import("fs")).writeFileSync(path.join(OUT, "04-image.jpg"), Buffer.from(b64, "base64"));
+  await unsheet(); ok(!(await card()), "بعد ما يشوفها تختفي من الرئيسية");
+  await page.evaluate(() => { window.__rawqTest.go("profile"); }); await sleep(500); await page.click('[data-ps="wrap"]').catch(() => {}); await sleep(200); ok(!!(await page.$("#yearPf")), "الزر باقي في ملخصي"); await shot("05-profile");
+  await open("2027-01-03T18:00:00Z", { stats: { ...S, wins: 36, g_bal: 35, g_daily: 12 }, mon: { m: "2027-01", r: 5, w: 3, g: { bal: 5 }, p: { u_z: { n: "janonly", c: 50 } }, d: [2] }, monPrev: { m: "2026-12", r: 61, w: 33, g: { bal: 30 }, p: P, d: [1] } });
+  ok(!!(await card()), "أول يناير: ترجع مرة ثانية"); d = await Y(); console.log(JSON.stringify(d)); ok(d.sub.includes("٦١ جولة") && d.sub.includes("فزت ٣٣") && !d.sub.includes("janonly"), "جولات يناير ما انحسبت");
+  await page.clock.setSystemTime(new Date("2027-01-08T09:00:00Z")); await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); ok(!(await card()), "بعد ٧ يناير تختفي");
 } else if (SC === "pubfail") {
   // غرفة عامة تفشل (النت فصل) وبعدها غرفة خاصة: لازم تطلع خاصة، مو عامة
   await page.evaluate(() => window.__rawqTest.go("pub")); await sleep(700); await unsheet(); await shot("02-pub");

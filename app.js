@@ -2495,7 +2495,7 @@ function monUpdate(game, won) {
   const ks = Object.keys(m.p); if (ks.length > 25) ks.sort((a, b) => m.p[a].c - m.p[b].c).slice(0, ks.length - 25).forEach(k => delete m.p[k]);
   out.mon = m; return out;
 }
-const WTITLE = { imp: ["المحقق 🕵️", "الدخيل الغامض 🎭"], most: ["نجم الشلة ⭐", "نجم الشلة ⭐"], kal: ["ملك الكلمات 🔤", "ملك الكلمات 🔤"], draw: ["فنان روق 🎨", "رسّام الشلة 🖍️"], uno: ["ملك الأونو 🃏", "صاحب الحظ 🃏"], jak: ["ملك الجكارو 🎲", "ملك الجكارو 🎲"], dom: ["ملك الضومنة 🁫", "ملك الضومنة 🁫"], hhnj: ["سريع البديهة ⚡", "سريع البديهة ⚡"], who: ["قارئ الأفكار 🔮", "قارئ الأفكار 🔮"], tf: ["كاشف الكذب 🤥", "ملك الكذب 🤥"] };
+const WTITLE = { imp: ["المحقق 🕵️", "الدخيل الغامض 🎭"], most: ["نجم الشلة ⭐", "نجم الشلة ⭐"], kal: ["ملك الكلمات 🔤", "ملك الكلمات 🔤"], draw: ["فنان روق 🎨", "رسّام الشلة 🖍️"], uno: ["ملك الأونو 🃏", "صاحب الحظ 🃏"], jak: ["ملك الجكارو 🎲", "ملك الجكارو 🎲"], dom: ["ملك الضومنة 🁫", "ملك الضومنة 🁫"], hhnj: ["سريع البديهة ⚡", "سريع البديهة ⚡"], who: ["قارئ الأفكار 🔮", "قارئ الأفكار 🔮"], tf: ["كاشف الكذب 🤥", "ملك الكذب 🤥"], bal: ["ملك البلوت 🃏", "راعي البلوت 🃏"], qad: ["كبير المحققين 🔎", "المشتبه الأول 🔎"] };
 function wrapData(m, mine = true) {
   if (!m?.r) return null;
   const games = Object.entries(m.g || {}).sort((a, b) => b[1] - a[1]), top = games[0], rate = m.w / m.r, days = (m.d || []).length;
@@ -2512,6 +2512,35 @@ function wrapCheck(tries = 0) { const p = me?.monPrev; if (!p?.r || p.m === monK
   store.set("wrapSeen", p.m);
   setTimeout(() => { const el = sheet(`<div class="ref-gift"><span class="rg-ic" aria-hidden="true">📊</span><b class="pf-name">ملخصك لشهر ${monName(p.m)} جاهز 🎉</b><p class="hint">شوف وش لقبك، وكم لعبت، ومين أكثر واحد لعبت معه. وشاركه في السناب 👻</p><button class="btn" id="wrapGo">شوف ملخصي</button><button class="btn ghost" data-close>بعدين</button></div>`);
     el.querySelector("#wrapGo").addEventListener("click", () => { el.remove(); openWrap(true); }); }, 300); }
+/* ================= سنتك في روق ٢٠٢٦ =================
+   من stats (المجموع من أول ما بدأ روق في نوفمبر ٢٠٢٦، فكله ٢٠٢٦) ومن mon و monPrev. ما فيه حقول جديدة.
+   تطلع من ١٥ ديسمبر لين ٧ يناير بتوقيت السعودية، وفي يناير ننقص جولات يناير (me.mon). سنة ٢٠٢٧ تحتاج نحفظ مجموع أول السنة قبل */
+const YW = "2026", YW_MIN = 3;
+const ywOn = () => { const d = dayKey(Date.now()); return d >= YW + "-12-15" && d <= "2027-01-07"; };
+const ywSeenKey = () => "ywSeen:" + me?.uid + ":" + (dayKey(Date.now()) >= YW + "-12-29" ? "b" : "a"); // ترجع البطاقة مرة ثانية آخر السنة
+const rndN = n => n === 1 ? "جولة وحدة" : n === 2 ? "جولتين" : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? "جولات" : "جولة"}`;
+function yearStats() {
+  if (!me?.uid || me.guest) return null;
+  const s = me.stats || {}, after = me.mon?.m > YW + "-12" ? me.mon : null;
+  const games = Object.keys(GAMES).map(g => [g, (s["g_" + g] || 0) - (after?.g?.[g] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const r = games.reduce((n, x) => n + x[1], 0); if (r < YW_MIN) return null;
+  const pals = {}; [me.monPrev, me.mon].forEach(m => { if (String(m?.m || "").startsWith(YW)) Object.entries(m.p || {}).forEach(([u, o]) => { pals[u] = { n: o.n, c: (pals[u]?.c || 0) + (o.c || 0) }; }); });
+  return { r, w: Math.min(r, Math.max(0, (s.wins || 0) - (after?.w || 0))), games, pal: Object.values(pals).sort((a, b) => b.c - a.c)[0], night: after ? 0 : s.night || 0, daily: after ? 0 : s.g_daily || 0 };
+}
+function yearData() {
+  const y = yearStats(); if (!y) return null;
+  const [g0, n0] = y.games[0], rate = y.w / y.r;
+  const title = y.r >= 50 && rate >= .6 ? "الأسطورة 👑" : y.r >= 200 ? "مدمن روق 🔥" : (WTITLE[g0] || ["لاعب روق 🎮"])[rate >= .45 ? 0 : 1] || "لاعب روق 🎮";
+  return { sheetTitle: `سنتك في روق ${ar(YW)} 🎉`, game: `سنتي في روق • ${ar(YW)}`, head: title, names: [me.username], quote: "",
+    sub: [`🎮 لعبت ${rndN(y.r)}${y.w ? ` · 🏆 فزت ${ar(y.w)}` : ""}`, `❤️ لعبة السنة: ${GAMES[g0]} (${rndN(n0)})`, y.pal ? `👯 أكثر واحد لعبت معه: @${y.pal.n}` : "",
+      y.night >= 3 ? `🌙 ${rndN(y.night)} بعد الساعة ٢ الليل` : "", y.daily >= 3 ? `📅 حليت كلمة اليوم ${ar(y.daily)} ${y.daily % 100 >= 3 && y.daily % 100 <= 10 ? "مرات" : "مرة"}` : ""].filter(Boolean).join("\n"),
+    board: y.games.length > 1 ? y.games.slice(0, 3).map(([g, n]) => ({ t: GAMES[g], p: n })) : [], boardTitle: "أكثر ألعابي (كم جولة)" };
+}
+function openYear() { const d = yearData(); if (!d) return toast("العب كم جولة وتطلع لك سنتك 😄"); store.set(ywSeenKey(), 1); openSummary(d); if (screen === "home") render(false); }
+function yearCard() {
+  if (!ywOn() || store.get(ywSeenKey(), 0) || !yearStats()) return "";
+  return `<button class="h-rank h-year" id="yearBtn"><span class="hr-ic" aria-hidden="true">🎉</span><span><b>سنتك في روق ${ar(YW)}</b><span class="hint">وش لقبك وكم لعبت؟ شوفها وشاركها 👻</span></span><span class="hr-go" aria-hidden="true">‹</span></button>`;
+}
 async function awardXp() {
   if (me?._q) { setTimeout(awardXp, 1500); return; } // ننتظر بيانات الحساب من السيرفر قبل نكتب
   if (!me?.uid || me.guest || !room || !roomCode) return;
@@ -3159,7 +3188,7 @@ async function makeShareImage(d) {
       g.fillStyle = i === 0 ? "rgba(242,177,52,.16)" : "rgba(255,255,255,.05)"; rr(g, CX, y, CW, 78, 26); g.fill();
       g.textAlign = "right"; g.fillStyle = "#f2b134"; g.font = `52px ${DISP}`; g.fillText(ar(i + 1), CX + CW - 34, y + 57);
       g.direction = "ltr"; g.textAlign = "right"; g.fillStyle = "#f7f0e3"; g.font = `700 42px ${BODY}`;
-      let nm = "@" + b.n; while (g.measureText(nm).width > CW - 260 && nm.length > 4) nm = nm.slice(0, -2) + "…";
+      if (b.t) g.direction = "rtl"; let nm = b.t || "@" + b.n; while (g.measureText(nm).width > CW - 260 && nm.length > 4) nm = nm.slice(0, -2) + "…";
       g.fillText(nm, CX + CW - 100, y + 54);
       g.direction = "rtl"; g.textAlign = "left"; g.fillStyle = "#74d6b8"; g.font = `52px ${DISP}`; g.fillText(ar(b.p), CX + 36, y + 57);
       g.textAlign = "center"; y += 92;
@@ -5382,6 +5411,7 @@ VIEWS.home = () => {
       <button class="h-tile pub" id="pubBtn"><span class="ht-ic" aria-hidden="true">🌍</span><b>غرف عامة</b><span>${pubHomeLine()}</span></button>
       <button class="h-tile inv" id="invBtn"><span class="ht-ic" aria-hidden="true">🎁</span><b>جيب ربعك</b><span>VIP أسبوع 👑</span></button>
     </div>
+    ${yearCard()}
     ${tkCard()}
     ${sahraCard()}
     <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>${isWkend() ? "بطولة الويكند 🔥" : "بطولة الأسبوع"}</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
@@ -5399,6 +5429,7 @@ VIEWS.home = () => {
   on("pubBtn", "click", () => go("pub"));
   on("rankBtn", "click", () => go("rank"));
   on("tkBtn", "click", () => openTasks());
+  on("yearBtn", "click", openYear);
   on("sahraGo", "click", () => roomCode ? go("room") : createRoom("imp"));
   on("invBtn", "click", openInvite);
   on("wakeBtn", "click", openInvite);
@@ -5628,7 +5659,7 @@ VIEWS.profile = () => {
       <div class="looks">${[["", "بدون"], ...Object.entries(FRAMES)].map(([k, n]) => { const open = !k || owns(prof(me.uid), k), sel = (frameOf(prof(me.uid)) || "") === k;
         return `<button class="look frm ${sel ? "sel" : ""} ${k ? "excl" : ""}" data-lf="${k}" ${open ? "" : "aria-disabled=\"true\""} aria-pressed="${sel}"><span class="look-pv">${k ? frWrap(k, avatar(me.username, me.photo, FXF[k] ? 48 : 56), FXF[k] ? 48 : 56) : avatar(me.username, me.photo, 56)}</span><b>${n}</b><span class="hint">${open ? (sel ? "مختار ✓" : "متاح") : SHOP_TAG}</span></button>`; }).join("")}</div>
       ${IN_APP && !IAP_ON ? "" : `<button class="btn ghost" id="toShop">🛍️ متجر روق</button>`}</div>
-    <div class="field"><button class="btn wrapbtn" id="wrapBtn">📊 ملخصي لشهر ${monName(monKey())}</button>${me.monPrev?.r ? `<button class="btn ghost" id="wrapPrev">ملخص شهر ${monName(me.monPrev.m)}</button>` : ""}</div>
+    <div class="field">${ywOn() && yearStats() ? `<button class="btn" id="yearPf">🎉 سنتي في روق ${ar(YW)}</button>` : ""}<button class="btn wrapbtn" id="wrapBtn">📊 ملخصي لشهر ${monName(monKey())}</button>${me.monPrev?.r ? `<button class="btn ghost" id="wrapPrev">ملخص شهر ${monName(me.monPrev.m)}</button>` : ""}</div>
 
     <div class="field"><span class="label">✨ زينة بروفايلك</span>
       <span class="hint">ستايل الاسم (يطلع في بروفايلك وفي الغرف)</span>
@@ -5683,6 +5714,7 @@ VIEWS.profile = () => {
   });
   on("toShop", "click", () => go("shop"));
   on("wrapBtn", "click", () => openWrap(false));
+  on("yearPf", "click", openYear);
   on("wrapPrev", "click", () => openWrap(true));
   on("switchAcc", "click", openSwitcher);
   on("pushOn", "click", enablePush);
@@ -7701,4 +7733,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
