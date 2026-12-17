@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -342,6 +342,42 @@ if (SC === "imp") {
   console.log("الجديدة:", NEW.length, "· طلع:", new Set(got).size, "مختلف · مثال:", got.slice(0, 3).join(" | "));
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("خمسة بعشر: الجديدة ما طلعت صح");
   await page.click("#go"); await sleep(10600); await unsheet(); await shot("03-five");
+} else if (SC === "draw") {
+  const ok = (c, m) => { console.log(c ? "✓" : "✗", m); if (!c) errors.push(m); };
+  // ١) متى نقول «قريب»
+  for (const [t, w, want] of [["بطيح", "بطيخ", true], ["البطيخ", "بطيخ", false], ["بطخ", "بطيخ", true], ["بطييخ", "بطيخ", true], ["طبيخ", "بطيخ", true], ["موز", "بطيخ", false], ["باب", "بان", false], ["كاسة", "كاسة شاهي", true], ["تفاحة كبيرة", "تفاحة", true], ["شاحنة", "سيارة", false], ["", "بطيخ", false]])
+    ok(await page.evaluate(([t, w]) => window.__rawqTest.near(t, w), [t, w]) === want, `«${t}» مع «${w}» = ${want}`);
+  // ٢) أونلاين: أنا المضيف ومعي اثنين
+  await page.evaluate(() => window.__rawqTest.createRoom("draw")); await sleep(1000); await unsheet();
+  const M = 'https://www.gstatic.com/__fbmock.js';
+  const code = await page.evaluate(() => [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[A-Z0-9]{5}$/.test(k)).slice(6));
+  const D = p => page.evaluate(p => globalThis.__FBM.docs.get(p), p), up = o => page.evaluate(async ([M, c, o]) => { const m = await import(M); await m.updateDoc({ path: "rooms/" + c, type: "doc", id: c }, o); }, [M, code, o]);
+  const guess = (u, round, text) => page.evaluate(async ([M, c, u, g]) => { const m = await import(M); await m.setDoc({ path: `rooms/${c}/guesses/${u}`, type: "doc", id: u }, g); }, [M, code, u, { round, text, seq: Date.now() }]);
+  await up({ "players.p1": { name: "سعود", at: Date.now() + 1 }, "players.p2": { name: "نورة", at: Date.now() + 2 } }); await sleep(400); await unsheet();
+  await page.click("#start"); await sleep(900); await unsheet();
+  for (let k = 0; k < 3 && (await D("rooms/" + code)).drawer === UID; k++) { await page.click("#dEnd"); await page.click("#dEnd"); await sleep(600); await unsheet(); await page.click("#again"); await sleep(800); await unsheet(); }
+  const r = await D("rooms/" + code), word = (await D(`rooms/${code}/hidden/draw`)).word, n = word.replace(/ /g, "").length, max = n < 3 ? 0 : n < 5 ? 1 : 2;
+  const shown = () => page.$$eval("#dWord .dmask i.h", e => e.map(x => x.textContent)), slots = () => page.$$eval("#dWord .dmask i", e => e.map(x => x.textContent));
+  console.log("الكلمة:", word, "· الرسام:", r.drawer);
+  ok((await slots()).length === n && !(await shown()).length, "بالبداية: خانات بس بدون حروف"); await shot("02-start");
+  await page.fill("#dGuess", "أكتب شي");
+  await up({ deadline: Date.now() + 39000 }); await sleep(900); ok((await shown()).length === Math.min(1, max), "باقي ٤٠: حرف واحد");
+  await up({ deadline: Date.now() + 19000 }); await sleep(900); const s = await slots(); ok(s.filter(Boolean).length === max, `باقي ٢٠: ${max}`);
+  ok(s.every((c, i) => !c || c === [...word.replace(/ /g, "")][i]), "كل حرف بمكانه الصح"); ok(await page.inputValue("#dGuess") === "أكتب شي", "اللي يكتبه اللاعب ما انمسح");
+  const g = r.drawer === "p1" ? "p2" : "p1"; // اللي يخمّن غير الرسام
+  await guess(g, r.round, "مدري والله"); await sleep(300); await guess(g, r.round, word + "ه كبيرة"); await sleep(500);
+  ok(await page.$$eval(".dfi", e => e.length) === 2, "التخمينين وصلوا");
+  ok(await page.$$eval(".dfi.near", e => e.length) === (word.length >= 3 ? 1 : 0), "«قريب» على القريب بس"); await shot("03-hints");
+  await guess(g, r.round, word); await sleep(500); ok(await page.$$eval(".dfi.ok", e => e.length) === 1, "الجواب الصح ينحسب");
+  // الجولة الجاية تبدأ بدون حروف من اللي قبلها
+  await page.click("#dEnd"); await page.click("#dEnd"); await sleep(600); await unsheet(); await page.click("#again"); await sleep(900); await unsheet();
+  ok(!(await shown()).length, "الجولة الجديدة نظيفة");
+  await page.evaluate(() => window.__rawqTest.leave()); await sleep(500); await unsheet();
+  // ٣) بجوال واحد
+  await page.evaluate(() => window.__rawqTest.go("l-draw")); await sleep(500); await unsheet(); await page.click("#pc"); const lw = await page.$eval(".card .big", e => e.textContent); await page.click("#go"); await sleep(400);
+  const ls = () => page.$$eval("#lMask i.h", e => e.length), ln = lw.replace(/ /g, "").length;
+  ok(await page.$$eval("#lMask i", e => e.length) === ln && !(await ls()), "بجوال واحد: الخانات"); await shot("04-local");
+  await page.evaluate(() => { const d = Date.now; Date.now = () => d() + 61500; }); await sleep(600); ok(await ls() === (ln < 3 ? 0 : ln < 5 ? 1 : 2), "بجوال واحد: الحروف"); await shot("05-local-hints");
 } else if (SC === "who") {
   // مين قالها بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ١٣٢) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { WHO } = await import(path.join(HERE, "../../content.js"));

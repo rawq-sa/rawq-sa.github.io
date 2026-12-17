@@ -2784,6 +2784,43 @@ const DCOLORS = ["#1c1530", "#ef6f6c", "#f2b134", "#3fbf9a", "#5fb0f0", "#8f7bea
 const DSIZES = [6, 14, 32];
 const DRAWS = { deck: [], word: null, wRound: 0, seen: {}, queue: [], busy: false, ending: 0, strokes: [], sRound: 0, c: 0, w: 1, pushT: null, dirty: false, tick: null };
 const drawKey = t => stripAl(normAr(t)).replace(/\s+/g, "");
+// «قريب 🔥»: فرق حرف واحد (للكلمات من ٤ حروف وفوق)، أو قال كلمة كاملة من كلمتين، أو الكلمة وزيادة عليها
+function oneOff(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1) || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+}
+function drawNear(t, word) {
+  const a = drawKey(t), b = drawKey(word); if (!a || a === b) return false;
+  if (b.length >= 4 && oneOff(a, b)) return true;
+  if (b.length >= 3 && a.includes(b)) return true;
+  const ws = word.split(" ").map(drawKey).filter(x => x.length >= 3);
+  return word.includes(" ") && t.split(/\s+/).some(x => ws.includes(drawKey(x)));
+}
+// تلميح: حرف ينكشف لما يبقى ٤٠ ثانية، وثاني لما يبقى ٢٠ (الكلمات القصيرة حرف واحد بس)
+const DHINT_AT = [40, 20];
+const dHintMax = word => { const n = word.replace(/ /g, "").length; return n < 3 ? 0 : n < 5 ? 1 : 2; };
+function dHintAdd(word, l) { // مكان الحرف بدون حساب المسافات
+  const c = [...word.replace(/ /g, "")], free = c.map((_, i) => i).filter(i => !l[i]);
+  const i = pick(free.length > 1 ? free.filter(i => i) : free); // أول حرف أسهل تلميح، ما نكشفه
+  return { ...l, [i]: c[i] };
+}
+function dMaskHtml(lens, l = {}) {
+  let i = 0;
+  return `<span class="dmask" role="img" aria-label="${esc(`الكلمة ${lens.map(ar).join(" و")} حروف` + Object.keys(l).map(k => `، الحرف ${ar(+k + 1)}: ${l[k]}`).join(""))}">${lens.map(n => `<span>${Array.from({ length: n }, () => { const c = l[i++]; return c ? `<i class="h">${esc(c)}</i>` : "<i></i>"; }).join("")}</span>`).join("")}</span>`;
+}
+const dHints = () => room?.dHint?.r === room?.round ? room.dHint.l || {} : {};
+async function drawHint() { // المضيف يكشف الحرف للكل. لو ما انكتب (قواعد أو نت) اللعبة تكمّل عادي بدون تلميح
+  const round = room.round, word = await drawWord().catch(() => null);
+  if (!word || room?.phase !== "dq" || room.round !== round) return;
+  const l = dHints(), n = Object.keys(l).length, secs = (room.deadline - Date.now()) / 1000;
+  const due = Math.min(dHintMax(word), DHINT_AT.filter(x => secs <= x).length), k = roomCode + ":" + round + ":" + due;
+  if (due <= n || DRAWS.hintK === k) return;
+  DRAWS.hintK = k;
+  let next = l; while (Object.keys(next).length < due) next = dHintAdd(word, next);
+  updateDoc(roomRef(), { dHint: { r: round, l: next } }).catch(e => console.warn("dHint", e));
+}
 const encStrokes = st => st.map(k => `${k.c}.${k.w};${k.p.join(",")}`).join("|");
 function decStrokes(s) {
   if (!s || typeof s !== "string") return [];
@@ -2947,7 +2984,7 @@ async function drawProcess(list) {
         if (u === room.drawer || dgot[u] || !ps.includes(u)) return;
         const t = cleanMsg(g.text).slice(0, 30); if (!t) return;
         if (drawKey(t) === drawKey(word)) { dgot[u] = Object.keys(dgot).length + 1; feed.push({ u, ok: true }); }
-        else feed.push({ u, t });
+        else feed.push(drawNear(t, word) ? { u, t, near: 1 } : { u, t });
         changed = true;
       });
       if (!changed) continue;
@@ -2984,6 +3021,7 @@ function drawTick() {
   const bar = document.getElementById("dBar"), lt = document.getElementById("dLeft");
   if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / (DRAW_SECS * 1000)))})`;
   if (lt) { lt.textContent = ar(left); lt.classList.toggle("low", left <= 10); }
+  if (isHost() && ms > 0 && left <= DHINT_AT[0]) drawHint();
   if (isHost() && ms < -1200) drawEnd();
 }
 
@@ -6052,9 +6090,10 @@ function watchHhnjDone() {
 function drawParts() {
   const amDrawer = room.drawer === me.uid, mine = secret?.round === room.round && secret.role === "draw" ? secret.word : null;
   const w = document.getElementById("dWord");
-  if (w) w.innerHTML = amDrawer
+  const wh = amDrawer
     ? `<span class="hint">ارسم:</span> <b>${mine ? esc(mine) : "…"}</b>`
-    : `<span class="hint">${atL(room.drawer)} يرسم</span> <span class="dmask" aria-label="عدد الحروف">${(room.dMask || []).map(n => `<span>${"<i></i>".repeat(n)}</span>`).join("")}</span>`;
+    : `<span class="hint">${atL(room.drawer)} يرسم</span> ${dMaskHtml(room.dMask || [], dHints())}`;
+  if (w && w._h !== wh) { w._h = wh; w.innerHTML = wh; } // بس لو تغيّرت، عشان حركة الحرف ما تنعاد مع كل تخمين
   const got = room.dgot || {};
   const box = document.getElementById("dGuessBox");
   if (box) {
@@ -6073,7 +6112,7 @@ function drawParts() {
   if (f) {
     const n = Object.keys(got).length, total = roundPlayers().filter(u => u !== room.drawer).length;
     f.innerHTML = `<span class="hint">عرفها ${ar(n)} من ${ar(total)}</span>` + (room.dfeed || []).slice().reverse().map(x =>
-      x.ok ? `<span class="dfi ok">${atL(x.u)} <b>عرفها ✅</b></span>` : `<span class="dfi"><b dir="ltr">${esc(pname(x.u))}</b>: <span dir="auto">${esc(censor(x.t))}</span></span>`).join("");
+      x.ok ? `<span class="dfi ok">${atL(x.u)} <b>عرفها ✅</b></span>` : `<span class="dfi${x.near ? " near" : ""}"><b dir="ltr">${esc(pname(x.u))}</b>: <span dir="auto">${esc(censor(x.t))}</span>${x.near ? ` <b>قريب 🔥</b>` : ""}</span>`).join("");
   }
 }
 
@@ -7268,13 +7307,14 @@ VIEWS["l-hhnj"] = () => {
 };
 
 /* ---------- مؤقت مشترك للألعاب المحلية ---------- */
-function lCountdown(deadline, total, onEnd, barId = "lBar", secId = "lSec") {
+function lCountdown(deadline, total, onEnd, barId = "lBar", secId = "lSec", onTick = null) {
   stopLocalTimers();
   const step = () => {
     const ms = deadline - Date.now(), bar = document.getElementById(barId), sec = document.getElementById(secId);
     if (!bar) { stopLocalTimers(); return; }
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, ms / total))})`;
     if (sec) { const s = Math.max(0, Math.ceil(ms / 1000)); sec.textContent = ar(s); sec.classList.toggle("low", s <= 5); }
+    onTick?.(ms / 1000);
     if (ms <= 0) { stopLocalTimers(); onEnd(); }
   };
   L.timer = setInterval(step, 200); step();
@@ -7392,7 +7432,7 @@ const LDRAW_SECS = 80;
 function lDrawNew(next) {
   const d = L.dr || (L.dr = { turn: -1, deck: [] });
   if (next !== false) d.turn = (d.turn + 1) % L.count;
-  d.word = fresh("draw", DRAW); d.stage = "pass"; d.strokes = []; d.got = null;
+  d.word = fresh("draw", DRAW); d.hint = {}; d.stage = "pass"; d.strokes = []; d.got = null;
 }
 function lBindPad(cv, strokes) {
   let cur = null, raf = 0;
@@ -7425,7 +7465,7 @@ VIEWS["l-draw"] = () => {
   }
   if (d.stage === "draw") {
     V.innerHTML = `<section class="drawv">
-      <div class="dtop"><div class="dword"><span class="hint">يرسم ${esc(lname(drawer))} · خمّنوا بصوت عالي!</span></div><span class="dleft" id="lSec"></span></div>
+      <div class="dtop"><div class="dword"><span class="hint">يرسم ${esc(lname(drawer))} · خمّنوا بصوت عالي!</span><span id="lMask"></span></div><span class="dleft" id="lSec"></span></div>
       <div class="timer"><i id="lBar"></i></div>
       <div class="dpad mine"><canvas id="lCanvas" aria-label="لوحة الرسم"></canvas></div>
       <div class="dtools">
@@ -7444,7 +7484,13 @@ VIEWS["l-draw"] = () => {
     ["pointerup", "pointerleave", "pointercancel"].forEach(ev => pk.addEventListener(ev, () => pk.textContent = lbl));
     pk.addEventListener("contextmenu", e => e.preventDefault());
     on("got", "click", () => { stopLocalTimers(); d.stage = "who"; render(true); });
-    lCountdown(d.deadline, LDRAW_SECS * 1000, () => { d.stage = "res"; render(true); });
+    const lens = d.word.split(" ").map(x => x.length);
+    const mask = () => { const m = document.getElementById("lMask"); if (m) m.innerHTML = dMaskHtml(lens, d.hint); };
+    d.hint = d.hint || {}; mask();
+    lCountdown(d.deadline, LDRAW_SECS * 1000, () => { d.stage = "res"; render(true); }, "lBar", "lSec", secs => {
+      const due = Math.min(dHintMax(d.word), DHINT_AT.filter(x => secs <= x).length);
+      if (secs > 0 && Object.keys(d.hint).length < due) { d.hint = dHintAdd(d.word, d.hint); mask(); }
+    });
     return;
   }
   if (d.stage === "who") {
@@ -7757,4 +7803,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
