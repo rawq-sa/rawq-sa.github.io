@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=52";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=53";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -1133,7 +1133,9 @@ async function resyncRoom(why = "") {
 function enterRoom(code, keep = false) {
   roomCode = code; if (!keep) { room = null; votes = {}; secret = null; ui.shownRound = 0;
     // كل غرفة جديدة تبدأ نظيفة: الجولات ترجع من ١، فما نخلي شي محفوظ من غرفة قبل
-    ["hAns", "hDoneRound", "hStop", "hDoneCount", "wDraft", "wSent", "tDraft", "tSent", "tAdv", "unoTrail", "unoSeen", "bSeen", "dSeen", "unoWait", "bWait", "jWait", "dWait", "unoKickV", "bKickV", "jKickV", "dKickV", "unoStallV", "bStallV", "jStallV", "dStallV", "sawaArm", "bDealK", "jk", "jPrev", "jShuf", "jDeal", "jAnim", "jSeen", "dReplayed", "peek", "dGuessState"].forEach(k => ui[k] = null); }
+    ["hAns", "hDoneRound", "hStop", "hDoneCount", "wDraft", "wSent", "tDraft", "tSent", "tAdv", "unoTrail", "unoSeen", "bSeen", "dSeen", "unoWait", "bWait", "jWait", "dWait", "unoKickV", "bKickV", "jKickV", "dKickV", "unoStallV", "bStallV", "jStallV", "dStallV", "sawaArm", "bDealK", "jk", "jPrev", "jShuf", "jDeal", "jAnim", "jSeen", "dReplayed", "peek", "dGuessState", "tIdea"].forEach(k => ui[k] = null);
+    // هذي تنعرف برقم الجولة بس: لو ما انمسحت، الجولة اللي لها نفس الرقم في الغرفة الجديدة تعلّق لما يخلص وقتها
+    Object.assign(DRAWS, { word: null, wRound: 0, ending: 0, seen: {}, queue: [] }); Object.assign(KAL, { word: null, wIdx: -1, seen: {}, adv: 0 }); Object.assign(WHOS, { authors: null, round: 0 }); }
   sub("room", onSnapshot(doc(db, "rooms", code), { includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache) return; // الغرفة لازم تكون من السيرفر دايماً
     if (!s.exists()) { exitRoomLocal("انتهت الغرفة"); return; }
@@ -1163,7 +1165,7 @@ function enterRoom(code, keep = false) {
 }
 function exitRoomLocal(msg) {
   clearInterval(ui.pingTimer); ui.pingTimer = null;
-  off("room"); off("secret"); off("votes"); off("rchat"); off("rx"); off("hdone"); off("umoves"); off("priv"); off("dguess"); off("dcanvas"); DRAWS.strokes = []; DRAWS.sRound = 0; UNO.st = null; UNO.processed = {}; JAK.st = null; JAK.processed = {}; DOM.st = null; DOM.processed = {}; clearInterval(ui.hTimer); ui.hTimer = null;
+  off("room"); off("secret"); off("votes"); off("rchat"); off("rx"); off("hdone"); off("umoves"); off("priv"); off("dguess"); off("dcanvas"); off("kmoves"); DRAWS.strokes = []; DRAWS.sRound = 0; UNO.st = null; UNO.processed = {}; JAK.st = null; JAK.processed = {}; DOM.st = null; DOM.processed = {}; clearInterval(ui.hTimer); ui.hTimer = null;
   roomChat = []; closeChatPanel(); ui.chatSeen = 0; clearPlaying(); document.getElementById("rxBar")?.remove();
   room = null; roomCode = null; votes = {}; secret = null;
   if (msg) toast(msg);
