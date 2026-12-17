@@ -54,6 +54,54 @@ function markRecentW(w) {
   let rec = store.get("recentW", []); if (!Array.isArray(rec)) rec = [];
   rec = [...rec.filter(x => x !== w), w].slice(-60); store.set("recentW", rec);
 }
+// كلمات شلتنا: فئة للدخيل يكتبونها بأنفسهم، محفوظة بالجوال بس. في الغرف العامة ما تطلع (كلام ناس ما يعرفهم اللاعب)
+const MYCAT = "كلمات شلتنا ✍️", MY_MIN = 10, MY_MAX = 150;
+const myWords = () => { const a = store.get("myWords", []); return Array.isArray(a) ? a.filter(w => typeof w === "string" && w) : []; };
+const myKey = w => w.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim().toLowerCase();
+const myOn = (cat, pub) => cat === MYCAT && !pub && myWords().length >= MY_MIN;
+const myChip = (cat, pub) => pub ? "" : `<button class="chip mychip" id="myCat" aria-pressed="${myOn(cat)}">${MYCAT}${myWords().length ? ` <small>${ar(myWords().length)}</small>` : ""}</button>`;
+const myEdit = (cat, pub) => myOn(cat, pub) ? `<button type="button" class="chip" id="myEd" aria-label="عدّل كلمات شلتنا">✏️ عدّل</button>` : "";
+function bindMyCat(cat, pick) {
+  on("myCat", "click", () => myWords().length >= MY_MIN ? pick(MYCAT) : openMyWords(cat, pick));
+  on("myEd", "click", () => openMyWords(cat, pick));
+}
+// الكلمات مخفية لين يضغط «ورّني»، عشان الجوال يلف على الشلة وكل واحد يضيف بدون ما يشوف كلمات غيره
+function openMyWords(cat, pick) {
+  let show = false;
+  const el = sheet(`<div class="myw"><b class="pf-name">${MYCAT}</b>
+    <p class="hint">أسماء ربعكم، أماكنكم، سوالف ما يفهمها غيركم. لفّوا الجوال وكل واحد يضيف كم كلمة. إذا لعبتوا أونلاين تنلعب كلمات جوال المضيف.</p>
+    <form class="myw-f" id="mwF" autocomplete="off"><input class="txt" id="mwIn" maxlength="200" dir="auto" enterkeyhint="done" placeholder="مثال: استراحة أبو فهد" aria-label="كلمة جديدة"><button class="btn small">أضف</button></form>
+    <p class="hint">تبي أكثر من كلمة مرة وحدة؟ حط بينها فاصلة.</p>
+    <div id="mwB"></div></div>`);
+  const draw = () => {
+    const ws = myWords(), left = MY_MIN - ws.length;
+    el.querySelector("#mwB").innerHTML = `<div class="row-h"><b role="status">${ws.length ? `عندكم ${ar(ws.length)} ${ws.length >= 3 && ws.length <= 10 ? "كلمات" : "كلمة"}` : "ما فيه كلمات لسا"}</b>${ws.length ? `<button type="button" class="btn ghost small" id="mwS">${show ? "🙈 خبّها" : "👀 ورّني"}</button>` : ""}</div>
+      ${show && ws.length ? `<div class="myw-l">${ws.map((w, i) => `<button type="button" class="chip" data-mw="${i}" aria-label="احذف ${esc(w)}">${esc(w)} <i aria-hidden="true">✕</i></button>`).join("")}</div>` : ""}
+      <button type="button" class="btn" id="mwGo" ${left > 0 ? "disabled" : ""}>${left > 0 ? `باقي ${ar(left)} عشان تلعبون فيها` : "العبوا فيها"}</button>
+      <button type="button" class="btn ghost" data-close>سكّر</button>`;
+    el.querySelector("#mwS")?.addEventListener("click", () => { show = !show; draw(); });
+    el.querySelector("#mwGo").addEventListener("click", () => { el.remove(); pick(MYCAT); });
+    el.querySelectorAll("[data-mw]").forEach(b => b.addEventListener("click", () => {
+      const had = myWords(); store.set("myWords", had.filter((_, i) => i !== +b.dataset.mw)); draw();
+      if (cat === MYCAT && had.length === MY_MIN) { cat = "عشوائي"; pick(cat); } else render(false);
+    }));
+  };
+  el.querySelector("#mwF").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = el.querySelector("#mwIn"), ws = myWords(), keys = new Set(ws.map(myKey));
+    let add = 0, dup = 0, bad = 0, long = 0, full = 0;
+    inp.value.split(/[,،\n]/).map(w => w.replace(/\s+/g, " ").trim()).filter(w => myKey(w)).forEach(w => {
+      if (w.length > 28) long++; else if (botBad(w)) bad++; else if (keys.has(myKey(w))) dup++; else if (ws.length >= MY_MAX) full++;
+      else { ws.push(w); keys.add(myKey(w)); add++; }
+    });
+    if (add) { store.set("myWords", ws); inp.value = ""; draw(); render(false); }
+    const no = full ? `وصلتوا الحد، ${ar(MY_MAX)} كلمة` : bad ? "فيه كلمة ما تنفع" : long ? "فيه كلمة طويلة، اختصروها" : dup ? (add ? "فيه كلمة موجودة من قبل" : "هذي موجودة من قبل") : "";
+    if (add || no) toast([add ? "انضافت ✅" : "", no].filter(Boolean).join(" · "));
+    if (!add && !full && !bad && !long && dup) inp.value = "";
+    inp.focus();
+  });
+  draw();
+}
 ["touchend", "touchcancel"].forEach(t => document.addEventListener(t, e => { if (!e.touches.length) setTimeout(() => document.querySelectorAll(".ughost").forEach(g => g.remove()), 260); }, { passive: true }));
 function toast(msg) {
   const t = document.createElement("div");
@@ -1122,8 +1170,8 @@ const setRoom = data => updateDoc(roomRef(), data).catch(e => { console.error(e)
 async function startImp() {
   const ps = order();
   if (ps.length < 3) return toast("تحتاجون ٣ لاعبين على الأقل");
-  const cat = room.cat === "عشوائي" || !WORDS[room.cat] ? pick(Object.keys(WORDS)) : room.cat;
-  const word = fresh("imp:" + cat, avoidRecentW(WORDS[cat])); markRecentW(word);
+  const cat = myOn(room.cat, room.public) ? MYCAT : room.cat === "عشوائي" || !WORDS[room.cat] ? pick(Object.keys(WORDS)) : room.cat;
+  const word = fresh("imp:" + cat, avoidRecentW(cat === MYCAT ? myWords() : WORDS[cat])); markRecentW(word);
   const n = ps.length >= 7 && room.imps === 2 ? 2 : 1;
   const imps = shuffle(ps).slice(0, n);
   const round = (room.round || 0) + 1;
@@ -5996,7 +6044,7 @@ const ROOM_VIEWS = {
         <div class="field"><span class="label">الفريقين (اضغط على اللاعب عشان تنقله)</span><div class="kpick">
           ${["r", "b"].map(t => `<div class="kcol ${t}"><b>${kTeamName(t)}</b>${ps.filter(u => tm[u] === t).map(u => `<button class="kp" data-kt="${esc(u)}" dir="ltr">${at(pname(u))}</button>`).join("") || `<span class="hint">فاضي</span>`}</div>`).join("")}</div></div>`; })()
       : room.game === "imp" ? `
-        <div class="field"><span class="label">الفئة</span><div class="chips">${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${room.cat === c}">${esc(c)}</button>`).join("")}</div></div>
+        <div class="field"><span class="label">الفئة</span><div class="chips">${myChip(room.cat, room.public)}${myEdit(room.cat, room.public)}${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${room.cat === c}">${esc(c)}</button>`).join("")}</div></div>
         <div class="field"><span class="label">عدد الدخلاء</span><div class="chips">
           <button class="chip" data-imps="1" aria-pressed="${room.imps !== 2 || n < 7}">واحد</button>
           <button class="chip" data-imps="2" aria-pressed="${room.imps === 2 && n >= 7}" ${n < 7 ? "disabled" : ""}>اثنين</button></div>
@@ -6039,8 +6087,9 @@ const ROOM_VIEWS = {
     onAll("[data-kick]", b => { if (!confirmTap(b, "متأكد؟")) return; kickPlayer(b.dataset.kick); });
     on("addBot", "click", addBot);
     onAll("[data-mate]", b => setRoom({ balMate: b.dataset.mate }));
-    onAll("[data-pub]", b => { const pub = b.dataset.pub === "1"; setRoom({ public: pub, listed: pub, ping: Date.now(), hostName: me.username }); if (pub) toast("صارت غرفتك عامة 🌍"); });
+    onAll("[data-pub]", b => { const pub = b.dataset.pub === "1"; setRoom({ public: pub, listed: pub, ping: Date.now(), hostName: me.username, ...(pub && room.cat === MYCAT ? { cat: "عشوائي" } : {}) }); if (pub) toast("صارت غرفتك عامة 🌍"); });
     onAll("[data-cat]", b => setRoom({ cat: b.dataset.cat }));
+    bindMyCat(room.cat, c => setRoom({ cat: c }));
     onAll("[data-kw]", b => setRoom({ kWords: Number(b.dataset.kw) }));
     onAll("[data-ks]", b => setRoom({ kSecs: Number(b.dataset.ks) }));
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
@@ -6997,14 +7046,17 @@ VIEWS["l-imp"] = () => {
   V.innerHTML = `<section><h2>الدخيل</h2>
     <div class="field"><span class="label">عدد الدخلاء</span><div class="stepper"><button id="im" aria-label="أقل">−</button><output>${ar(L.imps)}</output><button id="ip" aria-label="أكثر">+</button></div>
     ${L.count < 7 ? `<p class="hint">دخيلين يحتاجون ٧ لاعبين أو أكثر.</p>` : ""}</div>
-    <div class="field"><span class="label">الفئة</span><div class="chips">${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${L.cat === c}">${esc(c)}</button>`).join("")}</div></div>
+    <div class="field"><span class="label">الفئة</span><div class="chips">${myChip(L.cat)}${myEdit(L.cat)}${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${L.cat === c}">${esc(c)}</button>`).join("")}</div></div>
     <div class="foot"><button class="btn" id="go">ابدأ التوزيع</button></div></section>`;
   on("im", "click", () => { L.imps = Math.max(1, L.imps - 1); store.set("imps", L.imps); render(true); });
   on("ip", "click", () => { L.imps = Math.min(lmaxImps(), L.imps + 1); store.set("imps", L.imps); render(true); });
-  onAll("[data-c]", b => { L.cat = b.dataset.c; store.set("cat", L.cat); render(true); });
+  const setCat = c => { L.cat = c; store.set("cat", c); render(true); };
+  onAll("[data-c]", b => setCat(b.dataset.c));
+  bindMyCat(L.cat, setCat);
   on("go", "click", lNewRound);
 };
 function lPickWord(c) {
+  if (c === MYCAT) { const w = fresh("imp:" + c, avoidRecentW(myWords())); markRecentW(w); return w; }
   const used = new Set(L.used[c] || []);
   let pool = WORDS[c].filter(w => !used.has(w));
   if (!pool.length) { L.used[c] = []; pool = WORDS[c]; }
@@ -7014,7 +7066,7 @@ function lPickWord(c) {
 }
 function lNewRound() {
   if (L.count < 3) { toast("الدخيل يحتاج ٣ لاعبين على الأقل"); return; }
-  const c = L.cat === "عشوائي" || !WORDS[L.cat] ? pick(Object.keys(WORDS)) : L.cat;
+  const c = myOn(L.cat) ? MYCAT : L.cat === "عشوائي" || !WORDS[L.cat] ? pick(Object.keys(WORDS)) : L.cat;
   L.round = { cat: c, word: lPickWord(c), imps: shuffle([...Array(L.count).keys()]).slice(0, Math.min(L.imps, lmaxImps())), i: 0, shown: false, starter: Math.floor(Math.random() * L.count), stage: "play" };
   go("l-pass");
 }

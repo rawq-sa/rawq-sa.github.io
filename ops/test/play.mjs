@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -170,6 +170,54 @@ if (SC === "imp") {
   const clues = await page.$$eval(".qclue", es => es.map(e => e.textContent.trim()));
   console.log("الأدلة:\n" + clues.join("\n"));
   if (clues.length !== 3 || clues.some(c => /\{\d\}|undefined/.test(c))) errors.push("الأدلة فيها مشكلة");
+} else if (SC === "mine") {
+  // الدخيل «كلمات شلتنا»: إضافة، تكرار، كلمة ممنوعة، حذف، لعب بالجوال الواحد وأونلاين، والغرف العامة بدونها
+  const must = (ok, t) => { console.log(ok ? "✓" : "✗", t); if (!ok) errors.push(t); };
+  const words = () => page.evaluate(() => JSON.parse(localStorage.getItem("jalsa:myWords") || "[]"));
+  const add = async t => { await page.fill("#mwIn", t); await page.press("#mwIn", "Enter"); await sleep(120); };
+  const doc = pre => page.evaluate(pre => { const k = [...globalThis.__FBM.docs.keys()].find(k => new RegExp(pre).test(k)); return k && globalThis.__FBM.docs.get(k); }, pre);
+  const upd = o => page.evaluate(async o => { const m = await import("https://www.gstatic.com/__fbmock.js"); const p = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k)); await m.updateDoc(m.doc({ type: "db" }, p), o); }, o);
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const MY = "كلمات شلتنا ✍️", W = ["استراحة أبو فهد", "سيارة سعود", "رحلة أبها", "مطعم الحارة", "قطوة نورة", "كبسة أمي", "ملعب الحي", "المدرس خالد", "جوال باسل المكسور"];
+  await page.evaluate(() => window.__rawqTest.go("l-imp")); await sleep(500); await unsheet(); await shot("02-mine-chip");
+  await page.click("#myCat"); await sleep(300); await shot("03-mine-empty");
+  must(await page.$eval("#mwGo", e => e.disabled), "ما يبدأ بدون كلمات");
+  await add(W[0]); await add("إستراحه ابو فهد"); must((await words()).length === 1, "الكلمة المكررة (همزة وتاء) ما تنضاف");
+  await add("شرموط"); must((await words()).length === 1, "الكلمة الممنوعة ما تنضاف");
+  await add("كلمة طويلة مرة ما تنفع أبداً لأنها تطلع برا البطاقة"); must((await words()).length === 1, "الطويلة ما تنضاف");
+  await add(W.slice(1).join("، ")); must((await words()).length === 9, "تسع كلمات بالفاصلة");
+  must(await page.$eval("#mwGo", e => e.disabled), "تسع ما تكفي");
+  must(!(await page.$("[data-mw]")), "الكلمات مخفية");
+  await add("<b>كشتة</b>"); must(!(await page.$("#mwB .chip b")), "بدون HTML");
+  await page.click("#mwS"); await sleep(100); await shot("04-mine-words"); must((await page.$$("[data-mw]")).length === 10 && !(await page.$("[data-mw] b")), "ورّني يطلع ١٠ كلمات كنص");
+  must(await wide() <= 0, "بدون سكرول جانبي");
+  await page.click("#mwGo"); await sleep(300); must(await page.$eval("#myCat", e => e.getAttribute("aria-pressed")) === "true", "الفئة مختارة"); await shot("05-mine-on");
+  await page.click("#myEd"); await sleep(200); await page.click("#mwS"); await page.click('[data-mw="9"]'); await sleep(200);
+  must(await page.$eval("#myCat", e => e.getAttribute("aria-pressed")) === "false" && await page.evaluate(() => JSON.parse(localStorage.getItem("jalsa:cat"))) === "عشوائي", "نقصت عن ١٠: رجع عشوائي");
+  await add("مخيم الثمامة"); await page.click("#mwGo"); await sleep(200);
+  const all = await words(), got = [];
+  for (let r = 0; r < 20; r++) {
+    await page.evaluate(() => window.__rawqTest.go("l-imp")); await sleep(100); await unsheet(); await page.click("#go"); await sleep(100);
+    let w = null;
+    while (await page.$("#pc")) { await page.click("#pc"); await sleep(50); if ((await page.$eval(".card", e => e.className)).includes("word")) { w = await page.$eval(".card .big", e => e.textContent); if (!r) await shot("06-mine-card"); } await page.click("#nx"); await sleep(50); }
+    got.push(w);
+  }
+  console.log("طلعت:", got.join("، "));
+  must(got.every(w => all.includes(w)) && new Set(got.slice(0, 10)).size === 10, "أول ١٠ جولات كلها من كلماتنا بدون تكرار");
+  must(got.every((w, i) => !i || w !== got[i - 1]), "ما تجي نفس الكلمة ورا بعض");
+  // أونلاين
+  await page.evaluate(() => window.__rawqTest.createRoom("imp")); await sleep(1200); await unsheet();
+  await upd({ "players.fake0": { name: "سعود", at: Date.now() }, "players.fake1": { name: "نورة", at: Date.now() + 1 } }); await sleep(700); await unsheet();
+  await page.evaluate(() => document.querySelector(".lob-set").open = true); await page.click("#myCat"); await sleep(500);
+  must((await doc("^rooms/[^/]+$")).cat === MY, "الغرفة الخاصة تختار كلمات شلتنا");
+  await page.evaluate(() => { const d = document.querySelector(".lob-set"); d.open = true; }); await page.$eval("#myCat", e => e.scrollIntoView({ block: "center" })); await shot("07-mine-lobby");
+  await page.evaluate(() => { const d = document.querySelector(".lob-set"); d.open = true; }); await page.click('[data-pub="1"]'); await sleep(500);
+  must((await doc("^rooms/[^/]+$")).cat === "عشوائي" && !(await page.$("#myCat")), "صارت عامة: رجعت عشوائي والزر اختفى");
+  await upd({ cat: MY }); await sleep(300); await page.click("#start"); await sleep(900);
+  must((await doc("/hidden/answer$")).cat !== MY, "العامة ما تلعب كلمات الشلة أبداً");
+  await upd({ phase: "lobby", public: false, listed: false, cat: MY }); await sleep(500); await unsheet(); await page.click("#start"); await sleep(900);
+  const h = await doc("/hidden/answer$"); must(h.cat === MY && all.includes(h.word), "الخاصة تلعب كلمة من كلماتنا: " + h.word);
+  await shot("08-mine-online");
 } else if (SC === "impq") {
   // الدخيل: «💡 وش أسأل؟» يطلع سؤال عام بدون ما يغيّر الغرفة، وما يبقى للجولة الجاية، وكل الأسئلة تطلع بدون تكرار
   const { IMPQ } = await import(path.join(HERE, "../../content.js")), seen = [];
