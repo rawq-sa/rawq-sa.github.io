@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=53";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=54";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -997,7 +997,7 @@ const pname = u => room?.players?.[u]?.name || room?.names?.[u] || "—";
 const atL = u => `<span dir="ltr">${at(pname(u))}</span>`;
 const roundPlayers = () => (room?.roundPlayers || order()).filter(u => room.players[u]);
 
-async function createRoom(game = "imp") {
+async function createRoom(game = "imp", cat = "عشوائي") {
   const pub = !!ui.makePublic; ui.makePublic = false; // نصفّرها أول شي: لو فشلت الغرفة العامة ما تطلع الغرفة الخاصة اللي بعدها عامة
   try {
     let code;
@@ -1006,7 +1006,7 @@ async function createRoom(game = "imp") {
       if (!(await getDoc(doc(db, "rooms", code))).exists()) break;
     }
     await setDoc(doc(db, "rooms", code), {
-      host: me.uid, createdAt: serverTimestamp(), phase: "lobby", game: GAMES[game] ? game : "imp", cat: "عشوائي", imps: 1,
+      host: me.uid, createdAt: serverTimestamp(), phase: "lobby", game: GAMES[game] ? game : "imp", cat: WORDS[cat] ? cat : "عشوائي", imps: 1,
       round: 0, players: { [me.uid]: { name: me.username, at: Date.now() } }, scores: {},
       public: pub, listed: pub, ping: Date.now(), hostName: me.username
     });
@@ -1645,6 +1645,14 @@ function sahraCard() {
   const live = sahraOn();
   if (!live && !ramadanOn()) return "";
   return `<div class="h-sahra ${live ? "on" : ""}"><span class="hs-ic" aria-hidden="true">🌙</span><span class="hs-t"><b>سهرة بعد الفطور</b><span class="hint">${live ? `شغالة الحين! كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐ وباقة كلمات رمضان في الدخيل` : `تبدأ ٧ المغرب بعد الفطور: كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐`}</span></span><button class="btn small" id="sahraGo">${live ? "ابدأ السهرة" : "جهّز الغرفة"}</button></div>`;
+}
+// كأس آسيا ٢٠٢٧ بالسعودية (٧ يناير - ٥ فبراير): بطاقة عد تنازلي تفتح غرفة الدخيل على فئة البطولة، وتختفي لحالها بعد النهائي
+const ASIA_CAT = "كأس آسيا ٢٠٢٧ 🏆", ASIA_0 = "2027-01-07", ASIA_1 = "2027-02-05";
+function asiaCard() {
+  const d = dayKey(Date.now()); if (d < "2026-12-17" || d > ASIA_1 || store.get("asiaHide", 0)) return "";
+  const n = Math.round((Date.parse(ASIA_0) - Date.parse(d)) / 864e5);
+  const t = n > 10 ? `باقي ${ar(n)} يوم` : n > 2 ? `باقي ${ar(n)} أيام` : n === 2 ? "باقي يومين" : n === 1 ? "تبدأ بكرة 🔥" : "شغالة الحين 🔥";
+  return `<div class="h-sahra h-asia"><span class="hs-ic" aria-hidden="true">🏆</span><span class="hs-t"><b>كأس آسيا · ${t}</b><span class="hint">كلماتها وصلت الدخيل ⚽</span></span><button class="btn small" id="asiaGo">العبها</button><button class="inst-x" id="asiaHide" aria-label="إخفاء">×</button></div>`;
 }
 const wkWins = (p, g, k = wkKey()) => { const st = p?.stats || {}; return st.wk?.k === k ? st.wk[g] || 0 : st.wkPrev?.k === k ? st.wkPrev[g] || 0 : 0; };
 function rankRows(g, k) {
@@ -5476,6 +5484,7 @@ VIEWS.home = () => {
     ${yearCard()}
     ${tkCard()}
     ${sahraCard()}
+    ${asiaCard()}
     <button class="h-rank" id="rankBtn"><span class="hr-ic" aria-hidden="true">🏆</span><span><b>${isWkend() ? "بطولة الويكند 🔥" : "بطولة الأسبوع"}</b><span class="hint">${myRankLine()}</span></span><span class="hr-go" aria-hidden="true">‹</span></button>
 
     <div class="h-sec games-h"><b>الألعاب</b><div class="h-tabs" role="tablist">${[["all", "الكل"], ["on", "أونلاين"], ["lo", "بجوال واحد"], ["new", "جديد 🔥"]].map(([k, t]) => `<button class="h-tab ${tab === k ? "on" : ""}" data-gtab="${k}" role="tab" aria-selected="${tab === k}">${t}</button>`).join("")}</div></div>
@@ -5492,6 +5501,8 @@ VIEWS.home = () => {
   on("rankBtn", "click", () => go("rank"));
   on("tkBtn", "click", () => openTasks());
   on("yearBtn", "click", openYear);
+  on("asiaGo", "click", () => roomCode ? go("room") : createRoom("imp", ASIA_CAT));
+  on("asiaHide", "click", () => { store.set("asiaHide", 1); render(false); });
   on("sahraGo", "click", () => roomCode ? go("room") : createRoom("imp"));
   on("invBtn", "click", openInvite);
   on("wakeBtn", "click", openInvite);
