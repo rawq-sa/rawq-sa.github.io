@@ -16,7 +16,7 @@ import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFI
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
-import { UCOLORS, buildDeck, canPlay, cardName, cardSVG, tableSVG, TABLES, BACKS, seatSpots, isWild, cColor, cVal } from "./uno.js?v=41";
+import { UCOLORS, buildDeck, canPlay, cardName, cardSVG, tableSVG, TABLES, BACKS, seatSpots, isWild, cColor, cVal, unoBot } from "./uno.js?v=42";
 import { jDeck, jMoves, jApply, jWinner, jTeamOf, jRank, jHelp, jKey, jCtrl, jBoard, jCardSVG, jHomeCount, JCOL, jSeats, TRACK, jSpot } from "./jakaro.js?v=23";
 import { dNewGame, dNextHand, dApply, dBot, dMoves, dTeamOf, dTeamName, dResText, dTileSVG, dBoardSVG, handSum, dA, dB, DOM_WIN } from "./domino.js?v=1";
 import { bDeck, bRank, bSuit, legal, trickWinner, projects, scoreHand, teamOf, bAbnat, SUIT_IC, PRJ_AR } from "./baloot.js?v=1";
@@ -1395,7 +1395,7 @@ async function startUno() {
   const round = (room.round || 0) + 1, names = {}; ps.forEach(u => names[u] = pname(u));
   const counts = {}; ps.forEach(u => counts[u] = 7);
   const ord = shuffle(ps);
-  const uno = { order: ord, turn: 0, dir: 1, top, color: cColor(top), counts, deck: deck.length, drew: null, last: "بدأت اللعبة! أول دور لـ @" + names[ord[0]], v: 1, winner: null, flash: null };
+  const uno = { order: ord, turn: 0, dir: 1, top, color: cColor(top), counts, deck: deck.length, drew: null, last: "بدأت اللعبة! أول دور لـ " + atn(names[ord[0]]), v: 1, winner: null, flash: null };
   UNO.st = { deck, discard: [], hands }; UNO.processed = {};
   const b = writeBatch(db);
   ps.forEach(u => b.set(doc(db, "rooms", roomCode, "secrets", u), { round, role: "uno", hand: hands[u] }));
@@ -1694,11 +1694,20 @@ function viewRank() {
 };
 /* ================= البوتات: المضيف يلعب عنهم ================= */
 const isBot = u => !!room?.players?.[u]?.bot;
+const BOT_MAX = { bal: 4, jak: 4, dom: 4, uno: 4 }; // الألعاب اللي فيها بوتات، ولين كم لاعب ينضاف بوت
+const hasBots = () => order().some(isBot);
+// لعبة ما فيها بوتات (الدخيل، ارسم…): البوتات تطلع من الغرفة قبل ما تبدأ، وإلا ممكن يصير البوت هو الدخيل
+async function dropBots() {
+  const L = order().filter(isBot); if (!L.length || BOT_MAX[room.game]) return true;
+  try { await updateDoc(roomRef(), Object.fromEntries(L.map(u => [`players.${u}`, deleteField()]))); } catch (e) { console.error(e); toast("ما زبط، جرّب مرة ثانية"); return false; }
+  for (let i = 0; i < 30 && room && hasBots(); i++) await new Promise(r => setTimeout(r, 100));
+  return !!room && isHost() && room.phase === "lobby" && !hasBots();
+}
 const BOT_NAMES = [1, 2, 3, 4, 5, 6].map(n => "نجم " + ar(n));
 async function addBot() {
   if (!isHost()) return;
-  const ps = order(), max = room.game === "bal" || room.game === "jak" || room.game === "dom" ? 4 : 0;
-  if (!max) return toast("البوتات حاليًا للبلوت والجكارو والضومنة");
+  const ps = order(), max = BOT_MAX[room.game] || 0;
+  if (!max) return toast("البوتات حاليًا للبلوت والجكارو والضومنة والأونو");
   if (ps.length >= max) return toast("الطاولة كاملة");
   const used = new Set(ps.map(pname)), name = BOT_NAMES.find(n => !used.has(n)) || "بوت " + ar(ps.length + 1);
   const id = "bot_" + Math.random().toString(36).slice(2, 9);
@@ -1706,7 +1715,7 @@ async function addBot() {
   catch (e) { console.error(e); toast("ما قدرنا نضيف البوت"); }
 }
 // «العب لحالك»: غرفة خاصة تتعبى بوتات وتبدأ على طول (البوتات تنضاف وحدة وحدة مثل زر «أضف بوت» بالضبط)
-const SOLO = { bal: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], jak: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], dom: [1, "واحد ضد واحد · تبدأ على طول"] };
+const SOLO = { bal: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], jak: [3, "أنت وخويك بوت ضد بوتين · تبدأ على طول"], dom: [1, "واحد ضد واحد · تبدأ على طول"], uno: [3, "أنت ضد ٣ بوتات · تبدأ على طول"] };
 async function startSolo(game) {
   if (!SOLO[game] || ui.solo || roomCode) return;
   ui.solo = true;
@@ -1717,7 +1726,7 @@ async function startSolo(game) {
     const here = () => !!code && roomCode === code;
     if (here() && await until(() => !here() || room)) {
       for (let i = 1; here() && i <= SOLO[game][0]; i++) { addBot(); if (!await until(() => !here() || order().length > i)) break; }
-      if (here() && order().length === SOLO[game][0] + 1) { ({ bal: startBal, jak: startJak, dom: startDom })[game]().catch(err); ok = await until(() => !here() || room?.phase !== "lobby"); }
+      if (here() && order().length === SOLO[game][0] + 1) { ({ bal: startBal, jak: startJak, dom: startDom, uno: startUno })[game]().catch(err); ok = await until(() => !here() || room?.phase !== "lobby"); }
     }
   } catch (e) { console.error("solo", e); }
   ui.solo = null;
@@ -1823,6 +1832,19 @@ function botTickDom() {
     const gg = domState(), k = gg.order.indexOf(u), b = dBot(gg, DOM.st.hands[k] || []);
     domProcess([{ u, mv: { round: room.round, seq: (DOM.processed[u] || 0) + 1, auto: 1, ...(b ? { type: "play", card: b.t, color: b.s } : { type: "pass", card: "", color: "" }) } }]);
   }, 1000 + Math.random() * 800);
+}
+function botTickUno() {
+  if (!isHost() || room?.phase !== "uno") return;
+  const g = room.uno; if (!g || g.winner) return;
+  const u = g.order[g.turn]; if (!isBot(u) || ui.botKey === botK("u", g)) return;
+  ui.botKey = botK("u", g); const rc = roomCode, rd = room.round;
+  const same = () => roomCode === rc && room?.phase === "uno" && room.round === rd && room.uno?.v === g.v;
+  setTimeout(async () => {
+    if (!same()) return;
+    await unoLoadHost(); if (!UNO.st || !same()) return;
+    const b = unoBot(UNO.st.hands[u] || [], room.uno);
+    unoProcess([{ u, mv: { round: rd, seq: (UNO.processed[u] || 0) + 1, ...(b ? { type: "play", card: b.card, color: b.color } : { type: room.uno.drew === u ? "pass" : "draw" }) } }]);
+  }, 1200 + Math.random() * 800);
 }
 /* ================= بلوت ================= */
 const BAL = { st: null, processed: {}, busy: false, queue: [] };
@@ -2097,7 +2119,7 @@ async function startJak() {
   const deck = shuffle(jDeck()), hands = {};
   ord.forEach(u => hands[u] = deck.splice(0, 4));
   const round = (room.round || 0) + 1, names = {}; ps.forEach(u => names[u] = pname(u));
-  const jak = { order: ord, seats, pos, duo: n === 2, turn: 0, deck: deck.length, deal: 1, shuf: 0, cnt: Object.fromEntries(ord.map(u => [u, 4])), top: null, last: "بدأت اللعبة! أول دور لـ @" + names[ord[0]], v: 1, winner: null, end: "" };
+  const jak = { order: ord, seats, pos, duo: n === 2, turn: 0, deck: deck.length, deal: 1, shuf: 0, cnt: Object.fromEntries(ord.map(u => [u, 4])), top: null, last: "بدأت اللعبة! أول دور لـ " + atn(names[ord[0]]), v: 1, winner: null, end: "" };
   JAK.st = { deck, discard: [], hands }; JAK.processed = {};
   const b = writeBatch(db);
   ps.forEach(u => b.set(doc(db, "rooms", roomCode, "secrets", u), { round, role: "jak", hand: hands[u] || [] }));
@@ -4638,7 +4660,7 @@ function toggleBlock(uid, name) {
 async function kickPlayer(uid) {
   if (!isHost() || !room?.players?.[uid] || uid === me.uid) return;
   const name = pname(uid);
-  try { await updateDoc(roomRef(), { [`players.${uid}`]: deleteField(), [`kicked.${uid}`]: true }); toast("انطرد @" + name); }
+  try { await updateDoc(roomRef(), { [`players.${uid}`]: deleteField(), [`kicked.${uid}`]: true }); toast("انطرد " + atn(name)); }
   catch (e) { console.error(e); toast("ما قدرنا نطرده"); }
 }
 const REPORT_WHY = ["كلام مسيء أو سب", "إزعاج أو سبام", "محتوى غير لائق", "غش في اللعب", "شي ثاني"];
@@ -5984,7 +6006,7 @@ VIEWS.room = () => {
   if (room.phase === "jak" && isHost()) { if (!subs.has("umoves")) watchJakMoves(); jakCleanup(); }
   if (room.phase === "bal" && isHost()) { if (!subs.has("umoves")) watchBalMoves(); balCleanup(); }
   if (room.phase === "dom" && isHost()) { if (!subs.has("umoves")) watchDomMoves(); domCleanup(); }
-  botTick(); botTickDom();
+  botTick(); botTickDom(); botTickUno();
   if (room.phase !== "bal" && room.phase !== "balend") { BAL.st = null; BAL.processed = {}; }
   if (room.phase !== "jak" && room.phase !== "jakend") { JAK.st = null; JAK.processed = {}; }
   if (room.phase !== "dom" && room.phase !== "domend") { DOM.st = null; DOM.processed = {}; }
@@ -6087,6 +6109,7 @@ const ROOM_VIEWS = {
     const ps = order(), host = isHost(), n = ps.length;
     const onlineFriends = [...friends.entries()].filter(([u, f]) => isOnline(f) && !room.players[u]);
     const hasScores = ps.some(u => room.scores?.[u]);
+    const botOut = !BOT_MAX[room.game] && hasBots(), nPlay = botOut ? ps.filter(u => !isBot(u)).length : n;
     const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "dom" && n > 4) || (k === "bal" && n > 4) || (k === "qad" && n > 8));
     const gStep = d => { let i = gks.indexOf(room.game); for (let t = 0; t < gks.length; t++) { i = (i + d + gks.length) % gks.length; if (gOk(gks[i])) return gks[i]; } return room.game; };
     const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "dom" ? "٢ أو ٤ لاعبين (الأربعة فريقين، شريكك قدامك). أول فريق يوصل ١٠١ يفوز" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : CATALOG.find(c => c.id === room.game)?.desc || "";
@@ -6106,7 +6129,7 @@ const ROOM_VIEWS = {
         <button class="lob-share" id="shareInv">${ICONS.share || "📤"} مشاركة</button></div>
       ${n < 12 ? `<button class="lob-wa" id="lobWa"><i>${ICO_WA}</i><span><b>ارسل دعوة بالواتساب</b><small>${refOk() ? "يدخلون الغرفة على طول · وكل واحد جديد = VIP أسبوع لك 👑" : "يدخلون الغرفة على طول بدون حساب"}</small></span></button>` : ""}
       <div class="lob-ps">${ps.map(u => `<div class="lob-p ${npArt(prof(u)) ? "np" : ""}">${npArt(prof(u))}<button class="lob-who" data-pf="${esc(u)}"><span class="lob-av">${u === room.host ? `<i class="lob-crown" aria-label="المضيف">👑</i>` : ""}${prof(u) ? avF(prof(u), 46) : avatar(pname(u), "", 46)}</span><span class="lob-nm${nsC(prof(u))}" dir="auto">${at(pname(u))}</span>${u === me.uid ? `<span class="lob-me">أنت</span>` : room.players[u]?.bot ? `<span class="lob-me">🤖 بوت</span>` : room.players[u]?.g ? `<span class="lob-me">ضيف</span>` : ""}</button>${host && u !== me.uid ? `<button class="lob-kick" data-kick="${esc(u)}" aria-label="اطرد ${esc(pname(u))}">✕</button>` : ""}</div>`).join("")}
-        ${n < 12 ? `<button class="lob-p lob-add" id="addInv"><span class="lob-plus">＋</span><span class="lob-nm">دعوة</span></button>${host && (room.game === "bal" || room.game === "jak" || room.game === "dom") && ps.length < 4 ? `<button class="lob-add" id="addBot">🤖 أضف بوت</button>` : ""}` : ""}</div>
+        ${n < 12 ? `<button class="lob-p lob-add" id="addInv"><span class="lob-plus">＋</span><span class="lob-nm">دعوة</span></button>${host && ps.length < (BOT_MAX[room.game] || 0) ? `<button class="lob-add" id="addBot">🤖 أضف بوت</button>` : ""}` : ""}</div>
       ${onlineFriends.length ? `<div class="lob-fr">${onlineFriends.map(([u, f]) => `<button class="chip" data-inv="${esc(u)}"><i class="dot on"></i> اعزم ${esc(f.username)}</button>`).join("")}</div>` : ""}
       <div class="lob-game">${host ? `<button class="lob-arr" data-gs="${esc(gStep(1))}" aria-label="اللعبة الثانية">‹</button>` : ""}<b>${GAMES[room.game]}</b>${host ? `<button class="lob-arr" data-gs="${esc(gStep(-1))}" aria-label="اللعبة اللي قبل">›</button>` : ""}</div>
       ${gDesc ? `<p class="lob-desc">${esc(gDesc)}</p>` : ""}
@@ -6122,7 +6145,8 @@ const ROOM_VIEWS = {
       ${hasScores ? `<div class="field"><span class="label">النقاط</span>${scoreBoard(ps)}</div>` : ""}
       ${ui.sess?.room === roomCode && ui.sess.rounds.size ? `<button class="btn ghost" id="sumBtn">📊 ملخص الجلسة</button>` : ""}
       <div class="foot">
-        ${host ? `<button class="btn lob-start" id="start" ${n < minPlayers(room.game) ? "disabled" : ""}>${n < minPlayers(room.game) ? (minPlayers(room.game) === 2 ? "تحتاجون لاعبين على الأقل" : `تحتاجون ${ar(minPlayers(room.game))} لاعبين على الأقل`) : "ابدأ"}</button>` : ""}
+        ${host && botOut ? `<p class="hint center">🤖 البوتات ما تلعب ${GAMES[room.game]}، بتطلع من الغرفة أول ما تبدأ</p>` : ""}
+        ${host ? `<button class="btn lob-start" id="start" ${nPlay < minPlayers(room.game) ? "disabled" : ""}>${nPlay < minPlayers(room.game) ? (minPlayers(room.game) === 2 ? "تحتاجون لاعبين على الأقل" : `تحتاجون ${ar(minPlayers(room.game))} لاعبين على الأقل`) : "ابدأ"}</button>` : ""}
         ${leaveBtn()}
       </div></section>`;
     const invite = async () => { const url = location.origin + location.pathname + "?r=" + roomCode, text = `تعال العب معنا ${GAMES[room.game] || ""} في روق 🎉\nكود الغرفة: ${roomCode}\n${url}`;
@@ -6149,7 +6173,7 @@ const ROOM_VIEWS = {
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
     bindHid();
     onAll("[data-imps]", b => setRoom({ imps: Number(b.dataset.imps) }));
-    on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, dom: startDom, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)());
+    on("start", "click", async e => { const b = e.currentTarget; if (hasBots() && !BOT_MAX[room.game]) { b.disabled = true; if (!await dropBots()) { b.disabled = false; return; } } ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, dom: startDom, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)(); });
   },
 
   reveal() {
@@ -6374,7 +6398,7 @@ const ROOM_VIEWS = {
     on("uPass", "click", () => unoMove("pass"));
     unoTimerStart();
     const tryPlay = c => {
-      if (!myTurn) { toast(uno.winner ? "انتهت اللعبة" : "مو دورك، ننتظر @" + pname(turnU)); return false; }
+      if (!myTurn) { toast(uno.winner ? "انتهت اللعبة" : "مو دورك، ننتظر " + atn(pname(turnU))); return false; }
       if (waiting) return false;
       if (!playable(c)) { toast("هذي الورقة ما تنلعب على اللي في الوسط"); return false; }
       if (isWild(c)) unoPickColor(c); else unoMove("play", c);
@@ -7733,4 +7757,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };

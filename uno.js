@@ -27,6 +27,20 @@ export function canPlay(card, top, color) {
   if (isWild(card)) return true;
   return cColor(card) === color || (!isWild(top) && cVal(card) === cVal(top));
 }
+// البوت: يشوف ورقه والورقة اللي فوق وكم ورقة مع كل لاعب بس (ما يشوف ورق أحد). يرجع الورقة واللون، أو null يعني يسحب
+export function unoBot(hand, uno) {
+  const n = uno.order.length, next = uno.counts[uno.order[((uno.turn + uno.dir) % n + n) % n]] || 0;
+  const many = k => hand.filter(c => cColor(c) === k).length;
+  const ok = hand.filter(c => canPlay(c, uno.top, uno.color));
+  if (!ok.length) return null;
+  const danger = next <= 2, val = c => {
+    const v = cVal(c), hit = v === "D" || v === "F", act = hit || v === "S" || v === "R";
+    if (isWild(c)) return (danger && v === "F" ? 60 : 0) - (v === "F" ? 20 : 10); // الجوكر يخليه لوقت الحاجة
+    return many(cColor(c)) * 2 + (act ? (danger ? (hit ? 40 : 30) : 4) : 2) + Math.random();
+  };
+  const card = ok.map(c => ({ c, v: val(c) })).sort((a, b) => b.v - a.v)[0].c;
+  return { card, color: isWild(card) ? ["r", "y", "g", "b"].map(k => ({ k, v: many(k) + Math.random() })).sort((a, b) => b.v - a.v)[0].k : "" };
+}
 export function cardName(c) {
   const v = cVal(c);
   if (v === "W") return "جوكر";

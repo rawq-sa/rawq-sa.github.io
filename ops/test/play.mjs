@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -415,8 +415,8 @@ if (SC === "imp") {
   // «العب لحالك ضد البوتات»: ضغطة وحدة تبدأ اللعبة، غرفة خاصة، والبوتات تلعب. ويعيدها مرتين (بوت ما يوقف باللعبة الثانية)
   const mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([, v]) => ({ ph: v.phase, pub: v.public, n: Object.keys(v.players).length, v: v[v.phase]?.v, turn: v[v.phase]?.turn, r: v.round })), UID);
   const open = async g => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); await unsheet(); await page.locator(`[data-game-card="${g}"]`).first().click(); await sleep(400); };
-  await open("uno"); if (await page.$("#gsBot")) errors.push("زر البوتات طلع في الأونو");
-  for (const [g, n] of [["bal", 4], ["jak", 4], ["dom", 2], ["bal", 4]]) {
+  await open("imp"); if (await page.$("#gsBot")) errors.push("زر البوتات طلع في الدخيل");
+  for (const [g, n] of [["bal", 4], ["jak", 4], ["dom", 2], ["uno", 4], ["bal", 4]]) {
     await open(g); await shot("02-sheet-" + g); await page.click("#gsBot"); await sleep(60); await shot("03-wait-" + g);
     let m = []; for (let i = 0; i < 40 && m[0]?.ph !== g; i++) { await sleep(150); m = await mine(); }
     await unsheet(); await sleep(400); await shot("04-play-" + g); console.log(g, JSON.stringify(m));
@@ -433,6 +433,44 @@ if (SC === "imp") {
   await open("dom"); await page.evaluate(() => { globalThis.__failUpd = "players.bot_"; }); await page.click("#gsBot"); await sleep(11500); await unsheet(); await shot("06-fail");
   if (!(await page.$("#addBot"))) errors.push("علّق بعد فشل البوت");
   errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
+} else if (SC === "unobot") {
+  // أونو ضد ٣ بوتات لين تخلص (مرتين)، وبعدها نبدّل للدخيل: البوتات تطلع قبل ما تبدأ
+  const R = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([, v]) => v)[0], UID);
+  const noWin = async () => { await shot("04b-win"); await page.evaluate(() => document.getElementById("winCard")?.remove()); await unsheet(); };
+  const play = async tag => {
+    let seen = new Set(), bots = 0, t0 = Date.now(), s = null, last = "", stuck = Date.now(), shot2 = 0;
+    while (Date.now() - t0 < 9 * 60e3) {
+      s = await page.evaluate(() => ({ ph: window.__rawqTest.phase(), u: window.__rawqTest.uno() }));
+      if (s.ph === "unoend") break;
+      if (s.u && s.u.v !== last) { last = s.u.v; stuck = Date.now(); if (s.u.turn !== UID) bots++; seen.add(s.u.last.replace(/ .*/, "")); const sum = Object.values(s.u.counts).reduce((a, b) => a + b, 0); if (sum + s.u.deck > 107) errors.push("ورق زايد: " + (sum + s.u.deck)); }
+      if (Date.now() - stuck > 12000) { errors.push(tag + ": اللعب واقف على " + JSON.stringify(s.u)); break; }
+      await unsheet();
+      if (s.u?.turn === UID) {
+        if (!shot2 && s.u.v > 6) { shot2 = 1; await shot("03-mid-" + tag); }
+        await page.evaluate(() => { const ok = document.querySelector("#uHand .ok"), d = document.querySelector("#uDraw:not([disabled])"), p = document.querySelector("#uPass"); (ok || d || p)?.click(); });
+        await sleep(120); await page.evaluate(() => document.querySelector("#uColor [data-col]")?.click());
+      }
+      await sleep(250);
+    }
+    await sleep(300); await unsheet(); await shot("04-end-" + tag);
+    console.log(tag, "انتهت:", s.ph, "· النسخة", s.u?.v, "· أدوار البوتات", bots, "· الفايز", s.u?.winner, "· ثواني", Math.round((Date.now() - t0) / 1000));
+    if (s.ph !== "unoend" || !s.u.winner || bots < 5) errors.push(tag + ": ما خلصت صح");
+  };
+  await page.evaluate(() => window.__rawqTest.go("home")); await sleep(300); await unsheet();
+  await page.locator('[data-game-card="uno"]').first().click(); await sleep(300); await shot("02-sheet"); await page.click("#gsBot"); await sleep(2500);
+  await play("g1"); await sleep(2500); await noWin(); await page.click("#again"); await sleep(1500); await play("g2");
+  await sleep(2500); await noWin(); await page.click("#lobby"); await sleep(600); await unsheet(); await shot("05-lobby-uno");
+  const set = g => page.evaluate(g => { const b = document.querySelector(`[data-game="${g}"]`); b.click(); }, g);
+  await page.locator(".lob-kick").first().click(); await page.locator(".lob-kick").first().click(); await sleep(500); await unsheet();
+  if (!(await page.$("#addBot"))) errors.push("زر أضف بوت ما طلع في الأونو"); else { await page.click("#addBot"); await sleep(500); }
+  if (Object.keys((await R()).players).length !== 4 || await page.$("#addBot")) errors.push("إضافة البوت غلط");
+  await set("imp"); await sleep(500); await page.locator("#start").scrollIntoViewIfNeeded(); await shot("06-lobby-imp");
+  if (!(await page.$eval("#start", b => b.disabled))) errors.push("الدخيل يبدأ ببوتات بس");
+  await set("uno"); await sleep(400); if (await page.$eval("#start", b => b.disabled)) errors.push("الأونو ما يبدأ مع البوتات");
+  // لاعبين حقيقيين يدخلون، ويختار الدخيل: البوتات تطلع والدخيل لاعب حقيقي
+  await page.evaluate(async uid => { const F = globalThis.__FBM, [k] = [...F.docs.entries()].find(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]); const { updateDoc, doc } = await import("https://www.gstatic.com/__fbmock.js"); await updateDoc(doc({}, ...k.split("/")), { "players.h1": { name: "saad", at: Date.now() }, "players.h2": { name: "noura", at: Date.now() + 1 } }); }, UID);
+  await sleep(400); await set("imp"); await sleep(400); await page.locator("#start").scrollIntoViewIfNeeded(); await shot("07-lobby-imp-humans"); await page.click("#start"); await sleep(1500);
+  const r = await R(); console.log("الدخيل:", r.phase, r.roundPlayers); if (r.phase !== "reveal" || r.roundPlayers.length !== 3 || r.roundPlayers.some(u => u.startsWith("bot_"))) errors.push("البوتات بقت في الدخيل");
 } else if (SC === "party") {
   // زائر جاي من رابط الواتساب: يفتح «بجوال واحد» على طول
   if (!(await page.$("#m1"))) errors.push("?go=local ما فتح بجوال واحد");
