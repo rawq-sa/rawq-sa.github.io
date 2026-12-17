@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ } from "./content.js?v=51";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=52";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -53,6 +53,23 @@ function avoidRecentW(list) {
 function markRecentW(w) {
   let rec = store.get("recentW", []); if (!Array.isArray(rec)) rec = [];
   rec = [...rec.filter(x => x !== w), w].slice(-60); store.set("recentW", rec);
+}
+// الدخيل «ما يدري 🎭»: ياخذ كلمة قريبة من كلمة الشلة بدل «أنت الدخيل»، فما أحد يدري هو الدخيل ولا لا.
+// الاختيار محفوظ بجوال المضيف بس (ما فيه حقل جديد في الغرفة)
+const hidOn = () => store.get("impHid", 0) === 1;
+const hidField = () => `<div class="field"><span class="label">نوع اللعب</span><div class="chips">
+  <button type="button" class="chip" data-hid="0" aria-pressed="${!hidOn()}">العادي</button>
+  <button type="button" class="chip" data-hid="1" aria-pressed="${hidOn()}">الدخيل ما يدري 🎭</button></div>
+  <p class="hint">${hidOn() ? "الدخيل تجيه كلمة قريبة من كلمتكم (مثل كبسة ومندي)، وما أحد يدري هو الدخيل ولا لا." : "الدخيل يعرف إنه الدخيل، وما يعرف الكلمة."}</p></div>`;
+const bindHid = () => onAll("[data-hid]", b => { store.set("impHid", Number(b.dataset.hid)); render(false); });
+const HID_HINT = "وحدة من الكلمات غير… يمكن أنت الدخيل وما تدري 👀";
+// يرجّع [كلمة الشلة، كلمة الدخيل]
+function hidPair(cat) {
+  const my = cat === MYCAT, gs = my ? [myWords()] : (IMPSIM[cat] || "").split("|").map(g => g.split(",").filter(w => WORDS[cat].includes(w))).filter(g => g.length > 1);
+  if (!gs.length) gs.push(WORDS[cat]);
+  const word = fresh("imph:" + cat, avoidRecentW(gs.flat())), alt = pick(avoidRecentW(gs.find(g => g.includes(word)).filter(w => w !== word)));
+  markRecentW(word); markRecentW(alt);
+  return [word, alt];
 }
 // كلمات شلتنا: فئة للدخيل يكتبونها بأنفسهم، محفوظة بالجوال بس. في الغرف العامة ما تطلع (كلام ناس ما يعرفهم اللاعب)
 const MYCAT = "كلمات شلتنا ✍️", MY_MIN = 10, MY_MAX = 150;
@@ -1171,15 +1188,18 @@ async function startImp() {
   const ps = order();
   if (ps.length < 3) return toast("تحتاجون ٣ لاعبين على الأقل");
   const cat = myOn(room.cat, room.public) ? MYCAT : room.cat === "عشوائي" || !WORDS[room.cat] ? pick(Object.keys(WORDS)) : room.cat;
-  const word = fresh("imp:" + cat, avoidRecentW(cat === MYCAT ? myWords() : WORDS[cat])); markRecentW(word);
+  const hid = hidOn();
+  let word, word2;
+  if (hid) [word, word2] = hidPair(cat);
+  else { word = fresh("imp:" + cat, avoidRecentW(cat === MYCAT ? myWords() : WORDS[cat])); markRecentW(word); }
   const n = ps.length >= 7 && room.imps === 2 ? 2 : 1;
   const imps = shuffle(ps).slice(0, n);
   const round = (room.round || 0) + 1;
   const names = {}; ps.forEach(u => names[u] = pname(u));
   const b = writeBatch(db);
   ps.forEach(u => b.set(doc(db, "rooms", roomCode, "secrets", u),
-    imps.includes(u) ? { round, role: "imp", cat } : { round, role: "word", cat, word }));
-  b.set(doc(db, "rooms", roomCode, "hidden", "answer"), { round, imps, word, cat });
+    hid ? { round, role: "word", cat, word: imps.includes(u) ? word2 : word, hid: true } : imps.includes(u) ? { round, role: "imp", cat } : { round, role: "word", cat, word }));
+  b.set(doc(db, "rooms", roomCode, "hidden", "answer"), { round, imps, word, cat, ...(hid ? { word2 } : {}) });
   b.update(roomRef(), { game: "imp", phase: "reveal", round, starter: pick(ps), roundPlayers: ps, names, result: null });
   try { await b.commit(); } catch (e) { console.error(e); toast("ما قدرنا نبدأ الجولة"); }
 }
@@ -1200,7 +1220,7 @@ async function revealImp() {
     const scores = { ...(room.scores || {}) };
     if (caught) ps.filter(u => !ans.imps.includes(u)).forEach(u => scores[u] = (scores[u] || 0) + 1);
     else ans.imps.forEach(u => scores[u] = (scores[u] || 0) + 2);
-    await setRoom({ phase: "result", result: { imps: ans.imps, word: ans.word, cat: ans.cat, tally, caught, guessed: false }, scores });
+    await setRoom({ phase: "result", result: { imps: ans.imps, word: ans.word, cat: ans.cat, ...(ans.word2 ? { word2: ans.word2 } : {}), tally, caught, guessed: false }, scores });
   } catch (e) { console.error(e); ui.once = null; toast("ما قدرنا نكشف النتيجة"); }
 }
 async function impGuessed() {
@@ -3044,7 +3064,7 @@ function shareData() {
   const d = { game: GAMES[room.game] || "روق", head: "", quote: "", names: [], sub: "", img: null };
   if (room.phase === "result") {
     d.head = r.caught ? "مسكنا الدخيل 🕵️" : "الدخيل نجا منّا 😈";
-    d.names = (r.imps || []).map(pname); d.sub = r.wordShown ? "الكلمة كانت: " + r.word : "";
+    d.names = (r.imps || []).map(pname); d.sub = r.wordShown ? (r.word2 ? `الكلمة: ${r.word} · الدخيل: ${r.word2}` : "الكلمة كانت: " + r.word) : "";
   } else if (room.phase === "mresult") {
     d.head = "مين أكثر واحد…"; d.quote = room.prompt + "؟";
     d.names = topOf(r.tally || {}, roundPlayers()).map(pname); if (!d.names.length) d.sub = "محد 😅";
@@ -6043,7 +6063,7 @@ const ROOM_VIEWS = {
         <div class="field"><span class="label">وقت كل دور</span><div class="chips">${[10, 15, 20, 30].map(v => `<button class="chip" data-ks="${v}" aria-pressed="${(room.kSecs || 15) === v}">${ar(v)} ثانية</button>`).join("")}</div></div>
         <div class="field"><span class="label">الفريقين (اضغط على اللاعب عشان تنقله)</span><div class="kpick">
           ${["r", "b"].map(t => `<div class="kcol ${t}"><b>${kTeamName(t)}</b>${ps.filter(u => tm[u] === t).map(u => `<button class="kp" data-kt="${esc(u)}" dir="ltr">${at(pname(u))}</button>`).join("") || `<span class="hint">فاضي</span>`}</div>`).join("")}</div></div>`; })()
-      : room.game === "imp" ? `
+      : room.game === "imp" ? `${hidField()}
         <div class="field"><span class="label">الفئة</span><div class="chips">${myChip(room.cat, room.public)}${myEdit(room.cat, room.public)}${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-cat="${esc(c)}" aria-pressed="${room.cat === c}">${esc(c)}</button>`).join("")}</div></div>
         <div class="field"><span class="label">عدد الدخلاء</span><div class="chips">
           <button class="chip" data-imps="1" aria-pressed="${room.imps !== 2 || n < 7}">واحد</button>
@@ -6059,7 +6079,7 @@ const ROOM_VIEWS = {
       <div class="lob-game">${host ? `<button class="lob-arr" data-gs="${esc(gStep(1))}" aria-label="اللعبة الثانية">‹</button>` : ""}<b>${GAMES[room.game]}</b>${host ? `<button class="lob-arr" data-gs="${esc(gStep(-1))}" aria-label="اللعبة اللي قبل">›</button>` : ""}</div>
       ${gDesc ? `<p class="lob-desc">${esc(gDesc)}</p>` : ""}
       ${room.game === "bal" && n === 4 ? `<div class="field lob-mate"><span class="label">${host ? "خويك في البلوت 🤝" : "خوي المضيف في البلوت 🤝"}</span><div class="chips">${ps.filter(u => u !== room.host).map(u => `<button class="chip" data-mate="${esc(u)}" aria-pressed="${room.balMate === u}" ${host ? "" : "disabled"}>${esc(pname(u))}</button>`).join("")}<button class="chip" data-mate="" aria-pressed="${!ps.includes(room.balMate)}" ${host ? "" : "disabled"}>عشوائي 🎲</button></div></div>` : ""}
-      ${host ? `<details class="lob-set"><summary>⚙️ الإعدادات${room.public ? " · عامة 🌍" : ""}</summary>
+      ${host ? `<details class="lob-set" ${ui.setOpen === roomCode ? "open" : ""}><summary>⚙️ الإعدادات${room.public ? " · عامة 🌍" : ""}</summary>
         <div class="field"><span class="label">نوع الغرفة</span><div class="chips">
           <button class="chip" data-pub="0" aria-pressed="${!room.public}">خاصة 🔒</button>
           <button class="chip" data-pub="1" aria-pressed="${!!room.public}">عامة 🌍</button></div>
@@ -6078,6 +6098,8 @@ const ROOM_VIEWS = {
       copyText(url, "انسخ رابط الدعوة"); };
     on("lobWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lobWaMsg()), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("shareInv", "click", invite); on("addInv", "click", () => openInviteSheet());
+    // كل اختيار يعيد رسم اللوبي، فنتذكر إن الإعدادات مفتوحة عشان ما تتسكر بوجهه
+    V.querySelector(".lob-set")?.addEventListener("toggle", e => { if (e.target.isConnected) ui.setOpen = e.target.open ? roomCode : null; });
     onAll("[data-gs]", b => setRoom({ game: b.dataset.gs }));
     on("copyLink", "click", () => copyText(location.origin + location.pathname + "?r=" + roomCode, "انسخ رابط الدعوة"));
     onAll("[data-inv]", b => { b.disabled = true; sendInvite(b.dataset.inv); });
@@ -6093,6 +6115,7 @@ const ROOM_VIEWS = {
     onAll("[data-kw]", b => setRoom({ kWords: Number(b.dataset.kw) }));
     onAll("[data-ks]", b => setRoom({ kSecs: Number(b.dataset.ks) }));
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
+    bindHid();
     onAll("[data-imps]", b => setRoom({ imps: Number(b.dataset.imps) }));
     on("start", "click", () => ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, dom: startDom, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)());
   },
@@ -6104,7 +6127,7 @@ const ROOM_VIEWS = {
     if (!mine) card = `<div class="card"><span class="eyebrow">لحظة</span><span class="mid">نجهز كلمتك…</span></div>`;
     else if (!shown) card = `<div class="card tap" id="secretCard" role="button" tabindex="0"><span class="eyebrow">الفئة: ${esc(mine.cat)}</span><span class="big">كلمتك</span><span class="hint">تأكد ما أحد يشوف شاشتك، واضغط</span></div>`;
     else if (mine.role === "imp") card = `<div class="card imposter pop tap" id="secretCard" role="button" tabindex="0"><span class="eyebrow">الفئة: ${esc(mine.cat)}</span><span class="big">أنت الدخيل</span><span class="hint">ما تعرف الكلمة. جارِهم وحاول تكتشفها. اضغط عشان تخبيها.</span></div>`;
-    else card = `<div class="card word pop tap" id="secretCard" role="button" tabindex="0"><span class="eyebrow">الفئة: ${esc(mine.cat)}</span><span class="big">${esc(mine.word)}</span><span class="hint">احفظها ولا تقولها. اضغط عشان تخبيها.</span></div>`;
+    else card = `<div class="card word pop tap" id="secretCard" role="button" tabindex="0"><span class="eyebrow">الفئة: ${esc(mine.cat)}</span><span class="big">${esc(mine.word)}</span><span class="hint">${mine.hid ? HID_HINT + " اضغط عشان تخبيها." : "احفظها ولا تقولها. اضغط عشان تخبيها."}</span></div>`;
     V.innerHTML = `<section>${statusBar()}${card}
       <div class="foot">${isHost() ? `<button class="btn" id="next">الكل شاف كلمته؟ ابدأوا السوالف</button>` : `<p class="hint center">شف كلمتك وانتظر المضيف.</p>`}${leaveBtn()}</div></section>`;
     const toggle = () => { ui.shownRound = ui.shownRound === room.round ? 0 : room.round; render(false); };
@@ -6118,7 +6141,7 @@ const ROOM_VIEWS = {
     const qk = roomCode + ":" + room.round, q = ui.impQ?.k === qk ? ui.impQ.t : "";
     V.innerHTML = `<section>${statusBar()}
       <div class="card pop"><span class="eyebrow">يبدأ الأسئلة</span><span class="big" dir="ltr">${at(pname(room.starter))}</span>
-      <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. تكلموا بالصوت أو وأنتم قاعدين.</span></div>
+      <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. ${mine?.hid ? "انتبه: " + HID_HINT : "تكلموا بالصوت أو وأنتم قاعدين."}</span></div>
       ${mine ? `<button class="btn ghost" id="peek">${ui.peek ? (mine.role === "imp" ? "أنت الدخيل" : "كلمتك: " + esc(mine.word)) : "شف كلمتك مرة ثانية"}</button>` : ""}
       ${roundPlayers().includes(me.uid) ? impQBox(q) : ""}
       <div class="foot">${isHost() ? `<button class="btn danger" id="next">ابدأوا التصويت</button>` : `<p class="hint center">المضيف يفتح التصويت لما تخلصون.</p>`}${leaveBtn()}</div></section>`;
@@ -6143,7 +6166,7 @@ const ROOM_VIEWS = {
       <div class="card ${r.caught ? "safe" : "imposter"} pop">
         <span class="eyebrow">${r.caught ? "مسكتوا الدخيل!" : "الدخيل نجا!"}</span>
         <span class="big" dir="ltr">${imps.map(u => at(pname(u))).join(" و ")}</span>
-        <span class="hint">${r.wordShown ? `الكلمة كانت: <b>${esc(r.word)}</b>${r.guessed ? " · الدخيل خمّنها ✓" : " · ما خمّنها"}` : "الدخيل يحاول يخمّن الكلمة… 🤔"}</span></div>
+        <span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · الدخيل خمّنها ✓" : " · ما خمّنها"}` : `الدخيل يحاول يخمّن ${r.word2 ? "كلمتكم" : "الكلمة"}… 🤔`}</span></div>
       <div class="field"><span class="label">الأصوات</span>${tallyList(r.tally || {}, ps)}</div>
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${r.wordShown ? shareBtn() : ""}${isHost() ? `
@@ -7044,6 +7067,7 @@ VIEWS["l-scores"] = () => {
 VIEWS["l-imp"] = () => {
   L.imps = Math.min(L.imps, lmaxImps());
   V.innerHTML = `<section><h2>الدخيل</h2>
+    ${hidField()}
     <div class="field"><span class="label">عدد الدخلاء</span><div class="stepper"><button id="im" aria-label="أقل">−</button><output>${ar(L.imps)}</output><button id="ip" aria-label="أكثر">+</button></div>
     ${L.count < 7 ? `<p class="hint">دخيلين يحتاجون ٧ لاعبين أو أكثر.</p>` : ""}</div>
     <div class="field"><span class="label">الفئة</span><div class="chips">${myChip(L.cat)}${myEdit(L.cat)}${["عشوائي", ...Object.keys(WORDS)].map(c => `<button class="chip" data-c="${esc(c)}" aria-pressed="${L.cat === c}">${esc(c)}</button>`).join("")}</div></div>
@@ -7052,7 +7076,7 @@ VIEWS["l-imp"] = () => {
   on("ip", "click", () => { L.imps = Math.min(lmaxImps(), L.imps + 1); store.set("imps", L.imps); render(true); });
   const setCat = c => { L.cat = c; store.set("cat", c); render(true); };
   onAll("[data-c]", b => setCat(b.dataset.c));
-  bindMyCat(L.cat, setCat);
+  bindMyCat(L.cat, setCat); bindHid();
   on("go", "click", lNewRound);
 };
 function lPickWord(c) {
@@ -7067,15 +7091,16 @@ function lPickWord(c) {
 function lNewRound() {
   if (L.count < 3) { toast("الدخيل يحتاج ٣ لاعبين على الأقل"); return; }
   const c = myOn(L.cat) ? MYCAT : L.cat === "عشوائي" || !WORDS[L.cat] ? pick(Object.keys(WORDS)) : L.cat;
-  L.round = { cat: c, word: lPickWord(c), imps: shuffle([...Array(L.count).keys()]).slice(0, Math.min(L.imps, lmaxImps())), i: 0, shown: false, starter: Math.floor(Math.random() * L.count), stage: "play" };
+  const [word, word2] = hidOn() ? hidPair(c) : [lPickWord(c)];
+  L.round = { cat: c, word, word2, imps: shuffle([...Array(L.count).keys()]).slice(0, Math.min(L.imps, lmaxImps())), i: 0, shown: false, starter: Math.floor(Math.random() * L.count), stage: "play" };
   go("l-pass");
 }
 VIEWS["l-pass"] = () => {
   const r = L.round, isImp = r.imps.includes(r.i);
   let card;
   if (!r.shown) card = `<div class="card tap" id="pc" role="button" tabindex="0"><span class="eyebrow">الجوال عند</span><span class="big">${esc(lname(r.i))}</span><span class="hint">تأكد ما أحد يشوف الشاشة، واضغط عشان تشوف كلمتك</span></div>`;
-  else if (isImp) card = `<div class="card imposter pop"><span class="eyebrow">الفئة: ${esc(r.cat)}</span><span class="big">أنت الدخيل</span><span class="hint">ما تعرف الكلمة. جارِهم وحاول تكتشفها.</span></div>`;
-  else card = `<div class="card word pop"><span class="eyebrow">الفئة: ${esc(r.cat)}</span><span class="big">${esc(r.word)}</span><span class="hint">احفظها ولا تقولها.</span></div>`;
+  else if (isImp && !r.word2) card = `<div class="card imposter pop"><span class="eyebrow">الفئة: ${esc(r.cat)}</span><span class="big">أنت الدخيل</span><span class="hint">ما تعرف الكلمة. جارِهم وحاول تكتشفها.</span></div>`;
+  else card = `<div class="card word pop"><span class="eyebrow">الفئة: ${esc(r.cat)}</span><span class="big">${esc(isImp ? r.word2 : r.word)}</span><span class="hint">${r.word2 ? HID_HINT : "احفظها ولا تقولها."}</span></div>`;
   V.innerHTML = `<section><div class="dots" aria-hidden="true">${Array.from({ length: L.count }, (_, k) => `<i class="${k < r.i ? "on" : ""}"></i>`).join("")}</div>${card}
     <div class="foot">${r.shown ? `<button class="btn" id="nx">${r.i === L.count - 1 ? "خبّيتها، ابدأوا" : "خبّيتها، مرّر الجوال"}</button>` : ""}</div></section>`;
   const reveal = () => { r.shown = true; render(true); };
@@ -7087,7 +7112,7 @@ VIEWS["l-play"] = () => {
   const r = L.round;
   if (r.stage === "play") {
     V.innerHTML = `<section><div class="card pop"><span class="eyebrow">يبدأ الأسئلة</span><span class="big">${esc(lname(r.starter))}</span>
-      <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. بعدها صوّتوا على الدخيل.</span></div>
+      <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. ${r.word2 ? "انتبهوا: الدخيل نفسه ما يدري إنه الدخيل 🎭" : ""} بعدها صوّتوا على الدخيل.</span></div>
       ${impQBox(r.q)}
       <div class="foot"><button class="btn danger" id="rv">صوّتنا، اكشف الدخيل</button><button class="btn ghost" id="ag">جولة جديدة</button></div></section>`;
     on("impQ", "click", () => { r.q = impQNext(); });
@@ -7097,7 +7122,7 @@ VIEWS["l-play"] = () => {
   }
   const ids = [...r.imps].sort((a, b) => a - b);
   V.innerHTML = `<section><div class="card imposter pop"><span class="eyebrow">${ids.length > 1 ? "الدخلاء" : "الدخيل"}</span>
-    <span class="big">${ids.map(k => esc(lname(k))).join(" و ")}</span><span class="hint">${r.wordShown ? `الكلمة كانت: <b>${esc(r.word)}</b>${r.guessed ? " · خمّنها ✓" : ""}` : "الكلمة مخفية لين يخمّن الدخيل 🤔"}</span></div>
+    <span class="big">${ids.map(k => esc(lname(k))).join(" و ")}</span><span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · خمّنها ✓" : ""}` : "الكلمة مخفية لين يخمّن الدخيل 🤔"}</span></div>
     <div class="foot"><p class="hint center">وش صار في التصويت؟</p>
     <div class="row"><button class="btn good" id="c" ${r.scored ? "disabled" : ""}>مسكناه</button><button class="btn danger" id="e" ${r.scored ? "disabled" : ""}>نجا منّا</button></div>
     ${r.wordShown ? "" : `<p class="hint center">الدخيل يقول وش يتوقع الكلمة:</p>
