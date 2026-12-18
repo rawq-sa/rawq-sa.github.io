@@ -7139,14 +7139,14 @@ VIEWS.local = () => {
       <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.</span></button>
       <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، الكل يأشر على واحد، وآخر السهرة تطلع ألقابكم.</span></button>
       <button class="mode" id="m3"><span class="glyph">${ICONS.five}</span><b>خمسة بعشر</b><span>اذكر خمسة أشياء من الفئة خلال عشر ثواني.</span></button>
-      <button class="mode" id="m4"><span class="glyph">${ICONS.hhnj}</span><b>إنسان حيوان نبات جماد</b><span>حرف عشوائي ومؤقت. اكتبوا بالورقة والقلم.</span></button>
+      <button class="mode" id="m4"><span class="glyph">${ICONS.hhnj}</span><b>إنسان حيوان نبات جماد</b><span>حرف ومؤقت واكتبوا بالورقة، والنقاط تنحسب هنا.</span></button>
     </div>
     <div class="foot"><button class="btn ghost" id="ls">النقاط</button></div></section>`;
   on("roster", "click", () => go("l-players"));
   on("m1", "click", () => go("l-imp"));
   on("m2", "click", () => { L.mostPrompt = null; go("l-most"); });
   on("m3", "click", () => { L.fivePrompt = null; go("l-five"); });
-  on("m4", "click", () => { L.letter = null; go("l-hhnj"); });
+  on("m4", "click", () => { L.letter = L.hs = null; go("l-hhnj"); });
   on("m5", "click", () => go("l-kal"));
   on("m6", "click", () => go("l-draw"));
   on("m7", "click", () => go("l-tf"));
@@ -7187,7 +7187,7 @@ VIEWS["l-scores"] = () => {
     <div class="foot"><button class="btn" id="more">${top ? "كمّلوا اللعب" : "اختاروا لعبة"}</button>${top ? `<button class="btn ghost" id="reset">صفّر النقاط</button>` : ""}</div></section>`;
   on("more", "click", () => go("local"));
   on("lsWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
-  on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; L.scores = {}; store.set("scores", {}); toast("تصفّرت النقاط"); render(true); });
+  on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; L.scores = {}; store.set("scores", {}); store.set("hhT", null); toast("تصفّرت النقاط"); render(true); });
 };
 
 VIEWS["l-imp"] = () => {
@@ -7360,7 +7360,40 @@ VIEWS["l-five"] = () => {
   });
 };
 
+// حساب النقاط: جدول (لاعب × فئة) يبدأ كله ١٠ ويضغطون على المكرر والغلط. مجموع الحروف بالجوال بس (١٢ ساعة)، وفي «نتيجة السهرة» صاحب الحرف +٢ بس عشان ما تغطي أرقامها على باقي الألعاب
+const hhTot = () => { const t = store.get("hhT", null); return t?.p && Date.now() - t.at < LT_MS ? t : { at: 0, n: 0, p: {} }; };
+const hhCell = (h, i, c) => h.v[i + "_" + c] ?? 10;
+const hhSum = (h, i) => h.c.reduce((a, c) => a + hhCell(h, i, c), 0);
+function lHhScore() {
+  const h = L.hs, ids = Array.from({ length: L.count }, (_, i) => i);
+  if (h.stage === "score") {
+    V.innerHTML = `<section><div><h2>احسبوا حرف «${esc(L.letter)}»</h2><p class="lead">كل الأجوبة ١٠. اضغطوا على المكرر يصير ٥، ومرة ثانية للغلط أو الفاضي يصير ٠. واللي ما لعب اضغطوا على اسمه.</p></div>
+      <div class="hs" style="--n:${h.c.length}"><div class="hs-r hs-h"><span></span>${h.c.map(c => `<span>${HALL[c]}</span>`).join("")}<span>الكل</span></div>
+      ${ids.map(i => `<div class="hs-r"><button class="hs-n" data-hn="${i}">${esc(lname(i))}</button>${h.c.map(c => `<button class="hs-c" data-hc="${i}_${c}" data-v="${hhCell(h, i, c)}" aria-label="${esc(lname(i))}، ${HALL[c]}: ${ar(hhCell(h, i, c))}">${ar(hhCell(h, i, c))}</button>`).join("")}<b data-hsum="${i}">${ar(hhSum(h, i))}</b></div>`).join("")}</div>
+      <div class="foot"><button class="btn" id="hsOk">احسب النتيجة</button><button class="btn ghost" id="nl">حرف جديد بدون حساب</button></div></section>`;
+    const put = (i, c, v) => { h.v[i + "_" + c] = v; const b = V.querySelector(`[data-hc="${i}_${c}"]`); b.dataset.v = v; b.textContent = ar(v); b.setAttribute("aria-label", `${lname(i)}، ${HALL[c]}: ${ar(v)}`); V.querySelector(`[data-hsum="${i}"]`).textContent = ar(hhSum(h, i)); };
+    onAll("[data-hc]", b => { const [i, c] = b.dataset.hc.split("_").map(Number), v = hhCell(h, i, c); put(i, c, v === 10 ? 5 : v === 5 ? 0 : 10); });
+    onAll("[data-hn]", b => { const i = +b.dataset.hn, v = hhSum(h, i) ? 0 : 10; h.c.forEach(c => put(i, c, v)); });
+    on("nl", "click", () => { L.letter = L.hs = null; render(true); });
+    on("hsOk", "click", () => {
+      const t = hhTot(), top = Math.max(...ids.map(i => hhSum(h, i)));
+      h.pts = ids.map(i => hhSum(h, i)); h.win = top ? ids.filter(i => h.pts[i] === top) : [];
+      ids.forEach(i => { t.p[i] = (t.p[i] || 0) + h.pts[i]; }); t.n++; t.at = Date.now(); store.set("hhT", t);
+      if (h.win.length < L.count) h.win.forEach(i => laddScore(i, 2)); // لو تعادلوا كلهم محد ياخذ
+      h.tot = { ...t.p }; h.n = t.n; h.stage = "res"; render(true); window.scrollTo(0, 0);
+    });
+    return;
+  }
+  const rows = h.pts.map((p, i) => ({ i, p, t: h.tot[i] || 0 })).sort((a, b) => b.t - a.t || b.p - a.p), all = h.win.length === h.pts.length;
+  rows.forEach((x, k) => x.k = k && rows[k - 1].t === x.t ? rows[k - 1].k : k + 1);
+  V.innerHTML = `<section><div class="card word pop ls-win"><span class="eyebrow">حرف «${esc(L.letter)}»</span><span class="mid">${!h.win.length ? "محد جاب شي 😅" : all ? "تعادلتوا كلكم 🤝" : `${h.win.length > 3 ? `${ar(h.win.length)} لاعبين` : esc(lAnd(h.win.map(lname)))} 👑`}</span>${h.win.length && !all ? `<span class="hint">${ar(h.pts[h.win[0]])} نقطة بالحرف · +٢ في نقاط السهرة</span>` : ""}</div>
+    <div class="field"><span class="label">${h.n > 1 ? `المجموع بعد ${h.n === 2 ? "حرفين" : h.n < 11 ? ar(h.n) + " حروف" : ar(h.n) + " حرف"}` : "الترتيب"}</span><div class="board">${rows.map(x => `<div class="r ${x.t && x.k === 1 ? "top" : ""}"><span class="rank">${ar(x.k)}</span><span class="nm">${esc(lname(x.i))}</span>${h.n > 1 ? `<span class="tag">+${ar(x.p)}</span>` : ""}<span class="pts">${ar(x.t)}</span></div>`).join("")}</div></div>
+    <div class="foot"><button class="btn" id="nl">حرف جديد</button>${lHasPts() ? `<button class="btn ghost" id="ls">نقاط السهرة 🏆</button>` : ""}</div></section>`;
+  on("nl", "click", () => { L.letter = L.hs = null; render(true); });
+  on("ls", "click", () => go("l-scores"));
+}
 VIEWS["l-hhnj"] = () => {
+  if (L.hs) return lHhScore();
   if (!L.letter) {
     L.usedLetters = (L.usedLetters || []).filter(l => LETTERS.includes(l));
     let left = LETTERS.filter(l => !L.usedLetters.includes(l));
@@ -7378,17 +7411,24 @@ VIEWS["l-hhnj"] = () => {
   bindHx();
   on("nl", "click", () => { stopLocalTimers(); L.letter = null; render(true); });
   on("go", "click", () => {
-    document.getElementById("go").disabled = true; document.getElementById("hxF").hidden = true;
+    document.getElementById("hxF").hidden = true;
+    // أول من يخلص يوقف الكل. الزر يتأخر ٣ ثواني عشان ضغطة «ابدأ» الزايدة ما توقف الوقت
+    document.getElementById("ff").innerHTML = `<button class="btn danger" id="hStop" disabled>خلّصت! وقّفوا ✋</button>`;
+    let stop = false; on("hStop", "click", () => { stop = true; });
     const t0 = performance.now(), dur = SECS * 1000;
     const tick = now => {
-      const left = Math.max(0, dur - (now - t0));
+      const left = stop ? 0 : Math.max(0, dur - (now - t0)), hs = document.getElementById("hStop");
+      if (hs?.disabled && now - t0 > 3000) hs.disabled = false;
       const bar = document.getElementById("bar"), sec = document.getElementById("sec");
       if (!bar) return;
       bar.style.transform = `scaleX(${left / dur})`;
       sec.textContent = left > 0 ? ar(Math.ceil(left / 1000)) : "وقّفوا! ✋";
       if (left > 0) { L.raf = requestAnimationFrame(tick); return; }
       L.raf = null;
-      document.getElementById("ff").innerHTML = `<button class="btn" id="nl2">حرف جديد</button>`;
+      try { navigator.vibrate?.(200); } catch (e) {}
+      document.getElementById("ff").innerHTML = `<button class="btn" id="hsGo" disabled>احسبوا النقاط 🧮</button><button class="btn ghost" id="nl2" disabled>حرف جديد</button>`;
+      setTimeout(() => ["hsGo", "nl2"].forEach(x => { const b = document.getElementById(x); if (b) b.disabled = false; }), 600);
+      on("hsGo", "click", () => { L.hs = { stage: "score", c: hIdx(hx), v: {} }; render(true); window.scrollTo(0, 0); });
       on("nl2", "click", () => { L.letter = null; render(true); });
     };
     L.raf = requestAnimationFrame(tick);
