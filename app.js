@@ -7311,29 +7311,50 @@ VIEWS["l-titles"] = () => {
   on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; store.set("mostT", null); toast("انمسحت الألقاب"); render(true); });
 };
 
+// خمسة بعشر: واحد من الشلة يضغط مع كل إجابة صح، والخامسة توقف الوقت. ولو محد ضغط نسأل «قال خمسة؟» مثل أول. أسرع خمسة بالسهرة تنحفظ بالجوال بس
+const f5Sec = ms => ar((Math.max(100, ms) / 1000).toFixed(1)).replace(".", "٫");
+const f5Best = () => { const b = store.get("fiveBest", null); return b && b.t > 0 && b.i < L.count && Date.now() - b.at < LT_MS ? b : null; };
 VIEWS["l-five"] = () => {
   if (!L.fivePrompt) L.fivePrompt = fresh("five", FIVE);
   L.fiveTurn = L.fiveTurn % L.count;
+  const best = f5Best();
   V.innerHTML = `<section><div class="card prompt"><span class="eyebrow">الدور على ${esc(lname(L.fiveTurn))}</span><span class="eyebrow">اذكر خمسة…</span>
-    <span class="mid">${esc(L.fivePrompt)}</span><div class="timer" aria-hidden="true"><i id="bar"></i></div><span class="count" id="sec">${ar(10)}</span></div>
-    <div class="foot" id="ff"><button class="btn" id="go">ابدأ العد</button><button class="btn ghost" id="sk">فئة ثانية</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
+    <span class="mid">${esc(L.fivePrompt)}</span><div class="timer" aria-hidden="true"><i id="bar"></i></div><span class="count" id="sec">${ar(10)}</span>
+    <div class="f5-dots" id="f5d" role="img" aria-label="${ar(0)} من ${ar(5)}">${"<i></i>".repeat(5)}</div></div>
+    ${best ? `<p class="hint center" id="f5b">⚡ أسرع خمسة الليلة: <b>${esc(lname(best.i))}</b> في ${f5Sec(best.t)} ثانية</p>` : ""}
+    <div class="foot" id="ff"><button class="btn" id="go">ابدأ العد</button><button class="btn ghost" id="sk">فئة ثانية</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : `<p class="hint center">واحد من الشلة يمسك الجوال ويضغط مع كل إجابة صح.</p>`}</div></section>`;
   on("ls", "click", () => { stopLocalTimers(); go("l-scores"); });
   const next = () => { L.fiveTurn = (L.fiveTurn + 1) % L.count; store.set("fiveTurn", L.fiveTurn); L.fivePrompt = null; render(true); };
   on("sk", "click", () => { stopLocalTimers(); L.fivePrompt = null; render(true); });
   on("go", "click", () => {
-    document.getElementById("go").disabled = true; document.getElementById("sk").disabled = true;
-    const t0 = performance.now(), dur = 10000;
-    const tick = now => {
-      const left = Math.max(0, dur - (now - t0));
-      const bar = document.getElementById("bar"), sec = document.getElementById("sec");
-      if (!bar) return;
-      bar.style.transform = `scaleX(${left / dur})`;
-      sec.textContent = left > 0 ? ar(Math.ceil(left / 1000)) : "خلص الوقت!";
-      if (left > 0) { L.raf = requestAnimationFrame(tick); return; }
-      L.raf = null;
-      document.getElementById("ff").innerHTML = `<p class="hint center">قال خمسة؟</p><div class="row"><button class="btn good" id="y">إيه (+١)</button><button class="btn danger" id="n">لا</button></div>`;
-      on("y", "click", () => { laddScore(L.fiveTurn, 1); toast("+١ لـ" + lname(L.fiveTurn)); next(); });
+    const t0 = performance.now(), dur = 10000, ff = document.getElementById("ff"); let n = 0, over = false;
+    // النتيجة: الأزرار تتأخر شوي عشان الضغطة الزايدة على زر العد ما تختار لحالها
+    const end = ms => {
+      over = true; if (L.raf) cancelAnimationFrame(L.raf); L.raf = null;
+      const full = n >= 5, i = L.fiveTurn, b = f5Best(), rec = full && (!b || ms < b.t);
+      const sec = document.getElementById("sec"); sec.textContent = full ? "كمّلها!" : "خلص الوقت!"; sec.classList.remove("f5-hot");
+      ff.innerHTML = `<p class="hint center f5-q">${full ? `خمسة في ${f5Sec(ms)} ثانية ${rec && b ? "⚡ أسرع وحدة الليلة!" : "🔥"}` : n ? `انحسب له ${ar(n)} من ${ar(5)}. قال خمسة؟` : "قال خمسة؟"}</p><div class="row"><button class="btn good" id="y" disabled>${full ? "تنحسب (+١)" : "إيه (+١)"}</button><button class="btn danger" id="n" disabled>${full ? "ما تنحسب" : "لا"}</button></div>`;
+      const y = document.getElementById("y"), no = document.getElementById("n");
+      setTimeout(() => { y.disabled = no.disabled = false; }, 600);
+      on("y", "click", () => { laddScore(i, 1); if (rec) store.set("fiveBest", { t: Math.round(ms), i, at: Date.now() }); toast("+١ لـ" + lname(i)); next(); });
       on("n", "click", next);
+    };
+    ff.innerHTML = `<button class="btn f5-tap" id="tap"><b>إجابة صح ✓</b><small>اضغط مع كل وحدة يقولها</small></button>`;
+    on("tap", "click", () => {
+      const ms = performance.now() - t0; if (over || n >= 5 || ms >= dur) return;
+      n++; const d = document.getElementById("f5d");
+      d.children[n - 1].className = "on"; d.setAttribute("aria-label", `${ar(n)} من ${ar(5)}`);
+      try { navigator.vibrate?.(n === 5 ? 60 : 20); } catch (e) {}
+      if (n === 5) { sfx("win"); end(ms); }
+    });
+    const tick = () => {
+      const left = Math.max(0, dur - (performance.now() - t0));
+      const bar = document.getElementById("bar"), sec = document.getElementById("sec");
+      if (!bar || over) return;
+      bar.style.transform = `scaleX(${left / dur})`;
+      sec.textContent = ar(Math.ceil(left / 1000)); sec.classList.toggle("f5-hot", left <= 3000);
+      if (left > 0) { L.raf = requestAnimationFrame(tick); return; }
+      end(dur);
     };
     L.raf = requestAnimationFrame(tick);
   });
