@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو hx (إنسان حيوان: فئات زايدة بلاد وأكلة، أونلاين وبجوال واحد، ولو السيرفر رفض الحقل) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -218,6 +218,47 @@ if (SC === "imp") {
   await upd({ phase: "lobby", public: false, listed: false, cat: MY }); await sleep(500); await unsheet(); await page.click("#start"); await sleep(900);
   const h = await doc("/hidden/answer$"); must(h.cat === MY && all.includes(h.word), "الخاصة تلعب كلمة من كلماتنا: " + h.word);
   await shot("08-mine-online");
+} else if (SC === "hx") {
+  // إنسان حيوان نبات جماد: فئات زايدة. العادي ما يتغير، والزايدة تنحسب صح، ولو السيرفر رفض الحقل تبدأ بالأربع
+  const C = await import(path.join(HERE, "../../content.js")), must = (ok, t) => { console.log(ok ? "✓" : "✗", t); if (!ok) errors.push(t); };
+  const doc = re => page.evaluate(re => { const k = [...globalThis.__FBM.docs.keys()].find(k => new RegExp(re).test(k)); return k && JSON.parse(JSON.stringify(globalThis.__FBM.docs.get(k))); }, re);
+  const run = (fn, a) => page.evaluate(async ([fn, a]) => { const m = await import("https://www.gstatic.com/__fbmock.js"); const p = [...globalThis.__FBM.docs.keys()].find(k => /^rooms\/[^/]+$/.test(k)); return (0, eval)("(" + fn + ")")(m, p, a); }, [fn.toString(), a]);
+  const upd = o => run((m, p, o) => m.updateDoc(m.doc({ type: "db" }, p), o), o), ans = (u, round, a, done) => run((m, p, x) => m.setDoc(m.doc({ type: "db" }, p + "/answers/" + x.u), { round: x.round, a: x.a, done: x.done }), { u, round, a, done });
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const ROOM = "^rooms/[^/]+$", word = (ci, l, k = 0) => C.HDICT[ci].split(" ").filter(w => w[0] === l)[k] || "";
+  // بجوال واحد
+  await page.evaluate(() => window.__rawqTest.go("l-hhnj")); await sleep(400); await unsheet();
+  must((await page.$$(".hcats span")).length === 4, "العادي أربع فئات"); await page.click('[data-hx="5"]'); await sleep(200);
+  must((await page.$$eval(".hcats span", L => L.map(e => e.textContent).join())).endsWith("جماد,أكلة") && (await page.textContent("section")).includes("خمس كلمات"), "بجوال واحد: أكلة لحالها"); await shot("02-hx-local5");
+  await page.click('[data-hx="4"]'); await sleep(200); must((await page.$$(".hcats span")).length === 6 && (await page.textContent("#sec")) === "٨٠", "الثنتين: ست فئات و٨٠ ثانية"); must(await wide() <= 0, "بدون سكرول جانبي"); await shot("03-hx-local6");
+  await page.click("#go"); await sleep(300); must(!(await page.isVisible("#hxF")), "الاختيار يختفي وقت اللعب"); await page.evaluate(() => localStorage.setItem("jalsa:hhnjX", "[]"));
+  // أونلاين: العادي ما فيه حقل جديد
+  await page.evaluate(() => window.__rawqTest.createRoom("hhnj")); await sleep(1200); await unsheet();
+  await upd({ "players.fake0": { name: "سعود", at: Date.now() }, "players.fake1": { name: "نورة", at: Date.now() + 1 } }); await sleep(600); await unsheet();
+  await page.click("#start"); await sleep(800); let r = await doc(ROOM);
+  must(r.phase === "hq" && !("hx" in r) && (await page.$$(".hrow")).length === 4, "العادي: أربع خانات وبدون حقل جديد");
+  await page.click("#hDone"); await sleep(500); must((await doc("/answers/" + UID)).a.length === 4, "العادي يرسل أربع أجوبة");
+  await page.waitForFunction(() => window.__rawqTest.phase() === "hres", null, { timeout: 9000 }); await upd({ phase: "lobby" }); await sleep(500); await unsheet();
+  // أكلة لحالها (٥ بدون ٤): الأجوبة والنقاط بمكانها
+  for (const [pick, want] of [[["5"], [0, 1, 2, 3, 5]], [["4"], [0, 1, 2, 3, 4, 5]]]) {
+    await page.evaluate(() => { document.querySelector(".lob-set").open = true; }); await sleep(100);
+    for (const x of pick) { await page.click(`[data-hx="${x}"]`); await sleep(200); }
+    await page.$eval("[data-hx]", e => e.scrollIntoView({ block: "center" })); await shot("04-hx-lobby" + want.length); must(await wide() <= 0, "اللوبي بدون سكرول جانبي");
+    await page.click("#start"); await sleep(800); await unsheet(); r = await doc(ROOM); const l = r.letter, ids = await page.$$eval(".hrow input", L => L.map(e => +e.id.slice(1)));
+    must(ids.join() === want.join(), "الخانات: " + ids); must(r.deadline - Date.now() > (90 + 15 * (want.length - 4) - 5) * 1000, "الوقت زاد");
+    for (const i of want) await page.fill("#h" + i, word(i, l)); await sleep(100); await shot("05-hx-play" + want.length); must(await wide() <= 0, "الجولة بدون سكرول جانبي");
+    const mk = k => Array.from({ length: 6 }, (_, i) => want.includes(i) ? word(i, l, k) : "");
+    await ans("fake0", r.round, mk(0), false); await ans("fake1", r.round, word(0, l, 1) ? [word(0, l, 1), "", "", ""] : [], false); // نسخة قديمة: أربع أجوبة بس
+    await page.click("#hDone"); await page.waitForFunction(() => window.__rawqTest.phase() === "hres", null, { timeout: 9000 }); r = await doc(ROOM); const R = r.result.rows;
+    must(R[UID].total === 5 * want.length && R.fake0.total === 5 * want.length && R.fake1.total === 10, "النقاط صح (حرف " + l + "): " + [R[UID].total, R.fake0.total, R.fake1.total]);
+    must(Object.values(R).every(x => [x.a, x.p, x.nd].every(y => y.length === 6 && y.every(v => v != null))), "ما فيه خانات فاضية يرفضها Firestore");
+    await sleep(2500); await page.evaluate(() => document.getElementById("winCard")?.remove()); await unsheet(); await page.$eval(".htable", e => e.scrollIntoView()); await shot("06-hx-res" + want.length); must(await wide() <= 0, "النتيجة بدون سكرول جانبي");
+    await page.click(`[data-rej="${UID}|5"]`); await sleep(400); must((await doc(ROOM)).result.rows[UID].total === 5 * want.length - 5 && (await doc(ROOM)).result.rows.fake0.total === 5 * want.length + 5, "إلغاء جواب الأكلة يعيد الحساب");
+    await upd({ phase: "lobby" }); await sleep(500); await unsheet();
+  }
+  // السيرفر يرفض الحقل الجديد: تبدأ بالأربع
+  await page.evaluate(() => { const D = globalThis.__FBM.docs, set = D.set.bind(D); D.set = (k, v) => { if (/^rooms\/[^/]+$/.test(k) && v?.hx?.length && v.phase === "hq") throw new Error("permission-denied"); return set(k, v); }; });
+  await page.click("#start"); await sleep(900); r = await doc(ROOM); must(r.phase === "hq" && (await page.$$(".hrow")).length === 4, "لو انرفض الحقل تبدأ بالأربع العادية");
 } else if (SC === "asia") {
   // كأس آسيا: بطاقة العد التنازلي تمشي مع التاريخ وتختفي بعد النهائي، وزرها يفتح غرفة الدخيل على الفئة، وتلعب كلمة منها
   const { WORDS } = await import(path.join(HERE, "../../content.js"));

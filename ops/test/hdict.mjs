@@ -9,11 +9,16 @@ const MUST = [
   [1, "رخمة"], [1, "الوبر"], [1, "يرقة"], [1, "غزلان"], [1, "مهر"], [1, "كوبرا"], [1, "ابل"], [1, "لبوة"],
   [2, "يوسفي"], [2, "الباذنجان"], [2, "طرثوث"], [2, "غضا"], [2, "حبحب"], [2, "فقع"], [2, "وسمة"], [2, "أراك"],
   [3, "غترة"], [3, "قبعة"], [3, "زولية"], [3, "مبخرة"], [3, "ولاعة"], [3, "صينية"], [3, "طفاية"], [3, "يويو"],
-  [1, "أسد"], [2, "تفاح"], [3, "كرسي"], [0, "باسل"]];
-const NOT = [[1, "كرسي"], [3, "أسد"], [2, "سيارة"]];
+  [1, "أسد"], [2, "تفاح"], [3, "كرسي"], [0, "باسل"],
+  [0, "إلياس"], [0, "آلاء"], [4, "ألمانيا"], [4, "السعودية"], [4, "الولايات المتحدة"], [4, "مكة المكرمة"], [4, "وادي الدواسر"], [4, "أبها"], [4, "طائف"], [4, "كوريا الجنوبية"], [4, "ينبع"], [4, "الإمارات"],
+  [5, "كبسة"], [5, "أم علي"], [5, "ورق عنب"], [5, "هوت دوق"], [5, "الجريش"], [5, "لقيمات"], [5, "شاهي"], [5, "قرصان"], [5, "يغمش"]];
+const NOT = [[1, "كرسي"], [3, "أسد"], [2, "سيارة"], [4, "كبسة"], [5, "الرياض"]];
 let bad = [];
-for (const [ci, w] of MUST) if (!inDict(ci, w) || !startsWithLetter(w, w.replace(/^ال/, "")[0].replace(/[أإآ]/, "ا"))) bad.push(C.HCATS[ci] + ":" + w);
-for (const [ci, w] of NOT) if (inDict(ci, w)) bad.push("انقبلت غلط " + C.HCATS[ci] + ":" + w);
-console.log(C.HCATS.map((c, i) => c + " " + C.HDICT[i].split(" ").length).join(" · "));
+for (const [ci, w] of MUST) if (!inDict(ci, w) || !startsWithLetter(w, w.replace(/[أإآ]/g, "ا").replace(/^ال(?!مانيا|ياس|اء)/, "")[0])) bad.push([...C.HCATS, ...C.HX][ci] + ":" + w);
+for (const [ci, w] of NOT) if (inDict(ci, w)) bad.push("انقبلت غلط " + [...C.HCATS, ...C.HX][ci] + ":" + w);
+if (startsWithLetter("التفاح", "ا") || startsWithLetter("ألمانيا", "م")) bad.push("حرف البداية غلط");
+if (C.HDICT.length !== C.HCATS.length + C.HX.length) bad.push("عدد القواميس");
+for (const i of [4, 5]) for (const l of C.LETTERS) if (C.HDICT[i].split(" ").filter(w => w[0] === l).length < 4) bad.push("حرف قليل " + i + l);
+console.log([...C.HCATS, ...C.HX].map((c, i) => c + " " + C.HDICT[i].split(" ").length).join(" · "));
 console.log(bad.length ? "❌ " + bad.join("، ") : "✅ كل الكلمات تمام");
 process.exit(bad.length ? 1 : 0);

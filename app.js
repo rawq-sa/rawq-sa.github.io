@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=54";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=55";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -1284,11 +1284,24 @@ async function revealMost() {
 }
 // ---- إنسان حيوان نبات جماد أونلاين ----
 const HHNJ_SECS = 90;
+// الفئات الزايدة (بلاد، أكلة): اختيار المضيف محفوظ بجواله، وينكتب في room.hx لما تبدأ الجولة بس لو فيه زايدة.
+// رقم الفئة ثابت = مكانها في القاموس (٤ بلاد، ٥ أكلة) حتى لو الثانية مو مختارة
+const HALL = [...HCATS, ...HX];
+const hxClean = x => (Array.isArray(x) ? HX.map((_, i) => HCATS.length + i).filter(i => x.includes(i)) : []);
+const hxMine = () => hxClean(store.get("hhnjX", []));
+const hIdx = x => [...HCATS.keys(), ...hxClean(x)];
+const hLen = x => Math.max(...hIdx(x)) + 1;
+const hSecs = x => HHNJ_SECS + 15 * hxClean(x).length;
+const hxField = () => { const x = hxMine(); return `<div class="field"><span class="label">فئات زيادة</span><div class="chips">${HX.map((c, i) => `<button type="button" class="chip" data-hx="${HCATS.length + i}" aria-pressed="${x.includes(HCATS.length + i)}">${c}</button>`).join("")}</div>
+  <p class="hint">${x.length ? "تنضاف مع الأربع الأساسية، والوقت يزيد معها." : "تبونها أصعب؟ زيدوا «بلاد» (دول ومدن) أو «أكلة»."}</p></div>`; };
+const bindHx = () => onAll("[data-hx]", b => { const i = Number(b.dataset.hx), x = hxMine(); store.set("hhnjX", x.includes(i) ? x.filter(k => k !== i) : hxClean([...x, i])); render(false); });
 const normAr = t => String(t || "").trim()
   .replace(/[\u064B-\u0652\u0640]/g, "")
   .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
   .replace(/\s+/g, " ").toLowerCase();
-const stripAl = t => t.replace(/^ال(?=..)/, "");
+// كلمات الـ«ال» فيها من أصلها مو للتعريف (ألمانيا ما تصير «مانيا»)
+const AL_ORIG = new Set(["المانيا", "البانيا", "الماس", "الماسه", "الياس", "الاء", "الين", "الهام"]);
+const stripAl = t => AL_ORIG.has(t) ? t : t.replace(/^ال(?=..)/, "");
 function startsWithLetter(word, letter) {
   const w = stripAl(normAr(word)), l = normAr(letter);
   return !!w && w.charAt(0) === l;
@@ -1318,12 +1331,15 @@ async function startHhnj() {
   const letter = pick(left);
   used = [...used, letter];
   const names = {}; ps.forEach(u => names[u] = pname(u));
-  await setRoom({ game: "hhnj", phase: "hq", round: (room.round || 0) + 1, letter, usedLetters: used, deadline: Date.now() + HHNJ_SECS * 1000, roundPlayers: ps, names, result: null });
+  const hx = hxMine(), upd = x => ({ game: "hhnj", phase: "hq", round: (room.round || 0) + 1, letter, usedLetters: used, deadline: Date.now() + hSecs(x) * 1000, roundPlayers: ps, names, result: null, ...(x.length || room.hx ? { hx: x } : {}) });
+  // لو السيرفر ما قبل الحقل الجديد نبدأ بالأربع العادية بدل ما تعلّق
+  if (hx.length) { try { return await updateDoc(roomRef(), upd(hx)); } catch (e) { console.warn("hx", e); } }
+  await setRoom(upd([]));
 }
 function hhnjScore(rows, letter, rej, acc = {}) {
-  const out = {};
+  const out = {}, zeros = () => Array(hLen(room.hx)).fill(0);
   const uids = Object.keys(rows);
-  HCATS.forEach((_, ci) => {
+  hIdx(room.hx).forEach(ci => {
     const seen = {};
     uids.forEach(u => {
       const a = rows[u].a[ci] || "";
@@ -1331,7 +1347,7 @@ function hhnjScore(rows, letter, rej, acc = {}) {
       const k = stripAl(normAr(a)); seen[k] = (seen[k] || 0) + 1;
     });
     uids.forEach(u => {
-      out[u] = out[u] || { a: rows[u].a, p: [], nd: [], total: 0 };
+      out[u] = out[u] || { a: rows[u].a, p: zeros(), nd: zeros(), total: 0 };
       const a = rows[u].a[ci] || "";
       let p = 0;
       if (hAnsOk(u, ci, a, letter, rej, acc)) p = seen[stripAl(normAr(a))] > 1 ? 5 : 10;
@@ -1350,8 +1366,8 @@ async function revealHhnj() {
   try {
     const snap = await getDocs(collection(db, "rooms", roomCode, "answers"));
     const ps = roundPlayers(), rows = {};
-    ps.forEach(u => rows[u] = { a: ["", "", "", ""] });
-    snap.forEach(d => { const v = d.data(); if (v.round === room.round && rows[d.id]) rows[d.id] = { a: (v.a || []).slice(0, 4).map(x => String(x || "").slice(0, 40)) }; });
+    ps.forEach(u => rows[u] = { a: Array(hLen(room.hx)).fill("") });
+    snap.forEach(d => { const v = d.data(); if (v.round === room.round && rows[d.id]) rows[d.id] = { a: rows[d.id].a.map((_, i) => String(v.a?.[i] || "").slice(0, 40)) }; });
     const scored = hhnjScore(rows, room.letter, {});
     const scores = { ...(room.scores || {}) }, applied = {};
     Object.entries(scored).forEach(([u, r]) => { scores[u] = (scores[u] || 0) + r.total; applied[u] = r.total; });
@@ -1377,8 +1393,9 @@ async function toggleReject(u, ci) {
 }
 async function submitHhnj(done) {
   const keep = ui.hAns?.k === hKey() ? ui.hAns.a : [];
-  const a = [0, 1, 2, 3].map(i => { const el = document.getElementById("h" + i); return String((el ? el.value : keep[i]) || "").trim().slice(0, 40); });
-  try { await setDoc(doc(db, "rooms", roomCode, "answers", me.uid), { round: room.round, a, done: !!done }); }
+  const a = Array.from({ length: hLen(room.hx) }, (_, i) => { const el = document.getElementById("h" + i); return String((el ? el.value : keep[i]) || "").trim().slice(0, 40); });
+  const ref = doc(db, "rooms", roomCode, "answers", me.uid), round = room.round, put = a => setDoc(ref, { round, a, done: !!done });
+  try { await put(a).catch(e => { if (a.length <= HCATS.length) throw e; return put(a.slice(0, HCATS.length)); }); }
   catch (e) { console.error(e); if (done) toast("ما انرسلت أجوبتك، جرّب مرة ثانية"); }
 }
 
@@ -6081,7 +6098,7 @@ function hhnjTick() {
   if (screen !== "room" || room?.phase !== "hq") { clearInterval(ui.hTimer); ui.hTimer = null; return; }
   const ms = room.deadline - Date.now(), left = Math.max(0, Math.ceil(ms / 1000));
   const bar = document.getElementById("hBar"), lt = document.getElementById("hLeft");
-  if (bar) bar.style.transform = `scaleX(${Math.max(0, ms) / (HHNJ_SECS * 1000)})`;
+  if (bar) bar.style.transform = `scaleX(${Math.max(0, ms) / (hSecs(room.hx) * 1000)})`;
   if (lt) lt.textContent = left ? `باقي ${ar(left)} ثانية` : "خلص الوقت!";
   if (!left && ui.hDoneRound !== hKey() && roundPlayers().includes(me.uid)) { ui.hDoneRound = hKey(); submitHhnj(true).then(() => render(false)); }
   const stopped = ui.hStop?.k === hKey() && Date.now() - ui.hStop.at > 4000;
@@ -6164,7 +6181,7 @@ const ROOM_VIEWS = {
     const botOut = !BOT_MAX[room.game] && hasBots(), nPlay = botOut ? ps.filter(u => !isBot(u)).length : n;
     const gks = Object.keys(GAMES), gOk = k => !((k === "uno" && n > 8) || (k === "jak" && n > 4) || (k === "dom" && n > 4) || (k === "bal" && n > 4) || (k === "qad" && n > 8));
     const gStep = d => { let i = gks.indexOf(room.game); for (let t = 0; t < gks.length; t++) { i = (i + d + gks.length) % gks.length; if (gOk(gks[i])) return gks[i]; } return room.game; };
-    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "dom" ? "٢ أو ٤ لاعبين (الأربعة فريقين، شريكك قدامك). أول فريق يوصل ١٠١ يفوز" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : CATALOG.find(c => c.id === room.game)?.desc || "";
+    const gDesc = room.game === "uno" ? "من ٢ إلى ٨ لاعبين" : room.game === "jak" ? "٢ أو ٤ لاعبين (الأربعة فريقين)" : room.game === "dom" ? "٢ أو ٤ لاعبين (الأربعة فريقين، شريكك قدامك). أول فريق يوصل ١٠١ يفوز" : room.game === "bal" ? "٤ لاعبين بالضبط (فريقين)" : room.game === "qad" ? "من ٤ إلى ٨ لاعبين. كل واحد معه شخصية سرية، وواحد منكم هو المذنب." : (CATALOG.find(c => c.id === room.game)?.desc || "") + (room.game === "hhnj" && host ? (hxMine().length ? ` ومعها: ${hxMine().map(i => HALL[i]).join(" و")}.` : " وتقدر تزيد «بلاد» و«أكلة» من الإعدادات.") : "");
     const gameSettings = room.game === "kal" ? (() => { const tm = kTeamsNow(); return `
         <div class="field"><span class="label">عدد الكلمات</span><div class="chips">${[10, 15, 20].map(v => `<button class="chip" data-kw="${v}" aria-pressed="${(room.kWords || 10) === v}">${ar(v)}</button>`).join("")}</div></div>
         <div class="field"><span class="label">وقت كل دور</span><div class="chips">${[10, 15, 20, 30].map(v => `<button class="chip" data-ks="${v}" aria-pressed="${(room.kSecs || 15) === v}">${ar(v)} ثانية</button>`).join("")}</div></div>
@@ -6175,7 +6192,7 @@ const ROOM_VIEWS = {
         <div class="field"><span class="label">عدد الدخلاء</span><div class="chips">
           <button class="chip" data-imps="1" aria-pressed="${room.imps !== 2 || n < 7}">واحد</button>
           <button class="chip" data-imps="2" aria-pressed="${room.imps === 2 && n >= 7}" ${n < 7 ? "disabled" : ""}>اثنين</button></div>
-          ${n < 7 ? `<p class="hint">دخيلين يحتاجون ٧ لاعبين أو أكثر.</p>` : ""}</div>` : "";
+          ${n < 7 ? `<p class="hint">دخيلين يحتاجون ٧ لاعبين أو أكثر.</p>` : ""}</div>` : room.game === "hhnj" ? hxField() : "";
     V.innerHTML = `<section class="lob">
       <div class="lob-code"><span class="lob-lbl">كود الغرفة</span><button class="lob-pill" id="copyLink" dir="ltr" aria-label="انسخ الرابط">${esc(roomCode)}</button>
         <button class="lob-share" id="shareInv">${ICONS.share || "📤"} مشاركة</button></div>
@@ -6223,7 +6240,7 @@ const ROOM_VIEWS = {
     onAll("[data-kw]", b => setRoom({ kWords: Number(b.dataset.kw) }));
     onAll("[data-ks]", b => setRoom({ kSecs: Number(b.dataset.ks) }));
     onAll("[data-kt]", b => { const tm = kTeamsNow(), u = b.dataset.kt; tm[u] = tm[u] === "r" ? "b" : "r"; setRoom({ kTeams: tm }); });
-    bindHid();
+    bindHid(); bindHx();
     onAll("[data-imps]", b => setRoom({ imps: Number(b.dataset.imps) }));
     on("start", "click", async e => { const b = e.currentTarget; if (hasBots() && !BOT_MAX[room.game]) { b.disabled = true; if (!await dropBots()) { b.disabled = false; return; } } ({ most: startMost, hhnj: startHhnj, uno: startUno, jak: startJak, dom: startDom, bal: startBal, who: startWho, tf: startTf, draw: startDraw, kal: startKal, qad: startQad }[room.game] || startImp)(); });
   },
@@ -6352,17 +6369,17 @@ const ROOM_VIEWS = {
     const inRound = ps.includes(me.uid);
     V.innerHTML = `<section>${statusBar()}
       <div class="hletter pop"><span class="eyebrow">الحرف</span><span class="hl">${esc(room.letter)}</span>
-        <div class="timer" aria-hidden="true"><i id="hBar" style="transform:scaleX(${left / HHNJ_SECS})"></i></div>
+        <div class="timer" aria-hidden="true"><i id="hBar" style="transform:scaleX(${left / hSecs(room.hx)})"></i></div>
         <span class="hint" id="hLeft">باقي ${ar(left)} ثانية</span></div>
       ${inRound ? `<form class="hform" id="hF" autocomplete="off">
-        ${HCATS.map((c, i) => `<label class="hrow"><span>${c}</span><input class="txt" id="h${i}" maxlength="40" ${mineDone || !left ? "disabled" : ""} placeholder="${esc(room.letter)}…"></label>`).join("")}
+        ${hIdx(room.hx).map(i => `<label class="hrow"><span>${HALL[i]}</span><input class="txt" id="h${i}" maxlength="40" ${mineDone || !left ? "disabled" : ""} placeholder="${esc(room.letter)}…"></label>`).join("")}
         <button class="btn" id="hDone" ${mineDone || !left ? "disabled" : ""}>${mineDone ? "انرسلت ✓ ننتظر الباقين" : "خلصت ✋"}</button>
       </form>` : `<p class="hint">انتظر الجولة الجاية.</p>`}
       <p class="hint center">${ui.hDoneCount ? "✋ واحد خلّص! النتيجة تنكشف الحين…" : "أول واحد يخلص يوقّف الكل ✋"}</p>
       <div class="foot">${isHost() ? `<button class="btn ghost" id="hNow">اكشف الأجوبة الحين</button>` : ""}${leaveBtn()}</div></section>`;
     if (ui.hAns && ui.hAns.k === hKey()) ui.hAns.a.forEach((v, i) => { const el = document.getElementById("h" + i); if (el && !el.value) el.value = v; });
     V.querySelectorAll(".hrow input").forEach(inp => inp.addEventListener("input", () => {
-      ui.hAns = { k: hKey(), a: [0, 1, 2, 3].map(i => document.getElementById("h" + i).value) };
+      ui.hAns = { k: hKey(), a: Array.from({ length: hLen(room.hx) }, (_, i) => document.getElementById("h" + i)?.value || "") };
       clearTimeout(ui.hDraftT); ui.hDraftT = setTimeout(() => { if (room?.phase === "hq" && ui.hDoneRound !== hKey()) submitHhnj(false); }, 1500);
     }));
     on("hF", "submit", async e => { e.preventDefault(); ui.hDoneRound = hKey(); await submitHhnj(true); render(false); });
@@ -6380,8 +6397,8 @@ const ROOM_VIEWS = {
       ${isHost() ? `<p class="hint">اضغط على أي جواب: لو صح وتبي تلغيه يصير صفر، ولو الكلمة صح بس القاموس ما يعرفها اضغطها عشان تنقبل.</p>` : ""}
       <div class="htable">${ids.map(u => `<div class="hcard ${rows[u].win ? "win" : ""}">
         <div class="hc-top">${avatar(pname(u), prof(u)?.photo, 32)}<span class="nm" dir="ltr">${at(pname(u))}</span>${rows[u].win ? `<span class="hc-crown" aria-label="فايز">👑</span>` : ""}<span class="hc-tot">+${ar(rows[u].total)}</span></div>
-        <div class="hc-ans">${HCATS.map((c, i) => {
-          const a = rows[u].a[i] || "", p = rows[u].p[i] || 0, x = rej[u + "_" + i], nd = rows[u].nd?.[i], ok = acc[u + "_" + i];
+        <div class="hc-ans">${hIdx(room.hx).map(i => {
+          const c = HALL[i], a = rows[u].a[i] || "", p = rows[u].p[i] || 0, x = rej[u + "_" + i], nd = rows[u].nd?.[i], ok = acc[u + "_" + i];
           return `<button class="ha ${x ? "rej" : nd ? "nd" : p === 10 ? "p10" : p === 5 ? "p5" : "p0"}" ${isHost() && a ? `data-rej="${esc(u)}|${i}"` : "disabled"}>
             <span class="ha-c">${c}</span><span class="ha-a">${a ? esc(a) : "—"}</span><span class="ha-p">${nd ? "❓" : ok && p ? "✓" + ar(p) : ar(p)}</span></button>`;
         }).join("")}</div></div>`).join("")}</div>
@@ -7293,16 +7310,18 @@ VIEWS["l-hhnj"] = () => {
     if (!left.length) { left = LETTERS.filter(l => l !== L.lastLetter); L.usedLetters = []; }
     L.letter = pick(left); L.lastLetter = L.letter; L.usedLetters.push(L.letter);
   }
-  const SECS = 60;
+  const hx = hxMine(), SECS = 60 + 10 * hx.length;
   V.innerHTML = `<section>
     <div class="hletter pop"><span class="eyebrow">الحرف</span><span class="hl">${esc(L.letter)}</span>
       <div class="timer" aria-hidden="true"><i id="bar"></i></div><span class="count" id="sec">${ar(SECS)}</span></div>
-    <div class="hcats">${HCATS.map(c => `<span>${c}</span>`).join("")}</div>
-    <p class="hint center">كل واحد يكتب بورقته أربع كلمات تبدأ بالحرف. ١٠ نقاط للجواب اللي محد كتبه، و٥ لو تكرر.</p>
+    <div class="hcats">${hIdx(hx).map(i => `<span>${HALL[i]}</span>`).join("")}</div>
+    <p class="hint center">كل واحد يكتب بورقته ${["أربع", "خمس", "ست"][hx.length]} كلمات تبدأ بالحرف. ١٠ نقاط للجواب اللي محد كتبه، و٥ لو تكرر.</p>
+    <div id="hxF">${hxField()}</div>
     <div class="foot" id="ff"><button class="btn" id="go">ابدأ الوقت</button><button class="btn ghost" id="nl">حرف ثاني</button></div></section>`;
+  bindHx();
   on("nl", "click", () => { stopLocalTimers(); L.letter = null; render(true); });
   on("go", "click", () => {
-    document.getElementById("go").disabled = true;
+    document.getElementById("go").disabled = true; document.getElementById("hxF").hidden = true;
     const t0 = performance.now(), dur = SECS * 1000;
     const tick = now => {
       const left = Math.max(0, dur - (now - t0));
