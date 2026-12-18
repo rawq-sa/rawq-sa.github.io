@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=55";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=56";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -1300,8 +1300,10 @@ const normAr = t => String(t || "").trim()
   .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
   .replace(/\s+/g, " ").toLowerCase();
 // كلمات الـ«ال» فيها من أصلها مو للتعريف (ألمانيا ما تصير «مانيا»)
-const AL_ORIG = new Set(["المانيا", "البانيا", "الماس", "الماسه", "الياس", "الاء", "الين", "الهام"]);
-const stripAl = t => AL_ORIG.has(t) ? t : t.replace(/^ال(?=..)/, "");
+const AL_ORIG = new Set(["المانيا", "البانيا", "الماس", "الماسه", "الياس", "الاء", "الين", "الهام", "الطاف", "الفت", "الحان", "الينا", "اليسا", "الباكا", "الوفيرا",
+  "اله", "الات", "العاب", "الوان", "الواح", "الياف", "المنيوم", "المونيوم", "الكترونيات", "الهحاسبه", "الهتصوير", "الهخياطه", "الهكاتبه"]);
+// نشيك أول كلمة بس: «آلة حاسبة» و«ألعاب أطفال»
+const stripAl = t => AL_ORIG.has(t.split(" ")[0]) ? t : t.replace(/^ال(?=..)/, "");
 function startsWithLetter(word, letter) {
   const w = stripAl(normAr(word)), l = normAr(letter);
   return !!w && w.charAt(0) === l;

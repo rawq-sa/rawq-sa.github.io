@@ -17,6 +17,10 @@ let bad = [];
 for (const [ci, w] of MUST) if (!inDict(ci, w) || !startsWithLetter(w, w.replace(/[أإآ]/g, "ا").replace(/^ال(?!مانيا|ياس|اء)/, "")[0])) bad.push([...C.HCATS, ...C.HX][ci] + ":" + w);
 for (const [ci, w] of NOT) if (inDict(ci, w)) bad.push("انقبلت غلط " + [...C.HCATS, ...C.HX][ci] + ":" + w);
 if (startsWithLetter("التفاح", "ا") || startsWithLetter("ألمانيا", "م")) bad.push("حرف البداية غلط");
+// «ال» من أصل الكلمة: لازم تنقبل بحرف الألف وتنعرف بالقاموس، وكلمة التعريف ما تنحسب ألف
+for (const [ci, w] of [[3, "ألعاب"], [3, "العاب"], [3, "ألوان"], [3, "ألمنيوم"], [3, "آلة حاسبة"], [3, "آلة تصوير"], [3, "آلات"], [3, "ألواح"], [0, "ألطاف"], [0, "ألفت"], [0, "ألحان"], [1, "ألباكا"], [2, "ألوفيرا"]])
+  if (!inDict(ci, w) || !startsWithLetter(w, "ا")) bad.push("ال من أصلها:" + w);
+if (!startsWithLetter("آلة خياطة", "ا") || startsWithLetter("العلبة", "ا") || !startsWithLetter("البومة", "ب") || !startsWithLetter("الواحة", "و")) bad.push("حرف البداية غلط مع ال");
 if (C.HDICT.length !== C.HCATS.length + C.HX.length) bad.push("عدد القواميس");
 for (const i of [4, 5]) for (const l of C.LETTERS) if (C.HDICT[i].split(" ").filter(w => w[0] === l).length < 4) bad.push("حرف قليل " + i + l);
 console.log([...C.HCATS, ...C.HX].map((c, i) => c + " " + C.HDICT[i].split(" ").length).join(" · "));

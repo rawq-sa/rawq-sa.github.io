@@ -48,3 +48,4 @@
 - ٢٠٢٦-١٢-١٥: ترتيب النشر ما تغيّر: post-games-1 ثم five-1 ثم dakheel-word-1 ثم most-lastpiece-1.
 - ٢٠٢٦-١٢-١٦: ترتيب النشر ما تغيّر: post-games-1 أول، وبعده five-1 و dakheel-word-1 و most-lastpiece-1.
 - ٢٠٢٦-١٢-١٧: ترتيب النشر ما تغيّر: post-games-1، five-1، dakheel-word-1، most-lastpiece-1.
+- ٢٠٢٦-١٢-١٨: ترتيب النشر ما تغيّر: post-games-1 أول. ورمضان يبدأ بعده من أول فبراير.
