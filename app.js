@@ -7138,7 +7138,7 @@ VIEWS.local = () => {
       <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي.</span></button>
       <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك، والباقين يأشرون: صادق ولا يكذب؟</span></button>
       <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وخمّنوا مين كاتبه، وبالنقاط.</span></button>
-      <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.</span></button>
+      <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. صوّتوا واكشفوه قبل ما يخمّن الكلمة.</span></button>
       <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، الكل يأشر على واحد، وآخر السهرة تطلع ألقابكم.</span></button>
       <button class="mode" id="m3"><span class="glyph">${ICONS.five}</span><b>خمسة بعشر</b><span>اذكر خمسة أشياء من الفئة خلال عشر ثواني.</span></button>
       <button class="mode" id="m4"><span class="glyph">${ICONS.hhnj}</span><b>إنسان حيوان نبات جماد</b><span>حرف ومؤقت واكتبوا بالورقة، والنقاط تنحسب هنا.</span></button>
@@ -7234,33 +7234,73 @@ VIEWS["l-pass"] = () => {
   const reveal = () => { r.shown = true; render(true); };
   on("pc", "click", reveal);
   on("pc", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); reveal(); } });
-  on("nx", "click", () => { r.i++; r.shown = false; if (r.i < L.count) render(true); else { r.stage = "play"; r.scored = false; go("l-play"); } });
+  on("nx", "click", () => { r.i++; r.shown = false; if (r.i < L.count) render(true); else { r.stage = "play"; go("l-play"); } });
 };
+// خيارات تخمين الدخيل: الكلمة ومعها ٧ من نفس الفئة (لين ٣ منها قريبة من الكلمة عشان ما تصير سهلة)
+function lImpOpts(r) {
+  const k = w => myKey(w).split(" ").map(x => x.replace(/^ال(?=..)/, "")).join(" "), out = [r.word], seen = new Set([k(r.word), ...(r.word2 ? [k(r.word2)] : [])]);
+  const add = (list, n) => { for (const w of shuffle([...list])) { if (n <= 0) break; if (seen.has(k(w))) continue; seen.add(k(w)); out.push(w); n--; } };
+  const all = r.cat === MYCAT ? myWords() : WORDS[r.cat] || [];
+  add(r.cat === MYCAT ? [] : ((IMPSIM[r.cat] || "").split("|").map(g => g.split(",")).find(g => g.includes(r.word)) || []).filter(w => all.includes(w)), 3);
+  add(all, 8 - out.length);
+  return shuffle(out);
+}
+// بعد الأسئلة: عد تنازلي والكل يأشر ← يختارون مين أخذ أكثر أصوات ← طبول ← الكشف والنقاط لحالها ← الدخيل يخمّن من ٨ كلمات.
+// النقاط نفس الأونلاين: مسكوه +١ لكل واحد غير الدخيل، نجا (أو تعادلت الأصوات) +٢ للدخيل، وتخمينه الصح +١
 VIEWS["l-play"] = () => {
-  const r = L.round;
+  const r = L.round; if (!r) return go("l-imp");
+  const ids = [...r.imps].sort((a, b) => a - b), many = ids.length > 1;
+  stopLocalTimers();
   if (r.stage === "play") {
     V.innerHTML = `<section><div class="card pop"><span class="eyebrow">يبدأ الأسئلة</span><span class="big">${esc(lname(r.starter))}</span>
       <span class="hint">كل واحد يسأل اللي بعده سؤال عن الكلمة بدون ما يفضحها. ${r.word2 ? "انتبهوا: الدخيل نفسه ما يدري إنه الدخيل 🎭" : ""} بعدها صوّتوا على الدخيل.</span></div>
       ${impQBox(r.q)}
-      <div class="foot"><button class="btn danger" id="rv">صوّتنا، اكشف الدخيل</button><button class="btn ghost" id="ag">جولة جديدة</button></div></section>`;
+      <div class="foot"><button class="btn danger" id="rv">خلصنا الأسئلة، صوّتوا ☝️</button><button class="btn ghost" id="ag">جولة جديدة</button></div></section>`;
     on("impQ", "click", () => { r.q = impQNext(); });
-    on("rv", "click", e => { if (!confirmTap(e.currentTarget, "متأكدين؟ اضغط مرة ثانية")) return; r.stage = "result"; render(true); });
-    on("ag", "click", lNewRound);
+    on("rv", "click", () => { r.stage = "count"; r.vote = null; render(true); window.scrollTo(0, 0); });
+    on("ag", "click", e => { if (confirmTap(e.currentTarget, "تبدأون كلمة جديدة؟ اضغط مرة ثانية")) lNewRound(); });
     return;
   }
-  const ids = [...r.imps].sort((a, b) => a - b);
-  V.innerHTML = `<section><div class="card imposter pop"><span class="eyebrow">${ids.length > 1 ? "الدخلاء" : "الدخيل"}</span>
-    <span class="big">${ids.map(k => esc(lname(k))).join(" و ")}</span><span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · خمّنها ✓" : ""}` : "الكلمة مخفية لين يخمّن الدخيل 🤔"}</span></div>
-    <div class="foot"><p class="hint center">وش صار في التصويت؟</p>
-    <div class="row"><button class="btn good" id="c" ${r.scored ? "disabled" : ""}>مسكناه</button><button class="btn danger" id="e" ${r.scored ? "disabled" : ""}>نجا منّا</button></div>
-    ${r.wordShown ? "" : `<p class="hint center">الدخيل يقول وش يتوقع الكلمة:</p>
-    <div class="row"><button class="btn ghost" id="g">خمّن صح (+١)</button><button class="btn ghost" id="gn">خمّن غلط</button></div>`}
-    <button class="btn ghost" id="ag">جولة جديدة</button>${r.scored || r.guessed ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
+  if (r.stage === "count") {
+    let n = 3;
+    V.innerHTML = `<section><div class="card prompt pop"><span class="eyebrow">على العد الكل يأشر على الدخيل</span><span class="count" id="cnt">${ar(n)}</span><span class="hint">كل واحد يختار بقلبه، ولا تغيّرون رايكم ☝️</span></div></section>`;
+    L.timer = setInterval(() => { n--; const c = document.getElementById("cnt"); if (!c) return stopLocalTimers();
+      if (n > 0) c.textContent = ar(n); else { stopLocalTimers(); r.stage = "vote"; render(true); } }, 800);
+    return;
+  }
+  if (r.stage === "vote") {
+    V.innerHTML = `<section><div class="card prompt lw-q"><span class="eyebrow">أشّروا! ☝️</span><span class="mid">مين أخذ أكثر أصوات؟</span></div>
+      <div class="field lt-pick"><div class="chips">${Array.from({ length: L.count }, (_, i) => `<button class="chip" data-iv="${i}" aria-pressed="${r.vote === i}">${esc(lname(i))}</button>`).join("")}<button class="chip" data-iv="-1" aria-pressed="${r.vote === -1}">تعادلت الأصوات 🤝</button></div>
+      <p class="hint center">لو تعادلت الأصوات ينجو الدخيل. تقدرون تعيدون التصويت.</p></div>
+      <div class="foot"><button class="btn danger" id="op" ${r.vote == null ? "disabled" : ""}>اكشف الدخيل</button><button class="btn ghost" id="rc">عيدوا التصويت</button><button class="btn ghost" id="bk">رجوع للأسئلة</button></div></section>`;
+    onAll("[data-iv]", b => { r.vote = +b.dataset.iv; V.querySelectorAll("[data-iv]").forEach(x => x.setAttribute("aria-pressed", x === b)); document.getElementById("op").disabled = false; });
+    on("rc", "click", () => { r.stage = "count"; r.vote = null; render(true); });
+    on("bk", "click", () => { r.stage = "play"; render(true); });
+    on("op", "click", () => { if (r.vote == null) return; r.stage = "drum"; sfx("drum"); render(true); window.scrollTo(0, 0); });
+    return;
+  }
+  if (r.stage === "drum") {
+    V.innerHTML = `<section><div class="card prompt qdrum"><span class="eyebrow">${r.vote < 0 ? "تعادلت الأصوات…" : `صوّتوا على ${esc(lname(r.vote))}…`}</span><span class="big" aria-hidden="true">🥁</span><span class="hint">${r.vote < 0 ? "ومين كان الدخيل؟" : "دخيل ولا بريء؟"}</span></div></section>`;
+    L.timer = setInterval(() => {
+      stopLocalTimers(); r.stage = "result";
+      if (!r.scored) {
+        r.scored = true; r.caught = r.imps.includes(r.vote); r.opts = lImpOpts(r);
+        if (r.caught) { for (let k = 0; k < L.count; k++) if (!r.imps.includes(k)) laddScore(k, 1); } else ids.forEach(k => laddScore(k, 2));
+      }
+      render(true); if (r.caught) sfx("win");
+    }, 1600);
+    return;
+  }
+  const pts = r.caught ? "+١ لكل واحد غير الدخيل" : `+٢ ${many ? "لكل دخيل" : "للدخيل"}`;
+  V.innerHTML = `<section><div class="card ${r.caught ? "safe" : "imposter"} pop li-res"><span class="eyebrow">${r.caught ? "مسكتوا الدخيل! 🕵️" : many ? "الدخلاء نجوا منكم! 😈" : "الدخيل نجا منكم! 😈"}</span>
+    <span class="big">${ids.map(k => esc(lname(k))).join(" و ")}</span><span class="hint">${!r.caught && r.vote >= 0 ? `ظلمتوا ${esc(lname(r.vote))} 😅 · ` : ""}${pts}${r.word2 ? `<br>كلمة الدخيل: <b>${esc(r.word2)}</b>` : ""}${r.wordShown ? `<br>${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>` : ""}</span></div>
+    <div class="field"><span class="label">${r.wordShown ? (r.guessed ? `خمّنها صح 👏 +١ ${many ? "لكل دخيل" : "للدخيل"}` : r.pick ? "ما عرفها 😂" : "ما خمّن") : `${many ? "الدخلاء يختارون" : "الدخيل يختار"}: وش ${r.word2 ? "كلمتهم" : "الكلمة"}؟ (+١ لو صح)`}</span>
+      <div class="li-opts">${r.opts.map((w, i) => `<button class="li-o ${r.wordShown ? (w === r.word ? "ok" : w === r.pick ? "no" : "") : ""}" data-io="${i}" ${r.wordShown ? "disabled" : ""}>${esc(w)}</button>`).join("")}</div></div>
+    <div class="foot">${r.wordShown ? `<button class="btn" id="ag">جولة جديدة</button><button class="btn ghost" id="ls">النقاط 🏆</button>` : `<button class="btn ghost" id="gn">ما يدري، اكشفوا الكلمة</button>`}</div></section>`;
+  // الخيارات تتأخر شوي عشان الضغطة الزايدة ما تختار عن الدخيل
+  if (!r.wordShown) { const at = Date.now(); onAll("[data-io]", b => { if (r.wordShown || Date.now() - at < 600) return; r.pick = r.opts[+b.dataset.io]; r.guessed = r.pick === r.word; r.wordShown = true; if (r.guessed) ids.forEach(k => laddScore(k, 1)); render(true); window.scrollTo(0, 0); }); }
+  on("gn", "click", () => { r.wordShown = true; render(true); window.scrollTo(0, 0); });
   on("ls", "click", () => go("l-scores"));
-  on("c", "click", () => { if (r.scored) return; for (let k = 0; k < L.count; k++) if (!r.imps.includes(k)) laddScore(k, 1); r.scored = true; toast("+١ لكل اللي مسكوه"); render(true); });
-  on("e", "click", () => { if (r.scored) return; ids.forEach(k => laddScore(k, 2)); r.scored = true; toast("+٢ للدخيل"); render(true); });
-  on("g", "click", () => { ids.forEach(k => laddScore(k, 1)); r.guessed = true; r.wordShown = true; toast("+١ للدخيل"); render(true); });
-  on("gn", "click", () => { r.wordShown = true; render(true); });
   on("ag", "click", lNewRound);
 };
 
