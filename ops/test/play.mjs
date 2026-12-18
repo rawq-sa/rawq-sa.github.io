@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو hx (إنسان حيوان: فئات زايدة بلاد وأكلة، أونلاين وبجوال واحد، ولو السيرفر رفض الحقل) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو titles (مين أكثر واحد بجوال واحد: ألقاب الشلة ورسالة الواتساب) أو hx (إنسان حيوان: فئات زايدة بلاد وأكلة، أونلاين وبجوال واحد، ولو السيرفر رفض الحقل) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -25,7 +25,7 @@ const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW 
 await ctx.addInitScript(([seed, uid, anon]) => {
   window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid };
   try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
-}, [SEED, UID, SC === "chal" || SC === "party"]);
+}, [SEED, UID, SC === "chal" || SC === "party" || SC === "titles"]);
 const ctxRoute = route => {
   const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
@@ -43,7 +43,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // نسكّر أي نافذة منبثقة (السلسلة، العروض…) عشان ما تغطي اللعبة
 const unsheet = () => page.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove()));
 
-await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : SC === "party" ? "?go=local&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
+await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : SC === "party" || SC === "titles" ? "?go=local&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
 await sleep(2500);
 await shot("01-home");
 
@@ -585,6 +585,32 @@ if (SC === "imp") {
   await page.click("#rv"); await page.click("#rv"); await sleep(300); if (await page.$("#ls")) errors.push("زر النقاط طلع قبل الحساب");
   await page.click("#c"); await sleep(300); await shot("07-imp"); await page.click("#ls"); await sleep(300);
   await page.click("#reset"); await page.click("#reset"); await sleep(300); if (await page.$("#lsWa")) errors.push("التصفير ما اشتغل");
+} else if (SC === "titles") {
+  // مين أكثر واحد بجوال واحد: عدّ، اختاروا مين أخذها، وآخر السهرة ألقاب ورسالة واتساب
+  const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };
+  const T = () => page.evaluate(() => JSON.parse(localStorage.getItem("jalsa:mostT") || "null")?.w || []);
+  const q = () => page.$eval(".card .mid", e => e.textContent.replace(/؟$/, ""));
+  const count = async () => { await page.click("#cb"); await page.waitForSelector("[data-lt]", { timeout: 5000 }); };
+  await unsheet(); await page.click("#m2"); await sleep(300); await shot("02-most");
+  ok(!(await page.$("#lt")) && !(await page.$("[data-lt]")), "قبل العد: ما فيه اختيار ولا ألقاب");
+  await page.click("#cb"); await sleep(300); await page.click("#nx"); await sleep(2800); ok(!(await page.$("[data-lt]")), "سؤال ثاني وسط العد يوقف العد");
+  await count(); await shot("03-noname");
+  const q0 = await q(); await page.click("#ltNm"); await sleep(200);
+  for (const [i, n] of ["سعد", "نورة <b>", "عبدالرحمن الع"].entries()) await page.fill("#ln" + i, n);
+  await page.click("#done"); await sleep(300); ok(await q() === q0 && !(await page.$("#ltNm")), "كتابة الأسماء ترجع لنفس السؤال");
+  await page.click('[data-lt="0"]'); await page.click('[data-lt="1"]'); await page.click('[data-lt="1"]'); await sleep(100);
+  ok(JSON.stringify(await T()) === JSON.stringify([{ i: 0, q: q0 }]), "الضغط مرة ثانية يشيل اللقب"); await shot("04-picked");
+  await page.click("#cb"); await page.waitForSelector("#cb:not([disabled])"); await sleep(100); ok((await T()).length === 1, "إعادة العد ما تكرر اللقب");
+  for (let k = 0; k < 7; k++) { await page.click("#nx"); await sleep(80); await count(); await page.click('[data-lt="0"]'); if (k < 3) await page.click('[data-lt="2"]'); if (k === 4) await page.click('[data-lt="4"]'); }
+  await page.click("#lt"); await sleep(300); await shot("05-titles"); await page.screenshot({ path: path.join(OUT, "05-full.png"), fullPage: true });
+  const names = await page.$$eval(".lt-p b", e => e.map(x => x.firstChild.textContent + "|" + x.querySelector("small").textContent)); console.log(names.join(" ، "));
+  ok(names[0] === "سعد|٨ ألقاب" && names[1] === "عبدالرحمن الع|٣ ألقاب" && names[2] === "اللاعب ٥|لقب واحد", "الترتيب والعدد");
+  await page.evaluate(() => { window.open = u => { window.__wa = u; return {}; }; }); await page.click("#ltWa");
+  const m = decodeURIComponent((await page.evaluate(() => window.__wa)).split("text=")[1]); console.log(m); ok(m.includes("*سعد*") && m.includes("و٣ ألقاب غيرها") && m.includes("?go=local"), "رسالة الواتساب");
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "ما فيه سكرول جانبي");
+  await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("jalsa:mostT")); t.at -= 13 * 3600e3; localStorage.setItem("jalsa:mostT", JSON.stringify(t)); });
+  await page.click("#more"); await sleep(200); await page.click("#nx"); await count(); await page.click('[data-lt="1"]'); ok((await T()).length === 1, "سهرة جديدة تبدأ من جديد");
+  await page.click("#lt"); await sleep(200); await page.click("#reset"); await page.click("#reset"); await sleep(300); ok(!(await page.$("#ltWa")) && !(await T()).length, "المسح"); await shot("06-empty");
 } else if (SC === "tasks") {
   // مهام اليوم: نثبّت الوقت على يوم معروف ونمشي جولات وهمية
   const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };

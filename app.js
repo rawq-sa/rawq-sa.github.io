@@ -447,7 +447,7 @@ const BACK = {
   email: "auth", forgot: () => (ui.emailMode = "login", "email"),
   local: () => me?.username ? "home" : (configured ? "auth" : "setup"),
   "l-players": "local", "l-imp": "local", "l-pass": "local", "l-play": "local",
-  "l-most": "local", "l-five": "local", "l-scores": "local",
+  "l-most": "local", "l-titles": "l-most", "l-five": "local", "l-scores": "local",
   gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-who": "local"
 };
 /* ================= الشريط السفلي (زجاجي) ================= */
@@ -7122,6 +7122,7 @@ function stopLocalTimers() { clearInterval(L.timer); L.timer = null; if (L.raf) 
 VIEWS.gjoin = viewGjoin;
 VIEWS.wait = viewWait;
 VIEWS.local = () => {
+  L.mostNames = false;
   V.innerHTML = `<section>
     <div><h2>بجوال واحد</h2><p class="lead">مرّروا الجوال بينكم وخلوا السوالف تبدأ.</p></div>
     <div class="players-card">
@@ -7136,7 +7137,7 @@ VIEWS.local = () => {
       <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك، والباقين يأشرون: صادق ولا يكذب؟</span></button>
       <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وبعدين خمّنوا مين كاتبه.</span></button>
       <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.</span></button>
-      <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، وعلى العد الكل يأشر على واحد.</span></button>
+      <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، الكل يأشر على واحد، وآخر السهرة تطلع ألقابكم.</span></button>
       <button class="mode" id="m3"><span class="glyph">${ICONS.five}</span><b>خمسة بعشر</b><span>اذكر خمسة أشياء من الفئة خلال عشر ثواني.</span></button>
       <button class="mode" id="m4"><span class="glyph">${ICONS.hhnj}</span><b>إنسان حيوان نبات جماد</b><span>حرف عشوائي ومؤقت. اكتبوا بالورقة والقلم.</span></button>
     </div>
@@ -7162,7 +7163,7 @@ VIEWS["l-players"] = () => {
   V.querySelectorAll(".name-list input").forEach((inp, i) => inp.addEventListener("input", () => { L.names[i] = inp.value; store.set("names", L.names); }));
   on("pm", "click", () => { L.count = Math.max(2, L.count - 1); store.set("players", L.count); render(true); });
   on("pp", "click", () => { L.count = Math.min(12, L.count + 1); store.set("players", L.count); render(true); });
-  on("done", "click", () => go("local"));
+  on("done", "click", () => go(L.mostNames ? "l-most" : "local"));
 };
 
 // نتيجة السهرة: المتعادلين بنفس المركز
@@ -7261,18 +7262,53 @@ VIEWS["l-play"] = () => {
   on("ag", "click", lNewRound);
 };
 
+// ألقاب الشلة: بعد «أشّروا!» يسجلون مين أخذها (أو أكثر من واحد لو تعادلوا). تنحفظ بالجوال بس، وسهرة جديدة (بعد ١٢ ساعة) تبدأ من جديد
+const LT_MS = 12 * 3600e3;
+const ltAll = () => { const t = store.get("mostT", null); return Array.isArray(t?.w) ? t : { at: 0, w: [] }; };
+const ltRows = () => { const w = ltAll().w; return Array.from({ length: L.count }, (_, i) => ({ i, q: w.filter(x => x.i === i).map(x => x.q) })).filter(r => r.q.length).sort((a, b) => b.q.length - a.q.length); };
+function ltToggle(i, q) {
+  let t = ltAll(); if (Date.now() - t.at > LT_MS) t = { at: 0, w: [] };
+  const had = t.w.some(x => x.i === i && x.q === q);
+  t.w = had ? t.w.filter(x => !(x.i === i && x.q === q)) : [...t.w, { i, q }].slice(-200);
+  t.at = Date.now(); store.set("mostT", t);
+}
+const ltN = n => n === 1 ? "لقب واحد" : n === 2 ? "لقبين" : n <= 10 ? ar(n) + " ألقاب" : ar(n) + " لقب";
+function ltShareText() {
+  const url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `👑 ألقاب شلتنا في روق\nمين أكثر واحد…\n\n${ltRows().map(r => `*${lname(r.i)}*\n${r.q.slice(-5).map(q => "▫️ " + q).join("\n")}${r.q.length > 5 ? `\n▫️ و${ltN(r.q.length - 5)} غيرها 😂` : ""}`).join("\n\n")}\n\nطلّعوا ألقاب شلتكم، بجوال واحد وبدون حساب:\n${url}`;
+}
 VIEWS["l-most"] = () => {
   if (!L.mostPrompt) L.mostPrompt = fresh("most", MOST);
-  V.innerHTML = `<section><div class="card prompt pop"><span class="eyebrow">مين أكثر واحد…</span><span class="mid">${esc(L.mostPrompt)}؟</span>
-    <span class="count" id="cnt" hidden></span></div>
-    <div class="foot"><button class="btn" id="cb">عدّ وأشّروا</button><button class="btn ghost" id="nx">سؤال ثاني</button></div></section>`;
-  on("nx", "click", () => { stopLocalTimers(); L.mostPrompt = null; render(true); });
+  const q = L.mostPrompt, done = L.mostDone === q, t = ltAll(), has = i => t.w.some(x => x.i === i && x.q === q), any = t.w.some(x => x.q === q);
+  const noNames = !L.names.slice(0, L.count).some(n => (n || "").trim());
+  V.innerHTML = `<section><div class="card prompt ${done ? "" : "pop"}"><span class="eyebrow">مين أكثر واحد…</span><span class="mid">${esc(q)}؟</span>
+    <span class="count" id="cnt" ${done ? "" : "hidden"}>${done ? "أشّروا!" : ""}</span></div>
+    ${done ? `<div class="field lt-pick"><span class="label">مين أخذها؟ (لو تعادلوا اختاروهم كلهم)</span><div class="chips">${Array.from({ length: L.count }, (_, i) => `<button class="chip" data-lt="${i}" aria-pressed="${has(i)}">${esc(lname(i))}</button>`).join("")}</div>
+      ${noNames ? `<button class="btn small ghost" id="ltNm">✏️ اكتبوا أسماءكم عشان تطلع في الألقاب</button>` : ""}</div>` : ""}
+    <div class="foot">${done ? `<button class="btn" id="nx">${any ? "السؤال الجاي" : "محد أخذها، السؤال الجاي"}</button><button class="btn ghost" id="cb">عيدوا العد</button>` : `<button class="btn" id="cb">عدّ وأشّروا</button><button class="btn ghost" id="nx">سؤال ثاني</button>`}
+    ${ltRows().length ? `<button class="btn ghost" id="lt">ألقاب الشلة 👑</button>` : ""}</div></section>`;
+  on("nx", "click", () => { stopLocalTimers(); L.mostPrompt = L.mostDone = null; render(true); });
+  on("lt", "click", () => go("l-titles"));
+  on("ltNm", "click", () => { L.mostNames = true; go("l-players"); });
+  onAll("[data-lt]", b => { ltToggle(+b.dataset.lt, q); render(true); });
   on("cb", "click", e => {
     const btn = e.currentTarget, cnt = document.getElementById("cnt");
     let n = 3; cnt.hidden = false; cnt.textContent = ar(n); btn.disabled = true;
     stopLocalTimers();
-    L.timer = setInterval(() => { n--; if (n > 0) cnt.textContent = ar(n); else { stopLocalTimers(); cnt.textContent = "أشّروا!"; btn.disabled = false; } }, 800);
+    L.timer = setInterval(() => { n--; if (n > 0) cnt.textContent = ar(n); else { stopLocalTimers(); L.mostDone = q; render(true); } }, 800);
   });
+};
+VIEWS["l-titles"] = () => {
+  const rows = ltRows(), top = rows[0]?.q.length || 0, win = rows.filter(r => r.q.length === top), old = top > 0 && Date.now() - ltAll().at > LT_MS;
+  V.innerHTML = `<section><h2>ألقاب الشلة</h2>${top ? "" : `<p class="lead">ما فيه ألقاب لسا. العبوا «مين أكثر واحد؟» واختاروا مين أخذها.</p>`}
+    ${top ? `<div class="card word pop ls-win"><span class="eyebrow">أكثر واحد أخذ ألقاب 👑</span><span class="mid">${win.length > 3 ? `${ar(win.length)} لاعبين` : esc(lAnd(win.map(r => lname(r.i))))}</span><span class="hint">${ltN(top)}${win.length > 1 ? " لكل واحد" : ""}</span></div>` : ""}
+    ${old ? `<p class="hint center">هذي ألقاب من سهرة قبل. أول لقب جديد يبدأ سهرة جديدة.</p>` : ""}
+    <div class="lt-list">${rows.map(r => `<div class="lt-p"><b>${esc(lname(r.i))}<small>${ltN(r.q.length)}</small></b><ul>${r.q.map(q => `<li>${esc(q)}</li>`).join("")}</ul></div>`).join("")}</div>
+    ${top ? `<button class="lob-wa d-wa ls-wa" id="ltWa"><i>${ICO_WA}</i><span><b>أرسل الألقاب بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+    <div class="foot"><button class="btn" id="more">${top ? "كمّلوا الأسئلة" : "ابدأوا"}</button>${top ? `<button class="btn ghost" id="reset">امسح الألقاب</button>` : ""}</div></section>`;
+  on("more", "click", () => go("l-most"));
+  on("ltWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(ltShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
+  on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; store.set("mostT", null); toast("انمسحت الألقاب"); render(true); });
 };
 
 VIEWS["l-five"] = () => {
@@ -7795,7 +7831,7 @@ if (configured) {
   onSnapshot(doc(db, "config", "banner"), s => {
     promo = s.exists() ? s.data() : null; renderBanner(); if (screen === "home") render(false); if (screen === "admin") render(false);
   }, err);
-  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-who", "gjoin", "daily", "dold"]);
+  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-titles", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-who", "gjoin", "daily", "dold"]);
   nPushInit();
   onAuthStateChanged(auth, async user => {
     if (user?.isAnonymous && me?.guest && me.uid === user.uid) return; // ضيف داخل غرفة، لا نقطع عليه
