@@ -7135,7 +7135,7 @@ VIEWS.local = () => {
       <button class="mode" id="m5"><span class="glyph">${ICONS.kal}</span><b>كمّل الكلمة</b><span>فريقين أحمر وأزرق، وكل دور حرف أو الكلمة كاملة قبل يخلص الوقت.</span></button>
       <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي.</span></button>
       <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك، والباقين يأشرون: صادق ولا يكذب؟</span></button>
-      <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وبعدين خمّنوا مين كاتبه.</span></button>
+      <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وخمّنوا مين كاتبه، وبالنقاط.</span></button>
       <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. اكشفوه قبل ما يكشف الكلمة.</span></button>
       <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، الكل يأشر على واحد، وآخر السهرة تطلع ألقابكم.</span></button>
       <button class="mode" id="m3"><span class="glyph">${ICONS.five}</span><b>خمسة بعشر</b><span>اذكر خمسة أشياء من الفئة خلال عشر ثواني.</span></button>
@@ -7643,11 +7643,16 @@ VIEWS["l-tf"] = () => {
 
 /* ---------- مين قالها؟ (بجوال واحد) ---------- */
 function lWhoNew() {
-  L.wh = { q: fresh("who", WHO), i: 0, shown: false, ans: [], stage: "write", k: 0, open: false };
+  L.wh = { q: fresh("who", WHO), i: 0, shown: false, ans: [], stage: "write", k: 0, open: false, n: L.count, right: [], pts: {}, best: -1 };
+}
+// آخر الجولة: الأجوبة مع أصحابها وأطرف جواب، وزر يرسلها بالواتساب
+function lWhoShareText() {
+  const w = L.wh, url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🤔 مين قالها؟\n${w.q}\n\n${w.ans.map((a, k) => `${k === w.best ? "😂" : "▫️"} «${a.t.replace(/\s+/g, " ")}»\n     ${lname(a.p)}${k === w.best ? " (أطرف جواب)" : ""}`).join("\n")}\n\nالعبوها مع شلتكم، بجوال واحد وبدون حساب:\n${url}`;
 }
 VIEWS["l-who"] = () => {
   if (L.count < 3) { V.innerHTML = `<section><h2>مين قالها؟</h2><p class="lead">تحتاجون ٣ لاعبين على الأقل.</p><div class="foot"><button class="btn" id="roster">✏️ عدّل اللاعبين</button></div></section>`; on("roster", "click", () => go("l-players")); return; }
-  if (!L.wh || L.wh.i > L.count) lWhoNew();
+  if (!L.wh || (L.wh.stage === "write" && L.wh.n !== L.count)) lWhoNew(); // تغيّر العدد وسط الكتابة: جولة جديدة
   const w = L.wh;
   if (w.stage === "write") {
     const q = `<div class="card prompt"><span class="eyebrow">السؤال</span><span class="mid">${esc(w.q)}</span></div>`;
@@ -7674,14 +7679,32 @@ VIEWS["l-who"] = () => {
     return;
   }
   if (w.stage === "guess") {
-    const a = w.ans[w.k], last = w.k === w.ans.length - 1;
-    V.innerHTML = `<section><div class="card prompt"><span class="eyebrow">السؤال</span><span class="mid">${esc(w.q)}</span></div>
-      <div class="card ${w.open ? "safe" : ""} pop"><span class="eyebrow">جواب ${ar(w.k + 1)} من ${ar(w.ans.length)}</span><span class="mid">«${esc(a.t)}»</span>
-        <span class="hint">${w.open ? `كاتبه: <b>${esc(lname(a.p))}</b>` : "خمّنوا بصوت عالي: مين كاتبه؟ 🤔"}</span></div>
-      <div class="foot">${w.open ? `<button class="btn" id="nx">${last ? "خلصنا، سؤال جديد" : "الجواب الجاي"}</button>` : `<button class="btn danger" id="op">اكشف مين كاتبه</button>`}</div></section>`;
-    on("op", "click", () => { w.open = true; render(true); });
-    on("nx", "click", () => { if (last) lWhoNew(); else { w.k++; w.open = false; } render(true); });
+    // نفس نقاط الأونلاين: +١ لكل من عرفها، وكل واحد انخدع نقطة لصاحب الجواب
+    const a = w.ans[w.k], last = w.k === w.ans.length - 1, others = Array.from({ length: Math.min(w.n, L.count) }, (_, i) => i).filter(i => i !== a.p);
+    const nxT = () => { const f = others.length - w.right.length; return `${!w.right.length ? `محد عرفها (+${ar(f)})` : !f ? "كلهم عرفوها" : `+${ar(f)} لـ${esc(lname(a.p))}`}، ${last ? "النتيجة" : "الجواب الجاي"}`; };
+    V.innerHTML = `<section><div class="card prompt lw-q"><span class="eyebrow">السؤال</span><span class="mid">${esc(w.q)}</span></div>
+      <div class="card ${w.open ? "safe" : "pop"} lw-a"><span class="eyebrow">جواب ${ar(w.k + 1)} من ${ar(w.ans.length)}</span><span class="mid">«${esc(a.t)}»</span>
+        <span class="hint">${w.open ? `كاتبه: <b>${esc(lname(a.p))}</b>` : "كل واحد يقول بصوت عالي: مين كاتبه؟ 🤔"}</span></div>
+      ${w.open ? `<div class="field lt-pick"><span class="label">مين عرفها؟ (+١ لكل واحد، واللي انخدع يعطي ${esc(lname(a.p))} نقطة)</span><div class="chips">${others.map(i => `<button class="chip" data-wr="${i}" aria-pressed="${w.right.includes(i)}">${esc(lname(i))}</button>`).join("")}</div></div>` : ""}
+      <div class="foot">${w.open ? `<button class="btn" id="nx">${nxT()}</button>` : `<button class="btn danger" id="op">اكشف مين كاتبه</button>`}</div></section>`;
+    on("op", "click", () => { w.open = true; w.right = []; render(true); const b = document.getElementById("nx"); if (b) { b.disabled = true; setTimeout(() => { b.disabled = false; }, 600); } }); // الضغطة الزايدة ما تتخطى النقاط
+    onAll("[data-wr]", b => { const i = +b.dataset.wr; w.right = w.right.includes(i) ? w.right.filter(x => x !== i) : [...w.right, i]; b.setAttribute("aria-pressed", w.right.includes(i)); document.getElementById("nx").innerHTML = nxT(); });
+    on("nx", "click", () => {
+      const add = (i, n) => { laddScore(i, n); w.pts[i] = (w.pts[i] || 0) + n; }, f = others.length - w.right.length;
+      w.right.forEach(i => add(i, 1)); if (f > 0) add(a.p, f);
+      w.right = []; w.open = false; if (last) w.stage = "res"; else w.k++;
+      render(true);
+    });
+    return;
   }
+  V.innerHTML = `<section><div class="card prompt lw-q"><span class="eyebrow">السؤال</span><span class="mid">${esc(w.q)}</span></div>
+    <div class="field"><span class="label">وش أطرف جواب؟ 😂 اضغطوا عليه</span><div class="lw-list">${w.ans.map((a, k) => `<button class="lw-r" data-wb="${k}" aria-pressed="${w.best === k}"><span class="lw-t" dir="auto">«${esc(a.t)}»</span><span class="lw-n"><b>${esc(lname(a.p))}</b><small>${w.pts[a.p] ? `+${ar(w.pts[a.p])}` : ar(0)}</small></span></button>`).join("")}</div></div>
+    <button class="lob-wa d-wa ls-wa" id="lwWa"><i>${ICO_WA}</i><span><b>أرسل الأجوبة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>
+    <div class="foot"><button class="btn" id="nq">سؤال جديد</button><button class="btn ghost" id="ls">النقاط 🏆</button></div></section>`;
+  onAll("[data-wb]", b => { const k = +b.dataset.wb; w.best = w.best === k ? -1 : k; V.querySelectorAll("[data-wb]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.wb === w.best)); });
+  on("lwWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lWhoShareText()), x = window.open(u, "_blank"); if (!x) location.href = u; });
+  on("nq", "click", () => { lWhoNew(); render(true); });
+  on("ls", "click", () => go("l-scores"));
 };
 
 
