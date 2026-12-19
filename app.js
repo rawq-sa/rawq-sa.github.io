@@ -7145,7 +7145,7 @@ VIEWS.local = () => {
       ${L.names.slice(0, L.count).some(n => (n || "").trim()) ? "" : `<p class="hint">اكتبوا أسماءكم عشان تطلع في اللعب والنقاط.</p>`}
     </div>
     <div class="modes">
-      <button class="mode" id="m5"><span class="glyph">${ICONS.kal}</span><b>كمّل الكلمة</b><span>فريقين أحمر وأزرق، وكل دور حرف أو الكلمة كاملة قبل يخلص الوقت.</span></button>
+      <button class="mode" id="m5"><span class="glyph">${ICONS.kal}</span><b>كمّل الكلمة</b><span>فريقين أحمر وأزرق، وكل دور حرف أو الكلمة كاملة قبل يخلص الوقت، وآخرها نجم الجولة.</span></button>
       <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي، وآخرها معرض رسماتكم.</span></button>
       <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك والباقين يأشرون: صادق ولا يكذب؟ وآخرها يطلع أقوى ممثل.</span></button>
       <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وخمّنوا مين كاتبه، وبالنقاط.</span></button>
@@ -7521,18 +7521,34 @@ VIEWS["l-kal"] = () => {
   on("roster", "click", () => go("l-players"));
   on("go", "click", () => {
     if (!lkMem("r").length || !lkMem("b").length) return toast("لازم يكون في كل فريق لاعب واحد على الأقل");
-    L.kg = { n: L.kSet.n, secs: L.kSet.secs, idx: 0, pts: { r: 0, b: 0 }, won: { r: 0, b: 0 }, ti: { r: -1, b: -1 }, deck: L.kg?.deck || [] };
-    lkWord(); go("l-kq");
+    lkStart("r"); go("l-kq");
   });
 };
+// first: الفريق اللي يبدأ (في الثأر يبدأ الفريق الثاني). st: لكل لاعب نقاطه p وكم كلمة كمّلها w. shot: أقوى لقطة (كلمة كاملة وباقي أكثر حروف)
+function lkStart(first) {
+  L.kg = { n: L.kSet.n, secs: L.kSet.secs, idx: 0, pts: { r: 0, b: 0 }, won: { r: 0, b: 0 }, ti: { r: -1, b: -1 }, first, st: {}, shot: null };
+  lkWord();
+}
+// سلسلة الفوز بين الفريقين بالسهرة. بالجوال بس، وتبدأ من جديد لو تغيّرت الفرق أو بعد ١٢ ساعة
+const lkSerKey = () => L.count + ":" + lkMem("r").join(",");
+const lkSer = () => { const x = store.get("kalS", null); return x && x.k === lkSerKey() && Date.now() - x.at < LT_MS ? x : { k: lkSerKey(), at: 0, r: 0, b: 0 }; };
+const lkStars = g => { const a = Object.entries(g.st).map(([i, x]) => ({ i: +i, ...x })), m = Math.max(0, ...a.map(x => x.p)); return m ? a.filter(x => x.p === m) : []; };
+const lkPts = n => n === 1 ? "نقطة" : n === 2 ? "نقطتين" : n <= 10 ? ar(n) + " نقاط" : ar(n) + " نقطة";
+const lkWords = n => n === 1 ? "كلمة" : n === 2 ? "كلمتين" : n > 2 && n <= 10 ? ar(n) + " كلمات" : ar(n) + " كلمة";
+const lkShot = x => `⚡ أقوى لقطة: «${x.w}» من ${lname(x.i)}، وباقي ${x.h === 2 ? "حرفين" : ar(x.h) + " حروف"}`;
+function lkShareText() {
+  const g = L.kg, win = g.pts.r === g.pts.b ? "" : g.pts.r > g.pts.b ? "r" : "b", s = lkSer(), st = lkStars(g), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  const line = t => `${t === "r" ? "🔴" : "🔵"} ${kTeamName(t)}: ${ar(g.pts[t])} (${lkMem(t).map(lname).join("، ")})`;
+  return `🔤 كمّل الكلمة في روق\n\n${win ? `🏆 *فاز الفريق ${kTeamName(win)}*` : "🤝 *تعادل*"}\n${line("r")}\n${line("b")}\n${s.r + s.b > 1 ? `🔥 فوز السهرة: الأحمر ${ar(s.r)}، والأزرق ${ar(s.b)}\n` : ""}${st.length ? `⭐ نجم الجولة: *${tfNames(st)}*\n` : ""}${g.shot ? lkShot(g.shot) + "\n" : ""}\nمين يقدر علينا؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+}
 function lkWord() {
   const g = L.kg;
   const word = fresh("kal", KALIMA), Ls = [...word];
   const hideN = Math.max(2, Math.min(Ls.length - 1, Math.round(Ls.length * 0.6)));
   const hide = new Set(shuffle(Ls.map((_, i) => i)).slice(0, hideN));
   g.word = word; g.mask = Ls.map((c, i) => hide.has(i) ? "" : c);
-  g.idx++; g.feed = []; g.stage = "q"; g.last = null;
-  const t = g.idx % 2 ? "r" : "b"; lkTurn(t);
+  g.idx++; g.feed = []; g.stage = "q"; g.last = null; g.miss = 0;
+  lkTurn((g.idx % 2 === 1) === (g.first === "r") ? "r" : "b");
 }
 function lkTurn(t) {
   const g = L.kg, mem = lkMem(t);
@@ -7542,7 +7558,7 @@ function lkTurn(t) {
 function lkMove(text, timeout) {
   const g = L.kg; if (!g || g.stage !== "q") return;
   const Ls = [...g.word], t = cleanMsg(text || "").slice(0, 20), team = g.team;
-  const entry = { i: g.turn, team };
+  const entry = { i: g.turn, team }, was = g.pts[team], left = g.mask.filter(c => !c).length;
   if (timeout) entry.to = 1;
   else if ([...kn(t)].length === 1) {
     const l = kn(t); let got = 0;
@@ -7552,15 +7568,26 @@ function lkMove(text, timeout) {
     const w = kn(g.word), x = kn(t);
     const ok = x === w || "ال" + x === w || x === "ال" + w;
     entry.w = t; entry.ok = ok;
-    if (ok) { g.pts[team] += g.mask.filter(c => !c).length + 3; g.mask = Ls; entry.full = 1; }
+    if (ok) { g.pts[team] += left + 3; g.mask = Ls; entry.full = 1; if (left > 1 && left > (g.shot?.h || 0)) g.shot = { i: g.turn, w: g.word, h: left }; }
   }
-  g.feed = [...g.feed, entry].slice(-6);
-  if (g.mask.every(Boolean)) {
-    if (!entry.full) g.pts[team] += 3;
+  g.feed = [...g.feed, entry].slice(-6); g.miss = entry.ok ? 0 : g.miss + 1;
+  const done = g.mask.every(Boolean), st = g.st[g.turn] = g.st[g.turn] || { p: 0, w: 0 };
+  if (done && !entry.full) g.pts[team] += 3;
+  st.p += g.pts[team] - was; if (done) st.w++;
+  if (done) {
     g.won[team]++; g.stage = "res"; g.last = { team, i: g.turn };
   } else lkTurn(team === "r" ? "b" : "r");
   render(true);
 }
+// محد عرفها (٤ أدوار ورا بعض بدون فايدة): حرف مجاني بدون نقاط، أو كلمة ثانية
+const LK_STUCK = 4;
+function lkHelp() {
+  const g = L.kg, Ls = [...g.word], hid = Ls.map((_, i) => i).filter(i => !g.mask[i]);
+  const l = kn(Ls[pick(hid)]), same = hid.filter(i => kn(Ls[i]) === l);
+  if (same.length === hid.length) return lkSkip(); // الحرف يكمّل الكلمة: ما نعطيها لأحد
+  same.forEach(i => g.mask[i] = Ls[i]); g.miss = 0; render(true);
+}
+function lkSkip() { const g = L.kg; g.mask = [...g.word]; g.stage = "res"; g.last = null; render(true); }
 const lkScore = g => `<div class="kscore"><div class="kt r ${g.team === "r" && g.stage === "q" ? "now" : ""}"><span>الأحمر</span><b>${ar(g.pts.r)}</b></div>
   <span class="kvs">${ar(g.idx)} / ${ar(g.n)}</span><div class="kt b ${g.team === "b" && g.stage === "q" ? "now" : ""}"><span>الأزرق</span><b>${ar(g.pts.b)}</b></div></div>`;
 const lkFeed = g => g.feed.slice().reverse().map(f => `<div class="kf ${f.team}"><b>${esc(lname(f.i))}</b> ${f.to ? "خلص وقته ⏰" : f.l ? `حط <span class="kl">${esc(f.l)}</span> ${f.ok ? "✅" : "❌"}` : `قال «${esc(f.w)}» ${f.ok ? "✅" : "❌"}`}</div>`).join("");
@@ -7569,20 +7596,26 @@ VIEWS["l-kq"] = () => {
   stopLocalTimers();
   if (g.stage === "end") {
     const win = g.pts.r === g.pts.b ? "" : g.pts.r > g.pts.b ? "r" : "b";
-    if (win && !g.scored) { lkMem(win).forEach(i => laddScore(i, 1)); g.scored = true; }
-    const team = t => `<div class="kteam ${t}"><b>الفريق ${kTeamName(t)}</b><span class="kbig">${ar(g.pts[t])}</span><span class="hint">${ar(g.won[t])} كلمات</span>
+    if (win && !g.scored) { lkMem(win).forEach(i => laddScore(i, 1)); g.scored = true; const x = lkSer(); x[win]++; x.at = Date.now(); store.set("kalS", x); }
+    const ser = lkSer(), stars = lkStars(g), any = stars.length > 0;
+    const team = t => `<div class="kteam ${t}"><b>الفريق ${kTeamName(t)}</b><span class="kbig">${ar(g.pts[t])}</span><span class="hint">${lkWords(g.won[t])}</span>
       <div class="kmem">${lkMem(t).map(i => `<span>${esc(lname(i))}</span>`).join("")}</div></div>`;
-    V.innerHTML = `<section><div class="card pop ${win}" style="min-height:120px"><span class="eyebrow">النتيجة</span><span class="big">${win ? `فاز ${kTeamName(win)} 🏆` : "تعادل 🤝"}</span></div>
+    V.innerHTML = `<section><div class="card pop ${win}" style="min-height:120px"><span class="eyebrow">النتيجة</span><span class="big">${win ? `فاز ${kTeamName(win)} 🏆` : "تعادل 🤝"}</span>${ser.r + ser.b > 1 ? `<span class="hint" id="kSer">فوز السهرة: الأحمر ${ar(ser.r)}، والأزرق ${ar(ser.b)} 🔥</span>` : ""}</div>
       <div class="kteams">${team("r")}${team("b")}</div>
-      <div class="foot"><button class="btn" id="again">جولة جديدة</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}<button class="btn ghost" id="back">رجوع</button></div></section>`;
+      ${any ? `<div class="card word pop ls-win" id="kStar"><span class="eyebrow">نجم الجولة ⭐</span><span class="mid">${esc(tfNames(stars))}</span><span class="hint">${lkPts(stars[0].p)}${stars.length > 1 ? " لكل واحد" : stars[0].w ? ` · ${lkWords(stars[0].w)}` : ""}</span>${g.shot ? `<span class="hint">${esc(lkShot(g.shot))}</span>` : ""}</div>
+      <button class="lob-wa d-wa ls-wa" id="kWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+      <div class="foot"><button class="btn" id="rem" disabled>${win ? "نبي ثأر! نفس الفرق 🔥" : "جولة تحسمها، نفس الفرق 🔥"}</button><button class="btn ghost" id="again">غيّروا الفرق</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}<button class="btn ghost" id="back">رجوع</button></div></section>`;
     on("ls", "click", () => go("l-scores"));
+    setTimeout(() => { const b = document.getElementById("rem"); if (b) b.disabled = false; }, 600); // الضغطة الزايدة ما تتخطى النتيجة
+    on("rem", "click", () => { lkStart(g.first === "r" ? "b" : "r"); render(true); window.scrollTo(0, 0); });
+    on("kWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(lkShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("again", "click", () => go("l-kal")); on("back", "click", () => go("local"));
     return;
   }
   if (g.stage === "res") {
     V.innerHTML = `<section>${lkScore(g)}
-      <div class="card prompt pop ${g.last.team}"><span class="eyebrow">الكلمة كانت</span>${kSlots([...g.word], true)}
-        <span class="hint">كمّلها ${esc(lname(g.last.i))} من الفريق ${kTeamName(g.last.team)} 🎉</span></div>
+      <div class="card prompt pop ${g.last?.team || ""}"><span class="eyebrow">الكلمة كانت</span>${kSlots([...g.word], true)}
+        <span class="hint">${g.last ? `كمّلها ${esc(lname(g.last.i))} من الفريق ${kTeamName(g.last.team)} 🎉` : "محد عرفها 😅"}</span></div>
       <div class="kfeed">${lkFeed(g)}</div>
       <div class="foot"><button class="btn" id="nx">${g.idx >= g.n ? "شوف النتيجة 🏆" : "الكلمة الجاية"}</button></div></section>`;
     on("nx", "click", () => { if (g.idx >= g.n) g.stage = "end"; else lkWord(); render(true); });
@@ -7591,10 +7624,12 @@ VIEWS["l-kq"] = () => {
   if (!g.ready) {
     V.innerHTML = `<section>${lkScore(g)}${kSlots(g.mask)}
       <div class="card tap ${g.team}" id="rd" role="button" tabindex="0"><span class="eyebrow">الجوال عند · الفريق ${kTeamName(g.team)}</span><span class="big">${esc(lname(g.turn))}</span><span class="hint">اضغط إذا جاهز، والوقت يبدأ (${ar(g.secs)} ثانية)</span></div>
+      ${g.miss >= LK_STUCK ? `<div class="field" id="kStuck"><span class="label">صعبة؟ محد عرفها 😅</span><div class="row"><button class="btn small" id="kHelp">💡 اكشفوا حرف</button><button class="btn small ghost" id="kSkip">كلمة ثانية</button></div></div>` : ""}
       <div class="kfeed">${lkFeed(g)}</div>
       <div class="foot"><button class="btn ghost" id="quit">إنهاء اللعبة</button></div></section>`;
     const start = () => { g.ready = true; g.deadline = Date.now() + g.secs * 1000; render(true); };
     on("rd", "click", start); on("rd", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); start(); } });
+    on("kHelp", "click", lkHelp); on("kSkip", "click", lkSkip);
     on("quit", "click", e => { if (confirmTap(e.currentTarget, "تنهيها؟")) { g.stage = "end"; render(true); } });
     return;
   }
@@ -8108,4 +8143,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };

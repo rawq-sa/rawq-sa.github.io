@@ -1,7 +1,7 @@
 // تجربة روق محلياً بمحاكي Firebase (بدون نت):
 //   cd <repo> && python3 -m http.server 8777 &  ثم  node ops/test/play.mjs [سيناريو] [مجلد الصور]
 // (سرعة الفتح والتحميل المكرر وsw.js لها ملف لحالها: node ops/test/perf.mjs)
-// السيناريو: smoke (الرئيسية بس) أو gallery (ارسم وخمّن بجوال واحد: معرض السهرة وصورته ورسالة الواتساب) أو hsame (إنسان حيوان: نفس الجواب بكتابتين ينحسب مكرر) أو liars (صح ولا خطأ بجوال واحد: أقوى ممثل وكاشف الكذب ورسالة الواتساب) أو limp (الدخيل بجوال واحد: التصويت والكشف والنقاط وتخمين الدخيل من ٨ كلمات) أو hscore (إنسان حيوان بجوال واحد: وقّفوا وحساب النقاط) أو lwho (مين قالها بجوال واحد: النقاط وأطرف جواب) أو five10 (خمسة بعشر: عدّاد الإجابات وأسرع خمسة) أو titles (مين أكثر واحد بجوال واحد: ألقاب الشلة ورسالة الواتساب) أو hx (إنسان حيوان: فئات زايدة بلاد وأكلة، أونلاين وبجوال واحد، ولو السيرفر رفض الحقل) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
+// السيناريو: smoke (الرئيسية بس) أو lkal (كمّل الكلمة بجوال واحد: نجم الجولة والثأر وسلسلة السهرة ورسالة الواتساب، والكلمة اللي محد يعرفها) أو gallery (ارسم وخمّن بجوال واحد: معرض السهرة وصورته ورسالة الواتساب) أو hsame (إنسان حيوان: نفس الجواب بكتابتين ينحسب مكرر) أو liars (صح ولا خطأ بجوال واحد: أقوى ممثل وكاشف الكذب ورسالة الواتساب) أو limp (الدخيل بجوال واحد: التصويت والكشف والنقاط وتخمين الدخيل من ٨ كلمات) أو hscore (إنسان حيوان بجوال واحد: وقّفوا وحساب النقاط) أو lwho (مين قالها بجوال واحد: النقاط وأطرف جواب) أو five10 (خمسة بعشر: عدّاد الإجابات وأسرع خمسة) أو titles (مين أكثر واحد بجوال واحد: ألقاب الشلة ورسالة الواتساب) أو hx (إنسان حيوان: فئات زايدة بلاد وأكلة، أونلاين وبجوال واحد، ولو السيرفر رفض الحقل) أو asia (بطاقة كأس آسيا وفئتها) أو room2 (غرفة ثانية بنفس الجلسة: ارسم وكمّل الكلمة ما يعلّقون لما يخلص الوقت) أو draw (ارسم وخمّن: الحروف تنكشف مع الوقت، و«قريب 🔥»، أونلاين وبجوال واحد) أو year (سنتك في روق: البطاقة والصورة، ويناير ما ينحسب، ومتى تختفي) أو hid (الدخيل ما يدري: كلمتين قريبة) أو late (رابط غرفة والجولة شغّالة: ينتظر ويدخل لحاله) أو daily (كلمة اليوم) أو qad (قضية: آخر قضية انضافت مع ٣ لاعبين وهميين، القصة والشخصية والأدلة الثلاثة) أو mine (الدخيل: «كلمات شلتنا» بالجوال الواحد وأونلاين، وما تطلع بالغرف العامة) أو impq (الدخيل: زر «وش أسأل؟» أونلاين وبالجوال الواحد) أو tf (زر «فكرة» في صح ولا خطأ) أو most (مين الأكثر: بعد القديمة تطلع الجديدة كلها بدون تكرار) أو who (مين قالها: نفس الفكرة) أو five (خمسة بعشر: نفس الفكرة) أو dom2 / dom4 (ضومنة ضد بوتات لين تخلص اللعبة) أو chal (تحدي كلمة اليوم بالواتساب: زائر بدون حساب يفتح الرابط ويلعب، وبعدها يسجّل وتنحسب له) أو old (كلمات الأيام اللي فاتت: تنلعب بدون خبرة ولا ترتيب ولا سلسلة) أو rank (تبويب الضومنة في بطولة الأسبوع) أو gpub («العب مع ناس جدد» من بطاقة اللعبة: يدخل اللي ناقصهم واحد، ولو ما فيه يسوي غرفة عامة) أو solo («العب لحالك ضد البوتات» للبلوت والجكارو والضومنة والأونو) أو unobot (أونو ضد ٣ بوتات لين تخلص، والبوتات تطلع لو اختاروا الدخيل) أو tasks (مهام اليوم: التقدم بعد الجولات، الجائزة مرة وحدة حتى بجهازين، النت فصل، وتبديل المهام كل يوم) أو pals («لعبت معهم»: القائمة في الأصدقاء والبطاقة بعد الجولة، وطلب الصداقة) أو pubfail (غرفة عامة تفشل وبعدها غرفة خاصة: تبقى خاصة) أو bid (بلوت: عدّاد وقت الشراء والدبل يطلع فوق الأزرار) أو seen (لعبة ثانية بعد ما تطلع من الأولى: عدّاد الدور يبدأ من جديد) أو party (نقاط الجوال الواحد: الترتيب والتعادل ورسالة الواتساب، ورابط ?go=local بدون حساب)
 import { createRequire } from "module";
 import { readFileSync, mkdirSync } from "fs";
 import { fileURLToPath } from "url";
@@ -25,7 +25,7 @@ const ctx = await browser.newContext({ viewport: { width: +(process.env.RAWQ_VW 
 await ctx.addInitScript(([seed, uid, anon]) => {
   window.__MOCK_SEED = seed; if (!anon) window.__MOCK_USER = { uid };
   try { localStorage.setItem("rawq:terms", "1"); } catch (e) {}
-}, [SEED, UID, SC === "chal" || SC === "party" || SC === "titles" || SC === "five10" || SC === "lwho" || SC === "hscore" || SC === "liars" || SC === "gallery"]);
+}, [SEED, UID, SC === "chal" || SC === "party" || SC === "titles" || SC === "five10" || SC === "lwho" || SC === "hscore" || SC === "liars" || SC === "gallery" || SC === "lkal"]);
 const ctxRoute = route => {
   const u = route.request().url();
   if (u.startsWith(BASE)) return route.continue();
@@ -43,7 +43,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // نسكّر أي نافذة منبثقة (السلسلة، العروض…) عشان ما تغطي اللعبة
 const unsheet = () => page.evaluate(() => document.querySelectorAll(".sheet-bg").forEach(e => e.remove()));
 
-await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : SC === "party" || SC === "titles" || SC === "five10" || SC === "lwho" || SC === "hscore" || SC === "liars" || SC === "gallery" ? "?go=local&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
+await page.goto(BASE + (SC === "chal" ? "?go=daily&ref=abusaad" : SC === "party" || SC === "titles" || SC === "five10" || SC === "lwho" || SC === "hscore" || SC === "liars" || SC === "gallery" || SC === "lkal" ? "?go=local&ref=abusaad" : ""), { waitUntil: "domcontentloaded" });
 await sleep(2500);
 await shot("01-home");
 
@@ -771,6 +771,33 @@ if (SC === "imp") {
   await start(); await page.clock.runFor(81000); ok((await G()).l.length === 3, "لوحة فاضية ما تنحفظ"); await page.click("#nx"); await page.clock.runFor(300); ok(!(await page.$("#gal")), "سهرة جديدة: المعرض فاضي");
   await start(); await draw(1); await page.click("#got"); await page.click('[data-gw="0"]'); ok((await G()).l.length === 1, "سهرة جديدة تبدأ من جديد");
   await page.click("#nx"); await page.clock.runFor(300); await page.click("#gal"); await page.clock.runFor(800); await page.click("#reset"); await page.click("#reset"); await page.clock.runFor(300); ok(!(await page.$("#dgWa")) && !(await G()), "المسح"); await shot("06-empty");
+} else if (SC === "lkal") {
+  // كمّل الكلمة بجوال واحد: نجم الجولة والثأر، والكلمة اللي محد يعرفها ما تعلّق اللعبة
+  const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };
+  const G = k => page.evaluate(k => JSON.parse(localStorage.getItem("jalsa:" + k) || "null"), k), kal = () => page.evaluate(() => window.__rawqTest.kg());
+  const say = async v => { await page.click("#rd"); await page.fill("#kIn", v); await page.click("#kF .btn"); await sleep(60); };
+  const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  await unsheet(); await page.click("#roster"); for (const [i, n] of ["سعد", "نورة <b>", "عبدالرحمن الع"].entries()) await page.fill("#ln" + i, n);
+  await page.click("#pm"); await page.click("#pm"); await page.click("#done"); await sleep(200); // سعد وعبدالرحمن أحمر، ونورة أزرق
+  await page.click("#m5"); await page.click("#go"); await sleep(200);
+  for (let i = 0; i < 3; i++) await say("ظظظ"); ok(!(await page.$("#kStuck")), "بعد ٣ أدوار: ما فيه مساعدة"); await say("ظظظ"); ok(await page.$("#kStuck"), "بعد ٤ أدوار بدون فايدة تطلع المساعدة"); await shot("02-stuck"); ok(await wide(), "ما فيه سكرول جانبي");
+  let a = await kal(); await page.click("#kHelp"); await sleep(100); let b = await kal();
+  ok(b.stage === "res" ? !b.last : b.mask.filter(Boolean).length > a.mask.filter(Boolean).length && b.miss === 0 && !(await page.$("#kStuck")), "كشف حرف"); ok(b.pts.r + b.pts.b === 0 && b.team === a.team && b.turn === a.turn, "الحرف المجاني بدون نقاط، والدور ما يتغير");
+  if (b.stage === "q") { for (let i = 0; i < 4; i++) await say("ظظظ"); await page.click("#kSkip"); await sleep(100); }
+  ok((await page.$eval(".card .hint", e => e.textContent)).includes("محد عرفها"), "كلمة ثانية: محد ياخذها"); await shot("03-skip");
+  await page.click("#nx"); await sleep(60); let best = 0, sum = {};
+  const play = async red => { for (;;) { const k = await kal(); if (k.stage === "end") break; if (k.stage === "res") { await page.click("#nx"); await sleep(40); continue; }
+    const hid = k.mask.filter(c => !c).length; if ((k.team === "r") === red) { if (hid > 1) best = Math.max(best, hid); sum[k.turn] = (sum[k.turn] || 0) + hid + 3; await say(k.word); } else await say("ظظظ"); } };
+  await play(true); let k = await kal(); ok(k.idx === 10 && k.won.r === 9 && k.pts.r === (sum[0] || 0) + (sum[2] || 0), "الأحمر كمّل ٩ كلمات، ونقاط اللاعبين = نقاط الفريق"); ok(k.st[0].p === sum[0] && k.st[2].p === sum[2] && k.shot.h === best, "نقاط كل لاعب وأقوى لقطة");
+  ok(await page.$eval("#rem", b => b.disabled), "زر الثأر يتأخر شوي"); await sleep(700);
+  const star = await page.$eval("#kStar", e => e.textContent), top = Math.max(sum[0], sum[2]); console.log(star); ok((sum[0] === top) === star.split("أقوى")[0].includes("سعد") && !star.includes("نورة"), "نجم الجولة");
+  ok(!(await page.$("#kSer")) && await wide(), "أول جولة: بدون سلسلة، وبدون سكرول جانبي"); await page.screenshot({ path: path.join(OUT, "04-end.png"), fullPage: true });
+  let sc = await G("scores"); ok(sc.p0 === 1 && sc.p2 === 1 && !sc.p1, "نقاط السهرة مثل أول (+١ لكل واحد بالفريق)");
+  await page.click("#rem"); await sleep(100); k = await kal(); ok(k.idx === 1 && k.team === "b" && k.pts.r === 0 && !Object.keys(k.st).length, "الثأر: نفس الفرق والأزرق يبدأ، وكل شي من صفر");
+  best = 0; sum = {}; await play(false); await sleep(700); const ser = await page.$eval("#kSer", e => e.textContent); console.log(ser); ok(/الأحمر ١.*الأزرق ١/.test(ser) && (await page.$eval("#kStar", e => e.textContent)).includes("نورة <b>"), "السلسلة ١-١ ونجم الثأر نورة"); await page.screenshot({ path: path.join(OUT, "05-ser.png"), fullPage: true });
+  await page.evaluate(() => { window.open = u => { window.__wa = u; return {}; }; }); await page.click("#kWa"); const m = decodeURIComponent((await page.evaluate(() => window.__wa)).split("text=")[1]); console.log(m);
+  ok(m.includes("فاز الفريق الأزرق") && m.includes("نجم الجولة: *نورة <b>*") && m.includes("?go=local"), "رسالة الواتساب");
+  await page.click("#again"); await sleep(200); await page.click('[data-kt="0"]'); await page.click("#go"); await sleep(100); await page.click("#quit"); await page.click("#quit"); await sleep(200); await page.screenshot({ path: path.join(OUT, "06-quit.png"), fullPage: true }); ok(!(await page.$("#kStar")) && !(await page.$("#kWa")) && !(await page.$("#kSer")), "إنهاء بدري: بدون نجم ولا مشاركة، وتغيير الفرق يبدأ سلسلة جديدة");
 } else if (SC === "titles") {
   // مين أكثر واحد بجوال واحد: عدّ، اختاروا مين أخذها، وآخر السهرة ألقاب ورسالة واتساب
   const ok = (c, m) => { console.log(c ? "✔" : "✘", m); if (!c) errors.push(m); };
