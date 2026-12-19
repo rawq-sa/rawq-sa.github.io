@@ -448,7 +448,7 @@ const BACK = {
   local: () => me?.username ? "home" : (configured ? "auth" : "setup"),
   "l-players": "local", "l-imp": "local", "l-pass": "local", "l-play": "local",
   "l-most": "local", "l-titles": "l-most", "l-five": "local", "l-scores": "local",
-  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-who": "local"
+  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-liars": "l-tf", "l-who": "local"
 };
 /* ================= الشريط السفلي (زجاجي) ================= */
 const NAV_SCREENS = new Set(["home", "friends", "rank", "shop", "profile"]);
@@ -7136,7 +7136,7 @@ VIEWS.local = () => {
     <div class="modes">
       <button class="mode" id="m5"><span class="glyph">${ICONS.kal}</span><b>كمّل الكلمة</b><span>فريقين أحمر وأزرق، وكل دور حرف أو الكلمة كاملة قبل يخلص الوقت.</span></button>
       <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي.</span></button>
-      <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك، والباقين يأشرون: صادق ولا يكذب؟</span></button>
+      <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك والباقين يأشرون: صادق ولا يكذب؟ وآخرها يطلع أقوى ممثل.</span></button>
       <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وخمّنوا مين كاتبه، وبالنقاط.</span></button>
       <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. صوّتوا واكشفوه قبل ما يخمّن الكلمة.</span></button>
       <button class="mode" id="m2"><span class="glyph">${ICONS.most}</span><b>مين أكثر واحد؟</b><span>سؤال على الشاشة، الكل يأشر على واحد، وآخر السهرة تطلع ألقابكم.</span></button>
@@ -7683,6 +7683,39 @@ VIEWS["l-draw"] = () => {
 };
 
 /* ---------- صح ولا خطأ (بجوال واحد) ---------- */
+// أقوى ممثل وكاشف الكذب: f كم واحد انخدع فيه (مجموع كل أدواره)، t كم مرة تكلم، h كم مرة عرفها، s كم مرة خمّن. بالجوال بس، وسهرة جديدة (بعد ١٢ ساعة) تبدأ من جديد
+const tfAll = () => { const t = store.get("tfS", null); return t?.p && Date.now() - t.at < LT_MS ? t : { at: 0, p: {} }; };
+const tfRows = () => { const p = tfAll().p; return Array.from({ length: L.count }, (_, i) => ({ i, f: 0, t: 0, h: 0, s: 0, ...p[i] })).filter(x => x.t || x.s); };
+function tfLog(teller, others, right) {
+  const d = tfAll(), at = i => d.p[i] = d.p[i] || { f: 0, t: 0, h: 0, s: 0 };
+  const a = at(teller); a.t++; a.f += others.length - right.length;
+  others.forEach(i => { const b = at(i); b.s++; if (right.includes(i)) b.h++; });
+  d.at = Date.now(); store.set("tfS", d);
+}
+// الكاشف: أكثر واحد عرفها، ولو تساووا فاللي خمّن أقل
+const tfTop = rows => {
+  const f = Math.max(0, ...rows.map(x => x.f)), h = Math.max(0, ...rows.map(x => x.h)), s = Math.min(...rows.filter(x => x.h === h).map(x => x.s));
+  return { f, h, s, act: f ? rows.filter(x => x.f === f) : [], det: h ? rows.filter(x => x.h === h && x.s === s) : [] };
+};
+const tfNames = a => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(x => lname(x.i)));
+function tfShareText() {
+  const rows = tfRows(), k = tfTop(rows), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🎭 صح ولا خطأ في روق\n\n${k.act.length ? `🎭 أقوى ممثل: *${tfNames(k.act)}*\n     +${ar(k.f)} من اللي انخدعوا\n` : ""}${k.det.length ? `🕵️ كاشف الكذب: *${tfNames(k.det)}*\n     عرفها ${ar(k.h)} من ${ar(k.s)}\n` : ""}\n${rows.map(x => `▫️ ${lname(x.i)}: خدع ${ar(x.f)}، وعرف ${ar(x.h)} من ${ar(x.s)}`).join("\n")}\n\nمين يكشف كذبكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+}
+VIEWS["l-liars"] = () => {
+  const rows = tfRows().sort((a, b) => b.f - a.f || b.h - a.h), k = tfTop(rows), any = rows.length > 0;
+  V.innerHTML = `<section><h2>مين أقوى ممثل؟</h2>${any ? "" : `<p class="lead">ما فيه نتيجة لسا. العبوا «صح ولا خطأ» وتطلع هنا.</p>`}
+    ${any ? `<div class="card word pop ls-win"><span class="eyebrow">أقوى ممثل 🎭</span><span class="mid">${k.act.length ? esc(tfNames(k.act)) : "محد قدر يخدعكم 😅"}</span>${k.act.length ? `<span class="hint">+${ar(k.f)} من اللي انخدعوا${k.act.length > 1 ? " لكل واحد" : ""}</span>` : ""}</div>
+    <div class="card safe pop ls-win"><span class="eyebrow">كاشف الكذب 🕵️</span><span class="mid">${k.det.length ? esc(tfNames(k.det)) : "محد كشف شي 😂"}</span>${k.det.length ? `<span class="hint">عرفها ${ar(k.h)} من ${ar(k.s)}</span>` : ""}</div>
+    <div class="lt-list">${rows.map(x => `<div class="lt-p"><b>${esc(lname(x.i))}<small>خدع ${ar(x.f)}، وعرف ${ar(x.h)} من ${ar(x.s)}</small></b></div>`).join("")}</div>
+    <button class="lob-wa d-wa ls-wa" id="tfWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+    <div class="foot"><button class="btn" id="more" ${any ? "disabled" : ""}>${any ? `كمّلوا، الدور على ${esc(lname((L.tf?.turn || 0) % L.count))}` : "ابدأوا"}</button>${lHasPts() ? `<button class="btn ghost" id="ls">نقاط السهرة 🏆</button>` : ""}${any ? `<button class="btn ghost" id="reset">ابدأوا العد من جديد</button>` : ""}</div></section>`;
+  if (any) setTimeout(() => { const b = document.getElementById("more"); if (b) b.disabled = false; }, 600); // الضغطة الزايدة على «احسب» ما تتخطى النتيجة
+  on("more", "click", () => go("l-tf"));
+  on("ls", "click", () => go("l-scores"));
+  on("tfWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(tfShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
+  on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; store.set("tfS", null); toast("تصفّر العد"); render(true); });
+};
 VIEWS["l-tf"] = () => {
   if (!L.tf || L.tf.turn >= L.count) L.tf = { turn: 0, stage: "say" };
   const t = L.tf, teller = t.turn, others = Array.from({ length: L.count }, (_, i) => i).filter(i => i !== teller);
@@ -7692,9 +7725,10 @@ VIEWS["l-tf"] = () => {
     V.innerHTML = `<section><div><h2>صح ولا خطأ</h2><p class="lead">واحد يقول شي عن نفسه، والباقين يخمّنون: صادق ولا يكذب؟</p></div>
       <div class="card prompt pop tf-card"><span class="eyebrow">الدور على</span><span class="big">${esc(lname(teller))} 🎤</span><span class="hint">قول شي عن نفسك بصوت عالي، صح أو كذب. وحاول لا تفضح نفسك بوجهك 😏</span>${t.idea ? `<span class="hint" id="lIdeaT">قول شي عن: <b>${esc(t.idea)}</b></span>` : ""}</div>
       <div class="row"><button type="button" class="btn ghost" id="lIdea">💡 ما جاتك فكرة؟</button></div>
-      <div class="foot"><button class="btn" id="cv">قالها، صوّتوا!</button><button class="btn ghost" id="sk">تخطّى دوره</button>${lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
+      <div class="foot"><button class="btn" id="cv">قالها، صوّتوا!</button><button class="btn ghost" id="sk">تخطّى دوره</button>${tfRows().length ? `<button class="btn ghost" id="lr">مين أقوى ممثل؟ 🎭</button>` : lHasPts() ? `<button class="btn ghost" id="ls">النقاط 🏆</button>` : ""}</div></section>`;
     on("sk", "click", next);
     on("ls", "click", () => { stopLocalTimers(); go("l-scores"); });
+    on("lr", "click", () => { stopLocalTimers(); go("l-liars"); });
     on("lIdea", "click", () => { t.idea = fresh("tfi", TFIDEA); render(false); });
     on("cv", "click", e => {
       const btn = e.currentTarget, card = V.querySelector(".tf-card"); btn.disabled = true;
@@ -7714,12 +7748,15 @@ VIEWS["l-tf"] = () => {
   V.innerHTML = `<section><div class="card ${t.truth ? "safe" : "imposter"} pop tf-card"><span class="eyebrow">${esc(lname(teller))} كان</span><span class="big">${t.truth ? "صادق ✅" : "يكذب ❌"}</span></div>
     <div class="field"><span class="label">مين عرفها؟ (+١ لكل واحد، واللي انخدع يعطي ${esc(lname(teller))} نقطة)</span>
       <div class="chips">${others.map(i => `<button class="chip" data-rt="${i}" aria-pressed="${t.right.includes(i)}">${esc(lname(i))}</button>`).join("")}</div></div>
-    <div class="foot"><button class="btn" id="nx">احسب، واللي بعده</button></div></section>`;
+    <div class="foot"><button class="btn" id="nx">${teller === L.count - 1 ? "احسب، وشوفوا النتيجة 🎭" : "احسب، واللي بعده"}</button></div></section>`;
   onAll("[data-rt]", b => { const i = +b.dataset.rt; t.right = t.right.includes(i) ? t.right.filter(x => x !== i) : [...t.right, i]; b.setAttribute("aria-pressed", t.right.includes(i)); });
   on("nx", "click", () => {
     t.right.forEach(i => laddScore(i, 1));
     const fooled = others.length - t.right.length; if (fooled) laddScore(teller, fooled);
-    toast(fooled ? `+${ar(fooled)} لـ${lname(teller)}` : "كلكم عرفتوها 👏"); next();
+    toast(fooled ? `+${ar(fooled)} لـ${lname(teller)}` : "كلكم عرفتوها 👏");
+    tfLog(teller, others, t.right);
+    if (teller !== L.count - 1) return next();
+    L.tf = { turn: 0, stage: "say" }; go("l-liars"); // خلصت اللفة: نوري النتيجة
   });
 };
 
@@ -7957,7 +7994,7 @@ if (configured) {
   onSnapshot(doc(db, "config", "banner"), s => {
     promo = s.exists() ? s.data() : null; renderBanner(); if (screen === "home") render(false); if (screen === "admin") render(false);
   }, err);
-  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-titles", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-who", "gjoin", "daily", "dold"]);
+  const GUEST_OK = new Set(["auth", "email", "forgot", "local", "setup", "l-players", "l-imp", "l-pass", "l-play", "l-most", "l-titles", "l-five", "l-scores", "l-hhnj", "l-kal", "l-kq", "l-draw", "l-tf", "l-liars", "l-who", "gjoin", "daily", "dold"]);
   nPushInit();
   onAuthStateChanged(auth, async user => {
     if (user?.isAnonymous && me?.guest && me.uid === user.uid) return; // ضيف داخل غرفة، لا نقطع عليه
