@@ -3094,7 +3094,7 @@ async function kalWord(base) {
   ti[team] = (ti[team] + 1) % mem.length;
   const round = (room.round || 0) + 1;
   KAL.word = word; KAL.wIdx = idx; KAL.seen = {};
-  const k = { ...base, idx, len: L.length, mask, team, ti, turn: mem[ti[team]], deadline: Date.now() + base.secs * 1000, feed: [] };
+  const k = { ...base, idx, len: L.length, mask, team, ti, turn: mem[ti[team]], deadline: Date.now() + base.secs * 1000, feed: [], miss: 0 };
   const b = writeBatch(db);
   b.set(doc(db, "rooms", roomCode, "hidden", "kal"), { idx, word });
   b.update(roomRef(), { game: "kal", phase: "kq", round, k, roundPlayers: order(), names: base.names, result: null });
@@ -3116,6 +3116,15 @@ function watchKalMoves() {
     q.forEach(d => { const m = d.data(); if (m.round === room?.round && d.id === room?.k?.turn && (KAL.seen[d.id] || 0) < m.seq) { KAL.seen[d.id] = m.seq; kalProcess(d.id, m.t); } });
   }, err));
 }
+// محد عرفها: بعد ٤ أدوار ورا بعض بدون فايدة ينكشف حرف لحاله بدون نقاط، ولو الحرف يكمّل الكلمة تنكشف كلها وما ياخذها أحد
+const KAL_STUCK = 4;
+function kalFree(k, L) {
+  const hid = L.map((_, i) => i).filter(i => !k.mask[i]), l = kn(L[pick(hid)]), same = hid.filter(i => kn(L[i]) === l);
+  if (same.length === hid.length) return false;
+  same.forEach(i => k.mask[i] = L[i]);
+  k.feed = [...k.feed, { u: k.turn, team: k.team, free: L[same[0]] }].slice(-6); k.miss = 0;
+  return true;
+}
 async function kalProcess(u, text, timeout) {
   if (!isHost() || room?.phase !== "kq" || KAL.busy) return;
   KAL.busy = true;
@@ -3135,11 +3144,13 @@ async function kalProcess(u, text, timeout) {
       entry.w = t; entry.ok = ok;
       if (ok) { const left = k.mask.filter(x => !x).length; k.pts[team] += left + 3; k.mask = L; entry.full = 1; }
     }
-    k.feed = [...k.feed, entry].slice(-6);
+    k.feed = [...k.feed, entry].slice(-6); k.miss = entry.ok ? 0 : (k.miss || 0) + 1;
     if (k.mask.every(Boolean)) {
       if (!entry.full) k.pts[team] += 3;
       k.won = { ...k.won, [team]: (k.won[team] || 0) + 1 };
       await updateDoc(roomRef(), { phase: "kres", k, result: { word, team, u } });
+    } else if (k.miss >= KAL_STUCK && !kalFree(k, L)) {
+      await updateDoc(roomRef(), { phase: "kres", k, result: { word, team: "", u: "" } });
     } else {
       k = kalNextTurn(k);
       await updateDoc(roomRef(), { k, round: (room.round || 0) + 1, kx: (room.kx || 0) + 1 }); // kx: أدوار كمّل الكلمة (ما تنحسب جولات بالعرض)
@@ -3178,7 +3189,7 @@ const kScore = k => `<div class="kscore"><div class="kt r ${k.team === "r" && ro
   <span class="kvs">${ar(k.idx)} / ${ar(k.n)}</span><div class="kt b ${k.team === "b" && room.phase === "kq" ? "now" : ""}"><span>الأزرق</span><b>${ar(k.pts.b)}</b></div></div>`;
 const kName = (k, u) => k.names?.[u] || pname(u);
 function kFeed(k) {
-  return (k.feed || []).slice().reverse().map(f => `<div class="kf ${f.team}"><b dir="ltr">${at(kName(k, f.u))}</b> ${f.to ? "خلص وقته ⏰" : f.l ? `حط <span class="kl">${esc(f.l)}</span> ${f.ok ? "✅" : "❌"}` : `قال «${esc(f.w)}» ${f.ok ? "✅" : "❌"}`}</div>`).join("");
+  return (k.feed || []).slice().reverse().map(f => f.free ? `<div class="kf kfree">💡 محد عرفها، انكشف حرف <span class="kl">${esc(f.free)}</span></div>` : `<div class="kf ${f.team}"><b dir="ltr">${at(kName(k, f.u))}</b> ${f.to ? "خلص وقته ⏰" : f.l ? `حط <span class="kl">${esc(f.l)}</span> ${f.ok ? "✅" : "❌"}` : `قال «${esc(f.w)}» ${f.ok ? "✅" : "❌"}`}</div>`).join("");
 }
 
 /* ================= شارك النتيجة (صورة) ================= */
@@ -7082,7 +7093,7 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
     const k = room.k, r = room.result || {};
     V.innerHTML = `<section>${statusBar()}${kScore(k)}
       <div class="card prompt pop ${r.team}"><span class="eyebrow">الكلمة كانت</span>${kSlots([...(r.word || "")], true)}
-        <span class="hint">كمّلها ${at(kName(k, r.u))} من الفريق ${kTeamName(r.team)} 🎉</span></div>
+        <span class="hint">${r.team ? `كمّلها ${at(kName(k, r.u))} من الفريق ${kTeamName(r.team)} 🎉` : "محد عرفها 😅"}</span></div>
       <div class="kfeed">${kFeed(k)}</div>
       <div class="foot">${isHost() ? `<button class="btn" id="kNext">${k.idx >= k.n ? "شوف النتيجة 🏆" : "الكلمة الجاية"}</button>` : `<p class="hint center">المضيف يبدأ الكلمة الجاية.</p>`}${leaveBtn()}</div></section>`;
     on("kNext", "click", kalNext);
