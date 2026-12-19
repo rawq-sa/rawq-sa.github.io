@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=56";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, HSAME, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=57";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -1309,9 +1309,20 @@ function startsWithLetter(word, letter) {
   return !!w && w.charAt(0) === l;
 }
 // القاموس: كل فئة مجموعة كلمات بعد التنظيف
-const HSET = HDICT.map(line => new Set(line.split(" ").map(w => stripAl(normAr(w)))));
+// الهمزة تنكتب بطريقتين: عائشة/عايشة، لؤي/لوي، شقراء/شقرا (القصيرة مثل «إناء» تبقى عشان ما تصير «أنا»)
+const hFold = k => k.replace(/ئ/g, "ي").replace(/ؤ/g, "و").replace(/^(.{3,}ا)ء$/, "$1");
+const hWord = w => hFold(stripAl(normAr(w)).replace(/\s/g, ""));
+const HSET = HDICT.map(line => new Set(line.split(" ").map(hWord)));
+// نفس الجواب بكتابة ثانية (جازان/جيزان) له مفتاح واحد، فينحسب مكرر
+const HSM = HSAME.map(line => new Map(line.split(" ").flatMap(g => { const L = g.split("=").map(hWord); return L.map(w => [w, L[0]]); })));
+function hSame(ci, word) {
+  let k = hWord(word);
+  // النبات: التفاحة هي التفاح (بس الأرزة شجرة والأرز حب)
+  if (ci === 2 && k.endsWith("ه") && k !== "ارزه" && HSET[2].has(k.slice(0, -1))) k = k.slice(0, -1);
+  return HSM[ci]?.get(k) || k;
+}
 function inDict(ci, word) {
-  const k = stripAl(normAr(word)).replace(/\s/g, ""), S = HSET[ci]; if (!k || !S) return false;
+  const k = hWord(word), S = HSET[ci]; if (!k || !S) return false;
   if (S.has(k)) return true;
   // نقبل الجمع والمؤنث البسيط: اسود ↔ اسد، قطط… (ات/ه/ين/ون)
   for (const suf of ["ات", "ه", "ين", "ون", "ان"]) if (k.endsWith(suf) && S.has(k.slice(0, -suf.length))) return true;
@@ -1346,13 +1357,13 @@ function hhnjScore(rows, letter, rej, acc = {}) {
     uids.forEach(u => {
       const a = rows[u].a[ci] || "";
       if (!hAnsOk(u, ci, a, letter, rej, acc)) return;
-      const k = stripAl(normAr(a)); seen[k] = (seen[k] || 0) + 1;
+      const k = hSame(ci, a); seen[k] = (seen[k] || 0) + 1;
     });
     uids.forEach(u => {
       out[u] = out[u] || { a: rows[u].a, p: zeros(), nd: zeros(), total: 0 };
       const a = rows[u].a[ci] || "";
       let p = 0;
-      if (hAnsOk(u, ci, a, letter, rej, acc)) p = seen[stripAl(normAr(a))] > 1 ? 5 : 10;
+      if (hAnsOk(u, ci, a, letter, rej, acc)) p = seen[hSame(ci, a)] > 1 ? 5 : 10;
       // nd = الكلمة تبدأ بالحرف بس مو موجودة بالقاموس (المضيف يقدر يقبلها)
       out[u].nd[ci] = !p && !!a && startsWithLetter(a, letter) && !rej[u + "_" + ci] && !acc[u + "_" + ci] && !inDict(ci, a) ? 1 : 0;
       out[u].p[ci] = p; out[u].total += p;
@@ -6404,7 +6415,7 @@ const ROOM_VIEWS = {
           return `<button class="ha ${x ? "rej" : nd ? "nd" : p === 10 ? "p10" : p === 5 ? "p5" : "p0"}" ${isHost() && a ? `data-rej="${esc(u)}|${i}"` : "disabled"}>
             <span class="ha-c">${c}</span><span class="ha-a">${a ? esc(a) : "—"}</span><span class="ha-p">${nd ? "❓" : ok && p ? "✓" + ar(p) : ar(p)}</span></button>`;
         }).join("")}</div></div>`).join("")}</div>
-      <ul class="hint hlegend"><li><b>١٠ نقاط</b>: صح ومحد كتبه غيرك</li><li><b>٥ نقاط</b>: صح بس فيه أحد كاتب نفسه</li><li><b>❓</b>: الكلمة مو موجودة بالقاموس (ما تنحسب)</li><li><b>صفر</b>: فاضي أو ما يبدأ بالحرف</li></ul>
+      <ul class="hint hlegend"><li><b>١٠ نقاط</b>: صح ومحد كتبه غيرك</li><li><b>٥ نقاط</b>: صح بس فيه أحد كاتب نفسه، حتى لو بكتابة ثانية (جازان وجيزان)</li><li><b>❓</b>: الكلمة مو موجودة بالقاموس (ما تنحسب)</li><li><b>صفر</b>: فاضي أو ما يبدأ بالحرف</li></ul>
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">حرف جديد</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
     onAll("[data-rej]", b => { const [u, i] = b.dataset.rej.split("|"); toggleReject(u, Number(i)); });

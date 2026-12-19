@@ -4,7 +4,7 @@ import { readFileSync } from "fs";
 import * as C from "../../content.js";
 const src = readFileSync(new URL("../../app.js", import.meta.url), "utf8");
 const code = src.slice(src.indexOf("const normAr ="), src.indexOf("// حالة الجواب"));
-const { inDict, startsWithLetter } = new Function("HDICT", code + "; return { inDict, startsWithLetter };")(C.HDICT);
+const { inDict, startsWithLetter, hSame, hWord } = new Function("HDICT", "HSAME", code + "; return { inDict, startsWithLetter, hSame, hWord };")(C.HDICT, C.HSAME);
 const MUST = [
   [1, "رخمة"], [1, "الوبر"], [1, "يرقة"], [1, "غزلان"], [1, "مهر"], [1, "كوبرا"], [1, "ابل"], [1, "لبوة"],
   [2, "يوسفي"], [2, "الباذنجان"], [2, "طرثوث"], [2, "غضا"], [2, "حبحب"], [2, "فقع"], [2, "وسمة"], [2, "أراك"],
@@ -21,7 +21,17 @@ if (startsWithLetter("التفاح", "ا") || startsWithLetter("ألمانيا",
 for (const [ci, w] of [[3, "ألعاب"], [3, "العاب"], [3, "ألوان"], [3, "ألمنيوم"], [3, "آلة حاسبة"], [3, "آلة تصوير"], [3, "آلات"], [3, "ألواح"], [0, "ألطاف"], [0, "ألفت"], [0, "ألحان"], [1, "ألباكا"], [2, "ألوفيرا"]])
   if (!inDict(ci, w) || !startsWithLetter(w, "ا")) bad.push("ال من أصلها:" + w);
 if (!startsWithLetter("آلة خياطة", "ا") || startsWithLetter("العلبة", "ا") || !startsWithLetter("البومة", "ب") || !startsWithLetter("الواحة", "و")) bad.push("حرف البداية غلط مع ال");
-if (C.HDICT.length !== C.HCATS.length + C.HX.length) bad.push("عدد القواميس");
+// نفس الجواب بكتابتين = مكرر، والمختلف يبقى مختلف
+for (const [ci, a, b] of [[4, "جازان", "جيزان"], [4, "الطائف", "طايف"], [4, "مكة", "مكة المكرمة"], [4, "خميس مشيط", "الخميس"], [4, "شرورة", "شرورى"], [4, "شقراء", "شقرا"], [5, "ورق عنب", "ورق العنب"], [5, "ساندويتش", "سندوتش"], [5, "فطائر", "فطاير"], [5, "هوت دوق", "هوتدوج"], [0, "عائشة", "عايشة"], [1, "ذئب", "ذيب"], [1, "سمك", "سمكة"], [2, "تفاح", "التفاحة"], [2, "نخلة", "نخيل"], [2, "فاصوليا", "فاصولياء"], [3, "طائرة", "طيارة"], [3, "مرآة", "مراية"]])
+  if (hSame(ci, a) !== hSame(ci, b) || !inDict(ci, a) || !inDict(ci, b)) bad.push("لازم نفس الجواب:" + a + "/" + b);
+for (const [ci, a, b] of [[2, "أرز", "أرزة"], [4, "دومينيكا", "الدومينيكان"], [4, "النيجر", "نيجيريا"], [4, "الرياض", "رياض الخبراء"], [3, "زجاج", "زجاجة"], [1, "نمر", "نمس"], [5, "هريس", "هريسة"]])
+  if (hSame(ci, a) === hSame(ci, b)) bad.push("مو نفس الجواب:" + a + "/" + b);
+if (inDict(3, "أنا")) bad.push("انقبلت «أنا»");
+// كل مجموعة: كلماتها بالقاموس وبنفس الحرف وما تتكرر في مجموعتين
+C.HSAME.forEach((line, ci) => { const all = line.split(/[ =]/); if (new Set(all).size !== all.length) bad.push("HSAME مكرر " + ci);
+  for (const g of line.split(" ")) for (const w of g.split("=")) if (!inDict(ci, w) || hWord(w)[0] !== hWord(g.split("=")[0])[0]) bad.push("HSAME " + ci + ":" + w); });
+if (process.argv[2] === "pairs") C.HDICT.forEach((line, ci) => { const m = {}; for (const w of line.split(" ")) (m[hSame(ci, w)] ||= []).push(w); console.log(ci, Object.values(m).filter(x => x.length > 1).map(x => x.join("=")).join(" ")); });
+if (C.HSAME.length !== C.HDICT.length || C.HDICT.length !== C.HCATS.length + C.HX.length) bad.push("عدد القواميس");
 for (const i of [4, 5]) for (const l of C.LETTERS) if (C.HDICT[i].split(" ").filter(w => w[0] === l).length < 4) bad.push("حرف قليل " + i + l);
 console.log([...C.HCATS, ...C.HX].map((c, i) => c + " " + C.HDICT[i].split(" ").length).join(" · "));
 console.log(bad.length ? "❌ " + bad.join("، ") : "✅ كل الكلمات تمام");
