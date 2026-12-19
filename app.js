@@ -448,7 +448,7 @@ const BACK = {
   local: () => me?.username ? "home" : (configured ? "auth" : "setup"),
   "l-players": "local", "l-imp": "local", "l-pass": "local", "l-play": "local",
   "l-most": "local", "l-titles": "l-most", "l-five": "local", "l-scores": "local",
-  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-tf": "local", "l-liars": "l-tf", "l-who": "local"
+  gjoin: "auth", daily: () => me?.username && !me.guest ? "home" : "auth", dold: "daily", "l-kal": "local", "l-kq": "l-kal", "l-draw": "local", "l-dgal": "l-draw", "l-tf": "local", "l-liars": "l-tf", "l-who": "local"
 };
 /* ================= الشريط السفلي (زجاجي) ================= */
 const NAV_SCREENS = new Set(["home", "friends", "rank", "shop", "profile"]);
@@ -7146,7 +7146,7 @@ VIEWS.local = () => {
     </div>
     <div class="modes">
       <button class="mode" id="m5"><span class="glyph">${ICONS.kal}</span><b>كمّل الكلمة</b><span>فريقين أحمر وأزرق، وكل دور حرف أو الكلمة كاملة قبل يخلص الوقت.</span></button>
-      <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي.</span></button>
+      <button class="mode" id="m6"><span class="glyph">${ICONS.draw}</span><b>ارسم وخمّن</b><span>واحد يرسم كلمة سرية، والباقين يخمّنون بصوت عالي، وآخرها معرض رسماتكم.</span></button>
       <button class="mode" id="m7"><span class="glyph">${ICONS.tf}</span><b>صح ولا خطأ</b><span>قول شي عن نفسك والباقين يأشرون: صادق ولا يكذب؟ وآخرها يطلع أقوى ممثل.</span></button>
       <button class="mode" id="m8"><span class="glyph">${ICONS.who}</span><b>مين قالها؟</b><span>كل واحد يكتب جوابه بالسر ويمرر الجوال، وخمّنوا مين كاتبه، وبالنقاط.</span></button>
       <button class="mode" id="m1"><span class="glyph">${ICONS.imp}</span><b>الدخيل</b><span>الكل يعرف الكلمة إلا واحد. صوّتوا واكشفوه قبل ما يخمّن الكلمة.</span></button>
@@ -7625,6 +7625,67 @@ function lBindPad(cv, strokes) {
   const end = () => cur = null;
   cv.addEventListener("pointerup", end); cv.addEventListener("pointercancel", end); cv.addEventListener("pointerleave", end);
 }
+// معرض السهرة: كل رسمة خلصت تنحفظ بالجوال بس (d الرسام، g مين عرفها أو null، s بكم ثانية، k الخطوط، b أطرف رسمة)، وسهرة جديدة (بعد ١٢ ساعة) تبدأ من جديد
+const dgAll = () => { const t = store.get("drG", null); return Array.isArray(t?.l) && Date.now() - t.at < LT_MS ? t : { at: 0, l: [] }; };
+const dgRows = () => dgAll().l.map((x, n) => ({ ...x, n })).filter(x => x.d < L.count);
+function dgSave(l) {
+  while (l.length > 24 || (l.length > 1 && l.reduce((n, x) => n + x.k.length, 0) > 1e6)) l.shift(); // عشان ذاكرة الجوال ما تمتلي
+  store.set("drG", { at: Date.now(), l });
+}
+function dgAdd(d) { if (d.strokes.length) dgSave([...dgAll().l, { w: d.word, d: d.turn, g: d.got, s: d.got == null ? 0 : d.secs, k: encStrokes(d.strokes) }]); }
+// رسّام السهرة: أكثر واحد انعرفت رسماته، ولو تساووا فاللي رسم أقل
+function dgTop(rows) {
+  const p = {}; rows.forEach(x => { const o = p[x.d] = p[x.d] || { i: x.d, n: 0, k: 0 }; o.n++; if (x.g != null) o.k++; });
+  const a = Object.values(p), k = Math.max(0, ...a.map(x => x.k)), n = Math.min(...a.filter(x => x.k === k).map(x => x.n));
+  return { k, n, win: k ? a.filter(x => x.k === k && x.n === n) : [], fast: rows.filter(x => x.g != null && x.g < L.count).sort((a, b) => a.s - b.s)[0] };
+}
+const dgSec = n => n === 1 ? "ثانية" : n === 2 ? "ثانيتين" : n <= 10 ? ar(n) + " ثواني" : ar(n) + " ثانية";
+const dgFast = f => `⚡ أسرع تخمين: ${lname(f.g)} عرف «${f.w}» بـ${dgSec(f.s)}`;
+// صورة المعرض: أطرف رسمة أول شي وبعدها آخر الرسمات، لين ٤
+function dgShare() {
+  const rows = dgRows(), t = dgTop(rows), list = [...rows].sort((a, b) => (b.b || 0) - (a.b || 0) || b.n - a.n).slice(0, 4);
+  const S = 1000, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), one = list.length === 1, C = one ? S : S / 2, I = C - 100;
+  g.fillStyle = "#2a2146"; g.fillRect(0, 0, S, S); g.direction = "rtl"; g.textAlign = "center";
+  const lines = Math.ceil(list.length / 2), y0 = (S - lines * C) / 2;
+  list.forEach((x, n) => {
+    const row = Math.floor(n / 2), alone = n === list.length - 1 && n % 2 === 0, X = (alone ? (S - C) / 2 : n % 2 ? 0 : C) + 50, Y = y0 + row * C + 8;
+    const cv = document.createElement("canvas"); paintCanvas(cv, decStrokes(x.k), I);
+    g.save(); rr(g, X, Y, I, I, 26); g.clip(); g.drawImage(cv, X, Y); g.restore();
+    g.strokeStyle = x.b ? "#f2b134" : "#3d3263"; g.lineWidth = 6; rr(g, X, Y, I, I, 26); g.stroke();
+    let fs = one ? 48 : 36; const tx = `${x.b ? "😂 " : ""}${x.w} · ${lname(x.d)}`, font = () => g.font = `700 ${fs}px 'IBM Plex Sans Arabic', Tahoma, sans-serif`;
+    font(); while (g.measureText(tx).width > C - 24 && fs > 22) { fs -= 2; font(); }
+    g.fillStyle = "#f7f0e3"; g.fillText(tx, X + I / 2, Y + I + 60);
+  });
+  openSummary({ sheetTitle: "معرض السهرة 🎨", game: "ارسم وخمّن 🎨", head: "معرض رسمات سهرتنا", names: [], quote: "", img: c, imgSize: 610,
+    sub: [t.win.length ? `🎨 رسّام السهرة: ${tfNames(t.win)}` : "محد عرف ولا رسمة 😂", t.fast ? dgFast(t.fast) : ""].filter(Boolean).join("\n"), board: [] });
+}
+function dgShareText() {
+  const rows = dgRows(), t = dgTop(rows), best = rows.find(x => x.b), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🎨 معرض رسمات سهرتنا في روق\n\n${t.win.length ? `👑 رسّام السهرة: *${tfNames(t.win)}*\n` : ""}${best ? `😂 أطرف رسمة: «${best.w}» من ${lname(best.d)}\n` : ""}${t.fast ? dgFast(t.fast) + "\n" : ""}\n${rows.slice(-12).map(x => `${x.g != null ? "✅" : "❌"} ${x.w} (${lname(x.d)})`).join("\n")}\n\nمين يرسم أحسن منكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+}
+VIEWS["l-dgal"] = () => {
+  const rows = dgRows().reverse(), t = dgTop(rows), any = rows.length > 0;
+  V.innerHTML = `<section><h2>معرض السهرة</h2>${any ? "" : `<p class="lead">ما فيه رسمات لسا. العبوا «ارسم وخمّن» وتتعلّق هنا.</p>`}
+    ${any ? `<div class="card word pop ls-win"><span class="eyebrow">رسّام السهرة 🎨</span><span class="mid">${t.win.length ? esc(tfNames(t.win)) : "محد عرف ولا رسمة 😂"}</span>${t.win.length ? `<span class="hint">انعرفت ${ar(t.k)} من ${ar(t.n)}${t.win.length > 1 ? " لكل واحد" : ""}</span>` : ""}${t.fast ? `<span class="hint">${esc(dgFast(t.fast))}</span>` : ""}</div>
+    <div class="field"><span class="label">وش أطرف رسمة؟ 😂 اضغطوا عليها وتنرسم من جديد</span>
+    <div class="dg-grid">${rows.map(x => `<button class="dg-i" data-dg="${x.n}" aria-pressed="${!!x.b}"><canvas aria-hidden="true"></canvas><b>${esc(x.w)}</b><small>${esc(lname(x.d))}</small><small class="${x.g != null ? "ok" : ""}">${x.g == null ? "محد عرفها" : x.g < L.count ? `عرفها ${esc(lname(x.g))}` : "انعرفت"}</small></button>`).join("")}</div></div>
+    <button class="btn" id="dgImg">📸 شارك المعرض صورة</button>
+    <button class="lob-wa d-wa ls-wa" id="dgWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+    <div class="foot"><button class="btn ${any ? "ghost" : ""}" id="more" ${any ? "disabled" : ""}>${any ? "كمّلوا الرسم" : "ابدأوا"}</button>${lHasPts() ? `<button class="btn ghost" id="ls">نقاط السهرة 🏆</button>` : ""}${any ? `<button class="btn ghost" id="reset">امسح المعرض</button>` : ""}</div></section>`;
+  if (any) setTimeout(() => { const b = document.getElementById("more"); if (b) b.disabled = false; }, 600); // الضغطة الزايدة ما تتخطى المعرض
+  const sk = {}; rows.forEach(x => { sk[x.n] = decStrokes(x.k); paintCanvas(V.querySelector(`[data-dg="${x.n}"] canvas`), sk[x.n]); });
+  onAll("[data-dg]", b => {
+    const n = +b.dataset.dg, l = dgAll().l, was = l[n]?.b; if (!l[n]) return;
+    l.forEach(x => delete x.b); if (!was) l[n].b = 1; dgSave(l);
+    V.querySelectorAll("[data-dg]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.dg === n && !was));
+    const cv = b.querySelector("canvas"); if (!was && !(Date.now() - (cv._t || 0) < 2200)) { cv._t = Date.now(); replayDraw(cv, sk[n], 2000); }
+  });
+  on("dgImg", "click", dgShare);
+  on("dgWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dgShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
+  on("more", "click", () => go("l-draw"));
+  on("ls", "click", () => go("l-scores"));
+  on("reset", "click", e => { if (!confirmTap(e.currentTarget)) return; store.set("drG", null); toast("انمسح المعرض"); render(true); });
+};
 VIEWS["l-draw"] = () => {
   if (!L.dr || L.dr.turn >= L.count) { L.dr = null; lDrawNew(); }
   const d = L.dr, drawer = d.turn;
@@ -7632,10 +7693,11 @@ VIEWS["l-draw"] = () => {
   if (d.stage === "pass") {
     V.innerHTML = `<section><div><h2>ارسم وخمّن</h2><p class="lead">الرسام يشوف الكلمة بالسر ويرسمها، والباقين يخمّنون بصوت عالي.</p></div>
       <div class="card tap" id="pc" role="button" tabindex="0"><span class="eyebrow">الرسام</span><span class="big">${esc(lname(drawer))}</span><span class="hint">خذ الجوال وتأكد محد يشوف، واضغط عشان تشوف الكلمة</span></div>
-      <div class="foot"><button class="btn ghost" id="skip">خل غيره يرسم</button></div></section>`;
+      <div class="foot"><button class="btn ghost" id="skip">خل غيره يرسم</button>${dgRows().length ? `<button class="btn ghost" id="gal">معرض السهرة 🎨</button>` : ""}</div></section>`;
     const show = () => { d.stage = "peek"; render(true); };
     on("pc", "click", show); on("pc", "keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
     on("skip", "click", () => { lDrawNew(); render(true); });
+    on("gal", "click", () => go("l-dgal"));
     return;
   }
   if (d.stage === "peek") {
@@ -7665,11 +7727,11 @@ VIEWS["l-draw"] = () => {
     pk.addEventListener("pointerdown", e => { e.preventDefault(); pk.textContent = d.word; });
     ["pointerup", "pointerleave", "pointercancel"].forEach(ev => pk.addEventListener(ev, () => pk.textContent = lbl));
     pk.addEventListener("contextmenu", e => e.preventDefault());
-    on("got", "click", () => { stopLocalTimers(); d.stage = "who"; render(true); });
+    on("got", "click", () => { stopLocalTimers(); d.left = Math.max(1000, d.deadline - Date.now()); d.secs = Math.max(1, LDRAW_SECS - Math.round(d.left / 1000)); d.stage = "who"; render(true); });
     const lens = d.word.split(" ").map(x => x.length);
     const mask = () => { const m = document.getElementById("lMask"); if (m) m.innerHTML = dMaskHtml(lens, d.hint); };
     d.hint = d.hint || {}; mask();
-    lCountdown(d.deadline, LDRAW_SECS * 1000, () => { d.stage = "res"; render(true); }, "lBar", "lSec", secs => {
+    lCountdown(d.deadline, LDRAW_SECS * 1000, () => { d.stage = "res"; dgAdd(d); render(true); }, "lBar", "lSec", secs => {
       const due = Math.min(dHintMax(d.word), DHINT_AT.filter(x => secs <= x).length);
       if (secs > 0 && Object.keys(d.hint).length < due) { d.hint = dHintAdd(d.word, d.hint); mask(); }
     });
@@ -7680,16 +7742,17 @@ VIEWS["l-draw"] = () => {
     V.innerHTML = `<section><div class="card word pop"><span class="eyebrow">الكلمة</span><span class="big">${esc(d.word)}</span></div>
       <div class="field"><span class="label">مين عرفها أول؟ (+٢ له و+١ للرسام)</span>${lPickName(others, "gw")}</div>
       <div class="foot"><button class="btn ghost" id="bk">لا، نكمل رسم</button></div></section>`;
-    onAll("[data-gw]", b => { d.got = +b.dataset.gw; laddScore(d.got, 2); laddScore(drawer, 1); d.stage = "res"; render(true); });
-    on("bk", "click", () => { d.stage = "draw"; render(true); });
+    onAll("[data-gw]", b => { d.got = +b.dataset.gw; laddScore(d.got, 2); laddScore(drawer, 1); d.stage = "res"; dgAdd(d); render(true); });
+    on("bk", "click", () => { d.deadline = Date.now() + d.left; d.stage = "draw"; render(true); }); // الوقت يوقف وهم يختارون
     return;
   }
+  const endR = drawer === L.count - 1 && dgRows().length > 0; // خلصت اللفة: نوري المعرض
   V.innerHTML = `<section><div class="card prompt pop" style="min-height:110px"><span class="eyebrow">الكلمة كانت</span><span class="big">${esc(d.word)}</span>
       <span class="hint">${d.got != null ? `عرفها ${esc(lname(d.got))} 🎉` : "خلص الوقت ومحد عرفها 😅"}</span></div>
     <div class="dpad"><canvas id="lCanvas" aria-label="الرسمة"></canvas></div>
-    <div class="foot"><button class="btn" id="nx">اللي بعده يرسم: ${esc(lname((drawer + 1) % L.count))}</button><button class="btn ghost" id="ls">النقاط</button></div></section>`;
+    <div class="foot"><button class="btn" id="nx">${endR ? "شوفوا معرض السهرة 🎨" : `اللي بعده يرسم: ${esc(lname((drawer + 1) % L.count))}`}</button><button class="btn ghost" id="ls">النقاط</button></div></section>`;
   paintCanvas(document.getElementById("lCanvas"), d.strokes);
-  on("nx", "click", () => { lDrawNew(); render(true); });
+  on("nx", "click", () => { lDrawNew(); if (endR) go("l-dgal"); else render(true); });
   on("ls", "click", () => go("l-scores"));
 };
 
