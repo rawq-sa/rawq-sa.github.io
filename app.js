@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, HSAME, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=57";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, HSAME, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=58";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=5";
 import { DECO, fxLayer } from "./deco.js?v=1";
@@ -7178,13 +7178,31 @@ VIEWS.local = () => {
   on("ls", "click", () => go("l-scores"));
 };
 
+// واحد طلع من السهرة: كل شي محفوظ برقم اللاعب (النقاط والألقاب والرسمات والفرق…)، فننقل أرقام اللي بعده عشان ما تروح نقاط أحد لغيره
+function lDropPlayer(k) {
+  const m = i => i < k ? i : i === k ? null : i - 1;
+  const obj = (o, pre = "") => Object.fromEntries(Object.entries(o || {}).map(([i, v]) => [m(+i.slice(pre.length)), v]).filter(([i]) => i != null).map(([i, v]) => [pre + i, v]));
+  const edit = (key, f) => { const t = store.get(key, null); if (t) store.set(key, f(t)); };
+  L.names = Array.from({ length: Math.max(L.count, L.names.length) }, (_, i) => L.names[i] || ""); L.names.splice(k, 1); store.set("names", L.names);
+  L.kTeams = Array.from({ length: L.count }, (_, i) => lkTeam(i)); L.kTeams.splice(k, 1); store.set("kTeams", L.kTeams);
+  L.scores = obj(L.scores, "p"); store.set("scores", L.scores);
+  if (L.fiveTurn > k) L.fiveTurn--;
+  L.count--; L.fiveTurn %= L.count; store.set("players", L.count); store.set("fiveTurn", L.fiveTurn);
+  if (Array.isArray(ltAll().w) && ltAll().w.length) edit("mostT", t => ({ ...t, w: t.w.map(x => ({ ...x, i: m(x.i) })).filter(x => x.i != null) }));
+  edit("fiveBest", b => m(b.i) == null ? null : { ...b, i: m(b.i) });
+  edit("hhT", t => ({ ...t, p: obj(t.p) })); edit("tfS", t => ({ ...t, p: obj(t.p) }));
+  edit("drG", t => ({ ...t, l: (t.l || []).map(x => ({ ...x, d: m(x.d), g: x.g == null ? null : m(x.g) ?? 99 })).filter(x => x.d != null) })); // ٩٩: عرفها واحد طلع
+  L.round = L.kg = L.tf = L.dr = L.wh = L.hs = null; // الجولة اللي بالنص فيها أرقام قديمة
+}
 VIEWS["l-players"] = () => {
   V.innerHTML = `<section><h2>اللاعبين</h2>
     <div class="field"><span class="label">العدد</span><div class="stepper"><button id="pm" aria-label="أقل">−</button><output>${ar(L.count)}</output><button id="pp" aria-label="أكثر">+</button></div></div>
     <div class="field"><span class="label">الأسماء (اختياري)</span><div class="name-list">${Array.from({ length: L.count }, (_, i) =>
-      `<input class="txt" id="ln${i}" maxlength="14" placeholder="اللاعب ${ar(i + 1)}" value="${esc(L.names[i] || "")}" aria-label="اسم اللاعب ${ar(i + 1)}">`).join("")}</div></div>
+      `<div class="nl-i"><input class="txt" id="ln${i}" maxlength="14" placeholder="اللاعب ${ar(i + 1)}" value="${esc(L.names[i] || "")}" aria-label="اسم اللاعب ${ar(i + 1)}">${L.count > 2 ? `<button type="button" class="nl-x" data-nx="${i}" aria-label="${esc(lname(i))} طلع من السهرة">✕</button>` : ""}</div>`).join("")}</div>
+      ${L.count > 2 ? `<p class="hint">واحد راح؟ اضغطوا ✕ عند اسمه، ونقاط الباقين تبقى لهم.</p>` : ""}</div>
     <div class="foot"><button class="btn" id="done">تم</button></div></section>`;
   V.querySelectorAll(".name-list input").forEach((inp, i) => inp.addEventListener("input", () => { L.names[i] = inp.value; store.set("names", L.names); }));
+  onAll("[data-nx]", b => { if (!confirmTap(b, "يطلع؟")) return; const i = +b.dataset.nx, n = lname(i); lDropPlayer(i); toast(`${n} طلع من السهرة`); render(true); });
   on("pm", "click", () => { L.count = Math.max(2, L.count - 1); store.set("players", L.count); render(true); });
   on("pp", "click", () => { L.count = Math.min(12, L.count + 1); store.set("players", L.count); render(true); });
   on("done", "click", () => go(L.mostNames ? "l-most" : "local"));

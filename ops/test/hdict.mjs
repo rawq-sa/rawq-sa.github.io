@@ -33,6 +33,8 @@ C.HSAME.forEach((line, ci) => { const all = line.split(/[ =]/); if (new Set(all)
 if (process.argv[2] === "pairs") C.HDICT.forEach((line, ci) => { const m = {}; for (const w of line.split(" ")) (m[hSame(ci, w)] ||= []).push(w); console.log(ci, Object.values(m).filter(x => x.length > 1).map(x => x.join("=")).join(" ")); });
 if (C.HSAME.length !== C.HDICT.length || C.HDICT.length !== C.HCATS.length + C.HX.length) bad.push("عدد القواميس");
 for (const i of [4, 5]) for (const l of C.LETTERS) if (C.HDICT[i].split(" ").filter(w => w[0] === l).length < 4) bad.push("حرف قليل " + i + l);
+// كمّل الكلمة: الكلمة من حرفين تطلع كلها فاضية (نخفي حرفين على الأقل)
+for (const [i, w] of C.KALIMA.entries()) if ([...w].length < 3 || C.KALIMA.indexOf(w) !== i) bad.push("كمّل الكلمة: " + w);
 console.log([...C.HCATS, ...C.HX].map((c, i) => c + " " + C.HDICT[i].split(" ").length).join(" · "));
 console.log(bad.length ? "❌ " + bad.join("، ") : "✅ كل الكلمات تمام");
 process.exit(bad.length ? 1 : 0);
