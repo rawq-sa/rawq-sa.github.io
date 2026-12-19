@@ -2786,6 +2786,21 @@ async function whoShow() {
     await setRoom({ wshow: true, wrev, scores });
   } finally { ui.wBusy = false; }
 }
+// «أطرف جواب 😂» آخر الجولة: كل لاعب صوت واحد في نفس مكان الأصوات ("b" + رقم الجواب)، للضحك بس بدون نقاط
+function whoFun() {
+  const ps = roundPlayers(), rev = room.wrev || [], cnt = (room.wlist || []).map(() => 0); let mine = -1, n = 0;
+  Object.entries(votes).forEach(([u, v]) => {
+    const k = v.round === room.round && ps.includes(u) && /^b\d+$/.test(v.target) ? +v.target.slice(1) : -1;
+    if (k < 0 || k >= cnt.length || rev[k]?.a === u) return; // جوابه هو ما ينحسب
+    cnt[k]++; n++; if (u === me.uid) mine = k;
+  });
+  const max = Math.max(0, ...cnt);
+  return { cnt, mine, n, top: cnt.map((c, k) => c && c === max ? k : -1).filter(k => k >= 0) };
+}
+function whoShareText() {
+  const { top } = whoFun(), rev = room.wrev || [], url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🤔 مين قالها؟\n${room.prompt}\n\n${(room.wlist || []).map((t, k) => `${top.includes(k) ? "😂" : "▫️"} «${censor(t).replace(/\s+/g, " ")}»\n     ${rev[k] ? pname(rev[k].a) : "؟"}${top.includes(k) ? " (أطرف جواب)" : ""}`).join("\n")}\n\nالعبوها مع شلتكم في روق، بدون حساب:\n${url}`;
+}
 async function whoNext() {
   const i = (room.wi || 0) + 1;
   if (i >= (room.wlist || []).length) await setRoom({ phase: "wres" });
@@ -6971,13 +6986,16 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
   },
 
   wres() {
-    const list = room.wlist || [], rev = room.wrev || [];
+    const list = room.wlist || [], rev = room.wrev || [], fun = whoFun(), can = roundPlayers().includes(me.uid);
     V.innerHTML = `<section>${statusBar()}
       <div class="row-h"><h2>مين قالها؟ النتيجة</h2></div>
       <p class="lead">${esc(room.prompt)}</p>
-      <div class="list">${list.map((t, k) => `<div class="li who-li"><span class="who-t2" dir="auto">«${esc(censor(t))}»</span><span class="nm" dir="ltr">${rev[k] ? at(pname(rev[k].a)) : "؟"}</span></div>`).join("")}</div>
+      <div class="field"><span class="label">${can ? "وش أطرف جواب؟ 😂 اضغط عليه" : "أطرف جواب 😂"}${fun.n ? ` · صوّت ${ar(fun.n)}` : ""}</span><div class="lw-list">${list.map((t, k) => { const own = rev[k]?.a === me.uid; return `<button class="lw-r wf${fun.top.includes(k) ? " top" : ""}" data-wf="${k}" aria-pressed="${fun.mine === k}" ${!can || own ? "disabled" : ""}><span class="lw-t" dir="auto">«${esc(censor(t))}»</span><span class="lw-n"><b dir="ltr">${rev[k] ? at(pname(rev[k].a)) : "؟"}</b>${fun.cnt[k] ? `<small>😂 ${ar(fun.cnt[k])}</small>` : own ? `<small class="own">جوابك</small>` : ""}</span></button>`; }).join("")}</div></div>
+      ${room.public ? "" : `<button class="lob-wa d-wa ls-wa" id="wWa"><i>${ICO_WA}</i><span><b>أرسل الأجوبة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">سؤال جديد</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
+    onAll("[data-wf]", b => { if (fun.mine !== +b.dataset.wf) vote("b" + b.dataset.wf); });
+    on("wWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(whoShareText()), x = window.open(u, "_blank"); if (!x) location.href = u; });
     on("again", "click", startWho);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
