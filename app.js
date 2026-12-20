@@ -1282,6 +1282,24 @@ async function revealMost() {
   });
   await setRoom({ phase: "mresult", result: { tally } });
 }
+// ألقاب الشلة أونلاين: كل جوال يحفظ مين أخذ كل سؤال شافه في هالغرفة (moO)، وما ينكتب شي بالسيرفر.
+// r رقم الجولة، q السؤال، u اللي أخذوها (لو تعادلوا كلهم)، nm أسماؤهم وقتها (لو طلعوا)، n رقم السؤال من أول السهرة
+const moAll = () => { const t = store.get("moO", null); return Array.isArray(t?.l) && t.room === roomCode && Date.now() - t.at < LT_MS ? t.l : []; };
+function moKeep(tops) {
+  const l = moAll(); if (!room.prompt || l.some(x => x.r === room.round)) return l;
+  l.push({ r: room.round, q: room.prompt, u: tops, nm: tops.map(pname), n: (l.at(-1)?.n || 0) + 1 });
+  const k = l.slice(-80); store.set("moO", { room: roomCode, at: Date.now(), l: k }); return k;
+}
+function moRows(l) {
+  const p = {}; l.forEach(x => x.u.forEach((u, j) => { const o = p[u] = p[u] || { i: u, q: [] }; o.q.push(x.q); o.nm = room.players?.[u] ? pname(u) : x.nm[j]; }));
+  return Object.values(p).sort((a, b) => b.q.length - a.q.length);
+}
+function moHtml(rows) {
+  const top = rows[0].q.length, win = rows.filter(r => r.q.length === top), nm = r => `<span dir="ltr">${at(r.nm)}</span>`;
+  return `<div class="card word pop ls-win"><span class="eyebrow">أكثر واحد أخذ ألقاب 👑</span><span class="mid">${win.length > 3 ? `${ar(win.length)} لاعبين` : lAnd(win.map(nm))}</span><span class="hint">${ltN(top)}${win.length > 1 ? " لكل واحد" : ""}</span></div>
+    <div class="lt-list">${rows.map(r => `<div class="lt-p"><b>${nm(r)}<small>${ltN(r.q.length)}</small></b><ul>${r.q.map(q => `<li>${esc(q)}</li>`).join("")}</ul></div>`).join("")}</div>
+    ${room.public ? "" : `<button class="lob-wa d-wa ls-wa" id="moWa"><i>${ICO_WA}</i><span><b>أرسل الألقاب بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}`;
+}
 // ---- إنسان حيوان نبات جماد أونلاين ----
 const HHNJ_SECS = 90;
 // الفئات الزايدة (بلاد، أكلة): اختيار المضيف محفوظ بجواله، وينكتب في room.hx لما تبدأ الجولة بس لو فيه زايدة.
@@ -6999,12 +7017,18 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
     const ps = roundPlayers(), tally = room.result?.tally || {};
     const max = Math.max(0, ...Object.values(tally));
     const tops = ps.filter(u => max > 0 && tally[u] === max);
+    // كل ٥ أسئلة تطلع الألقاب لحالها، وقبلها من الزر
+    const log = moKeep(tops), rows = moRows(log), now = log.find(x => x.r === room.round), many = log.length > 1 && rows.length > 0;
+    const open = many && (now?.n % 5 === 0 || ui.moOpen === room.round);
     V.innerHTML = `<section>${statusBar()}
       <div class="card prompt pop" style="min-height:180px"><span class="eyebrow">${esc(room.prompt)}؟</span>
       <span class="big" dir="ltr">${tops.length ? tops.map(u => at(pname(u))).join(" و ") : "محد"}</span></div>
       ${tallyList(tally, ps)}
+      ${open ? moHtml(rows) : many ? `<button class="btn ghost" id="moMore">ألقاب الشلة للحين 👑</button>` : ""}
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">سؤال ثاني</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يجيب السؤال الجاي.</p>`}
       ${leaveBtn()}</div></section>`;
+    on("moMore", "click", () => { ui.moOpen = room.round; render(false); V.querySelector(".ls-win")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    on("moWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(ltShareText(rows, r => r.nm)), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("again", "click", startMost);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
@@ -7455,9 +7479,9 @@ function ltToggle(i, q) {
   t.at = Date.now(); store.set("mostT", t);
 }
 const ltN = n => n === 1 ? "لقب واحد" : n === 2 ? "لقبين" : n <= 10 ? ar(n) + " ألقاب" : ar(n) + " لقب";
-function ltShareText() {
+function ltShareText(rows = ltRows(), nm = r => lname(r.i)) {
   const url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
-  return `👑 ألقاب شلتنا في روق\nمين أكثر واحد…\n\n${ltRows().map(r => `*${lname(r.i)}*\n${r.q.slice(-5).map(q => "▫️ " + q).join("\n")}${r.q.length > 5 ? `\n▫️ و${ltN(r.q.length - 5)} غيرها 😂` : ""}`).join("\n\n")}\n\nطلّعوا ألقاب شلتكم، بجوال واحد وبدون حساب:\n${url}`;
+  return `👑 ألقاب شلتنا في روق\nمين أكثر واحد…\n\n${rows.map(r => `*${nm(r)}*\n${r.q.slice(-5).map(q => "▫️ " + q).join("\n")}${r.q.length > 5 ? `\n▫️ و${ltN(r.q.length - 5)} غيرها 😂` : ""}`).join("\n\n")}\n\nطلّعوا ألقاب شلتكم، بجوال واحد وبدون حساب:\n${url}`;
 }
 VIEWS["l-most"] = () => {
   if (!L.mostPrompt) L.mostPrompt = fresh("most", MOST);
