@@ -41,3 +41,4 @@
 - ٢٠٢٦-١٢-١٧: enterRoom يمسح علامات DRAWS وKAL وWHOS، وexitRoomLocal يقفل kmoves. app v298 و content v53.
 - ٢٠٢٦-١٢-١٨: وسعت AL_ORIG وصار يشيك أول كلمة بس (آلة حاسبة)، وزدت ١٨ كلمة في القاموس. content v56 و app v305.
 - ٢٠٢٦-١٢-١٩: سويت lDropPlayer وزر ✕ في شاشة اللاعبين. app v312. تعلمت: الجولة اللي بالنص تنمسح مع خروج لاعب لأن فيها أرقام قديمة.
+- ٢٠٢٦-١٢-٢٠: سويت impGone و turnAfter وعدلت imoKeep. app v319. ما فيه حقول جديدة في Firestore.

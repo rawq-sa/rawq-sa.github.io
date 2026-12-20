@@ -1158,6 +1158,7 @@ function enterRoom(code, keep = false) {
     }, () => {})); }
     if (room.phase === "hq" && !subs.has("hdone")) watchHhnjDone();
     if (screen === "room") render(false); else renderHeader();
+    impGone();
   }, e => { console.error(e); exitRoomLocal("انقطع الاتصال بالغرفة"); }));
   clearInterval(ui.pingTimer);
   ui.pingTimer = setInterval(() => { if (roomCode && isHost() && room?.public) updateDoc(roomRef(), { ping: Date.now() }).catch(() => {}); }, 45000);
@@ -1225,6 +1226,25 @@ async function revealImp() {
     await setRoom({ phase: "result", result: { imps: ans.imps, word: ans.word, cat: ans.cat, ...(ans.word2 ? { word2: ans.word2 } : {}), tally, caught, guessed: false }, scores });
   } catch (e) { console.error(e); ui.once = null; toast("ما قدرنا نكشف النتيجة"); }
 }
+// الدخيل طلع من الغرفة بنص الجولة (ولا بقى دخيل غيره): الجولة تنتهي لحالها وما تنحسب، بدل ما يدوّرون واحد مو موجود
+const impVoid = () => room?.phase === "result" && !room.result?.imps?.length;
+async function impGone() {
+  if (!isHost() || room?.game !== "imp" || !["reveal", "discuss", "vote"].includes(room.phase)) return;
+  const n = (room.roundPlayers || []).filter(u => !room.players?.[u]).length, rd = room.round, k = roomCode + ":" + rd + ":" + n;
+  if (!n || ui.impGone === k) return; ui.impGone = k;
+  try {
+    const ans = (await getDoc(doc(db, "rooms", roomCode, "hidden", "answer"))).data();
+    if (!ans || ans.round !== rd || room?.round !== rd || !["reveal", "discuss", "vote"].includes(room.phase) || ans.imps.some(u => room.players?.[u]) || !doOnce("imp")) return;
+    await updateDoc(roomRef(), { phase: "result", result: { imps: [], word: ans.word, cat: ans.cat, ...(ans.word2 ? { word2: ans.word2 } : {}), tally: {}, caught: false, guessed: false, wordShown: true } });
+  } catch (e) { console.warn("impGone", e); ui.impGone = ui.once = null; }
+}
+// اللي دوره بعد last: لو طلع صاحب الدور أو واحد قبله ما ينتخطى أحد، واللي دخل جديد دوره آخر اللفة
+function turnAfter(last, t, ps) {
+  const l = [...new Set([...(room.roundPlayers || []), ...ps])], i = l.indexOf(last);
+  if (i < 0) return ((t ?? -1) + 1) % ps.length;
+  for (let j = 1; j <= l.length; j++) { const k = ps.indexOf(l[(i + j) % l.length]); if (k >= 0) return k; }
+  return 0;
+}
 async function impGuessed() {
   if (room.result?.guessed || !doOnce("impg")) return;
   const scores = { ...(room.scores || {}) };
@@ -1235,11 +1255,11 @@ async function impGuessed() {
 // r رقم الجولة، im الدخلاء، c انمسك، v مين صوّت على مين، nm الأسماء وقتها (لو طلعوا)، n رقم الجولة من أول السهرة
 const imoAll = () => { const t = store.get("imO", null); return Array.isArray(t?.l) && t.room === roomCode && Date.now() - t.at < LT_MS ? t.l : []; };
 function imoKeep() {
-  const l = imoAll(), r = room.result, ps = roundPlayers(); if (!r?.imps?.length) return l;
+  const l = imoAll(), r = room.result, ps = roundPlayers(), im = (r?.imps || []).filter(u => ps.includes(u)); if (!im.length) return l; // اللي طلع بنص الجولة ما ينحسب له «نجا»
   const v = {}; Object.entries(votes).forEach(([u, x]) => { if (x.round === room.round && ps.includes(u) && ps.includes(x.target)) v[u] = x.target; });
   const o = l.find(x => x.r === room.round);
   if (o) { if (Object.keys(v).length <= Object.keys(o.v).length) return l; o.v = v; } // الأصوات ممكن توصل بعد النتيجة (لو انعاد فتح الصفحة)
-  else l.push({ r: room.round, im: r.imps, c: !!r.caught, v, nm: Object.fromEntries(ps.map(u => [u, pname(u)])), n: (l.at(-1)?.n || 0) + 1 });
+  else l.push({ r: room.round, im, c: !!r.caught, v, nm: Object.fromEntries(ps.map(u => [u, pname(u)])), n: (l.at(-1)?.n || 0) + 1 });
   const k = l.slice(-60); store.set("imO", { room: roomCode, at: Date.now(), l: k }); return k;
 }
 // t كم مرة كان الدخيل، e كم مرة نجا، s كم مرة صوّت وهو مو الدخيل، h كم مرة صوّت على الدخيل، w أصوات جته وهو بريء
@@ -2524,7 +2544,7 @@ function trackSession() {
   const s = ui.sess;
   Object.keys(room.players || {}).forEach(u => { s.names[u] = pname(u); });
   Object.entries(room.scores || {}).forEach(([u, p]) => { s.scores[u] = p; });
-  const g = END_PHASES[room.phase];
+  const g = impVoid() ? null : END_PHASES[room.phase];
   if (g && ui.lateKey !== roomCode + ":" + room.round + ":" + room.phase) { const k = room.round + ":" + room.phase; if (!s.rounds.has(k)) { s.rounds.add(k); s.games[g] = (s.games[g] || 0) + 1; sessHighlight(s); const rk = roomCode + ":" + k; setTimeout(() => { if (roomCode && room && room.round + ":" + room.phase === k && ui.winShown !== rk) { ui.winShown = rk; openWinCard(true); } }, 1800); } }
 }
 // لحظات الجلسة: أطرف شي صار، عشان تطلع في صورة الستوري
@@ -2672,7 +2692,7 @@ async function awardXp() {
   if (!game) { ui.xpBase.score = myScore; return; }
   const key = room.round + ":" + room.phase;
   if (ui.xpBase.done.has(key)) return;
-  ui.xpBase.done.add(key);
+  ui.xpBase.done.add(key); if (impVoid()) return;
   if (!(room.roundPlayers || []).includes(me.uid)) return;
   const gained = Math.max(0, myScore - ui.xpBase.score); ui.xpBase.score = myScore;
   const won = game === "bal" ? room.bal?.winner != null && teamOf((room.bal.order || []).indexOf(me.uid)) === room.bal.winner : game === "jak" ? room.jak?.winner != null && jTeamOf(room.jak, room.jak.seats?.[me.uid] ?? -1) === room.jak.winner : game === "dom" ? room.dom?.winner != null && dTeamOf(room.dom, (room.dom.order || []).indexOf(me.uid)) === room.dom.winner : game === "uno" ? room.uno?.winner === me.uid : game === "hhnj" ? !!room.result?.rows?.[me.uid]?.win : gained > 0;
@@ -2871,7 +2891,7 @@ async function whoNext() {
 async function startTf() {
   const ps = order();
   if (ps.length < 2) return toast("تحتاجون لاعبين على الأقل");
-  const t = ((room.tTurn ?? -1) + 1) % ps.length;
+  const t = turnAfter(room.teller, room.tTurn, ps);
   const names = {}; ps.forEach(u => names[u] = pname(u));
   await setRoom({ game: "tf", phase: "tw", round: (room.round || 0) + 1, teller: ps[t], tTurn: t, tText: "", roundPlayers: ps, names, result: null });
 }
@@ -3078,7 +3098,7 @@ function bindDrawPad() {
 async function startDraw() {
   const ps = order();
   if (ps.length < 2) return toast("تحتاجون لاعبين على الأقل");
-  const t = ((room.dTurn ?? -1) + 1) % ps.length, drawer = ps[t];
+  const t = turnAfter(room.drawer, room.dTurn, ps), drawer = ps[t];
   const word = fresh("draw", DRAW), round = (room.round || 0) + 1;
   const names = {}; ps.forEach(u => names[u] = pname(u));
   DRAWS.word = word; DRAWS.wRound = round; DRAWS.seen = {}; DRAWS.queue = [];
@@ -3362,7 +3382,7 @@ function shareData() {
   const ps = order(), r = room.result || {};
   const d = { game: GAMES[room.game] || "روق", head: "", quote: "", names: [], sub: "", img: null };
   if (room.phase === "result") {
-    d.head = r.caught ? "مسكنا الدخيل 🕵️" : "الدخيل نجا منّا 😈";
+    d.head = impVoid() ? "الدخيل طلع وخلّانا 🚪" : r.caught ? "مسكنا الدخيل 🕵️" : "الدخيل نجا منّا 😈";
     d.names = (r.imps || []).map(pname); d.sub = r.wordShown ? (r.word2 ? `الكلمة: ${r.word} · الدخيل: ${r.word2}` : "الكلمة كانت: " + r.word) : "";
   } else if (room.phase === "mresult") {
     d.head = "مين أكثر واحد…"; d.quote = room.prompt + "؟";
@@ -6469,15 +6489,15 @@ const ROOM_VIEWS = {
   },
 
   result() {
-    const r = room.result || {}, ps = roundPlayers(), imps = r.imps || [];
+    const r = room.result || {}, ps = roundPlayers(), imps = r.imps || [], gone = impVoid();
     // كل ٥ جولات تطلع ألقاب السهرة لحالها (بعد ما يخمّن الدخيل)، وقبلها من الزر
     const log = imoKeep(), many = r.wordShown && log.length > 1, open = many && (log.find(x => x.r === room.round)?.n % 5 === 0 || ui.imOpen === roomCode + room.round);
     V.innerHTML = `<section>${statusBar()}
-      <div class="card ${r.caught ? "safe" : "imposter"} pop">
-        <span class="eyebrow">${r.caught ? "مسكتوا الدخيل!" : "الدخيل نجا!"}</span>
-        <span class="big" dir="ltr">${imps.map(u => at(pname(u))).join(" و ")}</span>
-        <span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · الدخيل خمّنها ✓" : " · ما خمّنها"}` : `الدخيل يحاول يخمّن ${r.word2 ? "كلمتكم" : "الكلمة"}… 🤔`}</span></div>
-      <div class="field"><span class="label">الأصوات</span>${tallyList(r.tally || {}, ps)}</div>
+      <div class="card ${r.caught ? "safe" : gone ? "word" : "imposter"} pop">
+        <span class="eyebrow">${r.caught ? "مسكتوا الدخيل!" : gone ? "الجولة ما تنحسب" : "الدخيل نجا!"}</span>
+        ${gone ? `<span class="mid">الدخيل طلع من الغرفة 🚪</span>` : `<span class="big" dir="ltr">${imps.map(u => at(pname(u))).join(" و ")}</span>`}
+        <span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · الدخيل خمّنها ✓" : gone ? "" : " · ما خمّنها"}` : `الدخيل يحاول يخمّن ${r.word2 ? "كلمتكم" : "الكلمة"}… 🤔`}</span></div>
+      ${gone ? "" : `<div class="field"><span class="label">الأصوات</span>${tallyList(r.tally || {}, ps)}</div>`}
       ${open ? imoHtml(imoRows(log)) : many ? `<button class="btn ghost" id="imMore">مين أدهى دخيل للحين؟ 😈</button>` : ""}
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${r.wordShown ? shareBtn() : ""}${isHost() ? `
