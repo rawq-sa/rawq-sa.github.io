@@ -3724,7 +3724,7 @@ async function statsSkip() {
   }));
   return adm.skip = out;
 }
-async function loadStats() {
+async function loadStats(force) {
   if (adm.loading) return;
   adm.loading = true; adm.skip = null; render(false);
   try {
@@ -3751,7 +3751,8 @@ async function loadStats() {
       getCountFromServer(query(collection(db, "users"), where("lastSeen", ">=", Timestamp.fromDate(start)))).catch(() => null),
       getCountFromServer(collection(db, "codes")).catch(() => null),
       getCountFromServer(query(collection(db, "codes"), where("by", "!=", null))).catch(() => null),
-      getDocs(query(collection(db, "users"), limit(3000))).then(q => { const all = {}; const cb = { g: 0, r: 0 }, m30 = Date.now() - 30 * 864e5; q.forEach(d => { const u = d.data(), st = u.stats || {}; Object.keys(GAMES).forEach(g => all[g] = (all[g] || 0) + (st["g_" + g] || 0)); if ((u.comebackAt || 0) > m30) { cb.g++; if ((u.lastSeen?.toMillis?.() || 0) > u.comebackAt + 60e3) cb.r++; } }); adm.cb = cb; return { data: () => all }; }).catch(e => { console.error(e); return null; })
+      (() => { const c = store.get("gsumC", null); if (!force && c && Date.now() - c.at < 6 * 3600e3) { adm.cb = c.cb; return Promise.resolve({ data: () => c.all }); } // نقرا كل الحسابات مرة كل ٦ ساعات بس (توفير قراءات)
+      return getDocs(query(collection(db, "users"), limit(3000))).then(q => { const all = {}; const cb = { g: 0, r: 0 }, m30 = Date.now() - 30 * 864e5; q.forEach(d => { const u = d.data(), st = u.stats || {}; Object.keys(GAMES).forEach(g => all[g] = (all[g] || 0) + (st["g_" + g] || 0)); if ((u.comebackAt || 0) > m30) { cb.g++; if ((u.lastSeen?.toMillis?.() || 0) > u.comebackAt + 60e3) cb.r++; } }); adm.cb = cb; store.set("gsumC", { at: Date.now(), all, cb }); return { data: () => all }; }).catch(e => { console.error(e); return null; }); })()
     ]);
     Object.assign(adm.stats, {
       played: played ? played.data().count - sk(x => x.l >= st0) : null,
@@ -4335,7 +4336,7 @@ VIEWS.admin = () => {
         : (st ? `<p class="hint">ما فيه أحد محظور.</p>` : "")}
     </div>
   </section>`;
-  on("reload", "click", loadStats);
+  on("reload", "click", () => loadStats(true));
   onAll("[data-grange]", b => { adm.gRange = b.dataset.grange; render(false); });
   on("roomsReload", "click", loadRooms);
   onAll("[data-rclose]", b => { if (!confirmTap(b, "متأكد؟ اضغط مرة ثانية")) return; closeRoomAdm(b.dataset.rclose); });
