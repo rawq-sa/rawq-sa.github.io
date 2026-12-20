@@ -2991,6 +2991,7 @@ function watchCanvas() {
     if (amDrawer && DRAWS.sRound === room.round) return; // الرسام عنده النسخة الأحدث
     DRAWS.strokes = decStrokes(v.s); DRAWS.sRound = room.round;
     paintCanvas();
+    if (room.phase === "dres" && dgoKeep() === "new") render(false); // آخر الخطوط وصلت بعد ما خلصت الجولة
   }, err));
 }
 function bindDrawPad() {
@@ -3080,6 +3081,54 @@ async function drawEnd() {
     if (n && room.drawer) scores[room.drawer] = (scores[room.drawer] || 0) + n;
     await updateDoc(roomRef(), { phase: "dres", dgot, dfeed: room.dfeed || [], result: { word, got: dgot }, scores });
   } catch (e) { console.error(e); DRAWS.ending = 0; toast("ما زبط، جرّب مرة ثانية"); }
+}
+// معرض السهرة أونلاين: كل جوال يحفظ الرسمات اللي شافها في هالغرفة (drO)، وما ينكتب شي بالسيرفر.
+// r رقم الجولة، w الكلمة، d الرسام، nm يوزره وقتها (لو طلع)، g كم واحد عرفها، k الخطوط، b أطرف رسمة عندي
+const dgoAll = () => { const t = store.get("drO", null); return Array.isArray(t?.l) && t.room === roomCode && Date.now() - t.at < LT_MS ? t : { room: roomCode, at: 0, l: [] }; };
+function dgoSave(l) {
+  while (l.length > 16 || (l.length > 1 && l.reduce((n, x) => n + x.k.length, 0) > 5e5)) l.shift(); // عشان ذاكرة الجوال ما تمتلي
+  store.set("drO", { room: roomCode, at: Date.now(), l });
+}
+function dgoKeep() {
+  const w = room.result?.word; if (!w || w === "؟" || !room.drawer || DRAWS.sRound !== room.round || !DRAWS.strokes.length) return "";
+  const l = dgoAll().l, k = encStrokes(DRAWS.strokes), o = l.find(x => x.r === room.round);
+  if (o) {
+    if (o.k === k) return "";
+    o.k = k; dgoSave(l); paintCanvas(V.querySelector(`[data-dgo="${o.r}"] canvas`), DRAWS.strokes); return "same";
+  }
+  dgoSave([...l, { r: room.round, w, d: room.drawer, nm: pname(room.drawer), g: Object.keys(room.result.got || {}).length, k }]); return "new";
+}
+const dgoName = u => room.players?.[u] ? pname(u) : dgoAll().l.findLast?.(x => x.d === u)?.nm || pname(u);
+// رسّام السهرة أونلاين: أكثر واحد الناس عرفت رسماته، ولو تساووا فاللي رسم أقل
+function dgoTop(rows) {
+  const p = {}; rows.forEach(x => { const o = p[x.d] = p[x.d] || { i: x.d, n: 0, k: 0 }; o.n++; o.k += x.g; });
+  const a = Object.values(p), k = Math.max(0, ...a.map(x => x.k)), n = Math.min(...a.filter(x => x.k === k).map(x => x.n));
+  return { k, n, win: k ? a.filter(x => x.k === k && x.n === n) : [] };
+}
+const dgoGot = n => n === 0 ? "محد عرفها" : n === 1 ? "عرفها واحد" : n === 2 ? "عرفوها اثنين" : `عرفوها ${ar(n)}`;
+const dgoNames = a => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(x => dgoName(x.i)));
+function dgoShareText() {
+  const rows = dgoAll().l, t = dgoTop(rows), best = rows.find(x => x.b), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🎨 معرض رسمات سهرتنا في روق\n\n${t.win.length ? `👑 رسّام السهرة: *${dgoNames(t.win)}*\n` : ""}${best ? `😂 أطرف رسمة: «${best.w}» من ${dgoName(best.d)}\n` : ""}\n${rows.slice(-12).map(x => `${x.g ? "✅" : "❌"} ${x.w} (${dgoName(x.d)})`).join("\n")}\n\nمين يرسم أحسن منكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+}
+function dgoHtml(rows) {
+  const t = dgoTop(rows);
+  return `<div class="card word pop ls-win"><span class="eyebrow">رسّام السهرة 🎨</span><span class="mid">${!t.win.length ? "محد عرف ولا رسمة 😂" : t.win.length > 3 ? `${ar(t.win.length)} لاعبين` : lAnd(t.win.map(x => `<span dir="ltr">${at(dgoName(x.i))}</span>`))}</span>${t.win.length ? `<span class="hint">${t.k === 1 ? "إجابة صح وحدة" : t.k === 2 ? "إجابتين صح" : t.k <= 10 ? `${ar(t.k)} إجابات صح` : `${ar(t.k)} إجابة صح`} على رسماته${t.win.length > 1 ? " (لكل واحد)" : ""}</span>` : ""}</div>
+    <div class="field"><span class="label">وش أطرف رسمة؟ 😂 اضغط عليها وتنرسم من جديد</span>
+    <div class="dg-grid">${[...rows].reverse().map(x => `<button class="dg-i" data-dgo="${x.r}" aria-pressed="${!!x.b}"><canvas aria-hidden="true"></canvas><b>${esc(x.w)}</b><small dir="ltr">${at(dgoName(x.d))}</small><small class="${x.g ? "ok" : ""}">${dgoGot(x.g)}</small></button>`).join("")}</div></div>
+    ${room.public ? "" : `<button class="btn small" id="dgoImg">📸 شارك المعرض صورة</button>
+    <button class="lob-wa d-wa ls-wa" id="dgoWa"><i>${ICO_WA}</i><span><b>أرسل المعرض بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}`;
+}
+function dgoBind() {
+  dgoAll().l.forEach(x => paintCanvas(V.querySelector(`[data-dgo="${x.r}"] canvas`), decStrokes(x.k)));
+  onAll("[data-dgo]", b => {
+    const n = +b.dataset.dgo, l = dgoAll().l, x = l.find(o => o.r === n), was = x?.b; if (!x) return;
+    l.forEach(o => delete o.b); if (!was) x.b = 1; dgoSave(l);
+    V.querySelectorAll("[data-dgo]").forEach(e => e.setAttribute("aria-pressed", +e.dataset.dgo === n && !was));
+    const cv = b.querySelector("canvas"); if (!was && !(Date.now() - (cv._t || 0) < 2200)) { cv._t = Date.now(); replayDraw(cv, decStrokes(x.k), 2000); }
+  });
+  on("dgoImg", "click", () => { const rows = dgoAll().l.map((x, n) => ({ ...x, n })), t = dgoTop(rows); dgShare(rows, dgoName, t.win.length ? `🎨 رسّام السهرة: ${dgoNames(t.win)}` : "محد عرف ولا رسمة 😂"); });
+  on("dgoWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dgoShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
 }
 async function sendGuess(text) {
   const t = cleanMsg(text).slice(0, 30); if (!t) return;
@@ -7158,18 +7207,23 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
   },
 
   dres() {
-    const r = room.result || {}, got = r.got || {};
+    const r = room.result || {}, got = r.got || {}; dgoKeep();
     const ids = Object.keys(got).sort((a, b) => got[a] - got[b]);
+    // بعد كل لفة (دور آخر لاعب) يطلع المعرض لحاله، وقبلها من الزر
+    const gal = dgoAll().l, gOpen = gal.length > 1 && (room.dTurn === (room.roundPlayers || []).length - 1 || ui.dgOpen === room.round);
     V.innerHTML = `<section>${statusBar()}
       <div class="card prompt pop" style="min-height:120px"><span class="eyebrow">الكلمة كانت</span><span class="big">${esc(r.word || "؟")}</span>
         <span class="hint">رسمها ${atL(room.drawer)}${ids.length ? ` (+${ar(ids.length)})` : ""}</span></div>
       <div class="dpad"><canvas id="dCanvas" aria-label="الرسمة"></canvas></div>
       <div class="row dvrow"><button class="btn small ghost" id="dReplay">🔁 شوفها وهي تنرسم</button><button class="btn small" id="dVideo">🎬 فيديو للسناب</button></div>
       <div class="field"><span class="label">عرفوها</span>${ids.length ? `<div class="list">${ids.map(u => `<div class="li">${avatar(pname(u), prof(u)?.photo, 32)}<span class="nm" dir="ltr">${at(pname(u))}</span><span class="tag">+${ar(got[u] === 1 ? 3 : got[u] === 2 ? 2 : 1)}</span></div>`).join("")}</div>` : `<p class="lead">ولا أحد 😅</p>`}</div>
+      ${gOpen ? dgoHtml(gal) : gal.length > 1 ? `<button class="btn ghost" id="dgoMore">معرض السهرة 🎨 (${gal.length === 2 ? "رسمتين" : gal.length <= 10 ? ar(gal.length) + " رسمات" : ar(gal.length) + " رسمة"})</button>` : ""}
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">اللي بعده يرسم</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
     paintCanvas();
     if (ui.dReplayed !== room.round) { const rd = room.round, go = n => { if (room?.phase !== "dres" || room.round !== rd) return; if (DRAWS.strokes?.length && DRAWS.sRound === rd) { ui.dReplayed = rd; replayDraw(); } else if (n < 8) setTimeout(() => go(n + 1), 400); }; setTimeout(() => go(0), 300); }
+    if (gOpen) dgoBind();
+    on("dgoMore", "click", () => { ui.dgOpen = room.round; render(false); V.querySelector(".dg-grid")?.closest(".field")?.previousElementSibling?.scrollIntoView({ block: "start", behavior: "smooth" }); });
     on("dReplay", "click", () => replayDraw());
     on("dVideo", "click", openDrawVideo);
     on("again", "click", startDraw);
@@ -7752,8 +7806,8 @@ function dgTop(rows) {
 const dgSec = n => n === 1 ? "ثانية" : n === 2 ? "ثانيتين" : n <= 10 ? ar(n) + " ثواني" : ar(n) + " ثانية";
 const dgFast = f => `⚡ أسرع تخمين: ${lname(f.g)} عرف «${f.w}» بـ${dgSec(f.s)}`;
 // صورة المعرض: أطرف رسمة أول شي وبعدها آخر الرسمات، لين ٤
-function dgShare() {
-  const rows = dgRows(), t = dgTop(rows), list = [...rows].sort((a, b) => (b.b || 0) - (a.b || 0) || b.n - a.n).slice(0, 4);
+function dgShare(rows = dgRows(), nm = lname, sub) {
+  const t = sub ? null : dgTop(rows), list = [...rows].sort((a, b) => (b.b || 0) - (a.b || 0) || b.n - a.n).slice(0, 4);
   const S = 1000, c = document.createElement("canvas"); c.width = c.height = S; const g = c.getContext("2d"), one = list.length === 1, C = one ? S : S / 2, I = C - 100;
   g.fillStyle = "#2a2146"; g.fillRect(0, 0, S, S); g.direction = "rtl"; g.textAlign = "center";
   const lines = Math.ceil(list.length / 2), y0 = (S - lines * C) / 2;
@@ -7762,12 +7816,12 @@ function dgShare() {
     const cv = document.createElement("canvas"); paintCanvas(cv, decStrokes(x.k), I);
     g.save(); rr(g, X, Y, I, I, 26); g.clip(); g.drawImage(cv, X, Y); g.restore();
     g.strokeStyle = x.b ? "#f2b134" : "#3d3263"; g.lineWidth = 6; rr(g, X, Y, I, I, 26); g.stroke();
-    let fs = one ? 48 : 36; const tx = `${x.b ? "😂 " : ""}${x.w} · ${lname(x.d)}`, font = () => g.font = `700 ${fs}px 'IBM Plex Sans Arabic', Tahoma, sans-serif`;
+    let fs = one ? 48 : 36; const tx = `${x.b ? "😂 " : ""}${x.w} · ${nm(x.d)}`, font = () => g.font = `700 ${fs}px 'IBM Plex Sans Arabic', Tahoma, sans-serif`;
     font(); while (g.measureText(tx).width > C - 24 && fs > 22) { fs -= 2; font(); }
     g.fillStyle = "#f7f0e3"; g.fillText(tx, X + I / 2, Y + I + 60);
   });
   openSummary({ sheetTitle: "معرض السهرة 🎨", game: "ارسم وخمّن 🎨", head: "معرض رسمات سهرتنا", names: [], quote: "", img: c, imgSize: 610,
-    sub: [t.win.length ? `🎨 رسّام السهرة: ${tfNames(t.win)}` : "محد عرف ولا رسمة 😂", t.fast ? dgFast(t.fast) : ""].filter(Boolean).join("\n"), board: [] });
+    sub: sub || [t.win.length ? `🎨 رسّام السهرة: ${tfNames(t.win)}` : "محد عرف ولا رسمة 😂", t.fast ? dgFast(t.fast) : ""].filter(Boolean).join("\n"), board: [] });
 }
 function dgShareText() {
   const rows = dgRows(), t = dgTop(rows), best = rows.find(x => x.b), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
@@ -7790,7 +7844,7 @@ VIEWS["l-dgal"] = () => {
     V.querySelectorAll("[data-dg]").forEach(x => x.setAttribute("aria-pressed", +x.dataset.dg === n && !was));
     const cv = b.querySelector("canvas"); if (!was && !(Date.now() - (cv._t || 0) < 2200)) { cv._t = Date.now(); replayDraw(cv, sk[n], 2000); }
   });
-  on("dgImg", "click", dgShare);
+  on("dgImg", "click", () => dgShare());
   on("dgWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dgShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
   on("more", "click", () => go("l-draw"));
   on("ls", "click", () => go("l-scores"));
