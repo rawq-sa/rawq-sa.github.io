@@ -3177,19 +3177,27 @@ function kTeamsNow(base = room.kTeams || {}) {
   return teams;
 }
 const kMembers = (teams, t) => order().filter(u => teams[u] === t);
-async function startKal() {
-  const teams = kTeamsNow();
+// فوز السهرة بين الفريقين (room.k.ser): يكمّل لو نفس الفرق بالضبط، ويبدأ من جديد لو تغيّر أحد أو بعد ١٢ ساعة
+function kSer(teams) {
+  const key = ["r", "b"].map(t => kMembers(teams, t).sort().join(",")).join("|"), x = room.k?.ser;
+  return x && x.k === key && Date.now() - x.at < LT_MS ? x : { k: key, at: 0, r: 0, b: 0 };
+}
+const kStars = k => { const a = Object.entries(k.st || {}).map(([u, x]) => ({ u, ...x })), m = Math.max(0, ...a.map(x => x.p)); return m ? a.filter(x => x.p === m) : []; };
+// rem: ثأر بنفس فرق الجولة اللي خلصت، والفريق الثاني يبدأ أول
+async function startKal(rem) {
+  const teams = kTeamsNow(rem ? { ...room.k?.teams } : undefined);
   if (!kMembers(teams, "r").length || !kMembers(teams, "b").length) return toast("لازم يكون في كل فريق لاعب واحد على الأقل");
   const n = [10, 15, 20].includes(room.kWords) ? room.kWords : 10, secs = [10, 15, 20, 30].includes(room.kSecs) ? room.kSecs : 15;
   const names = {}; order().forEach(u => names[u] = pname(u));
-  await kalWord({ n, secs, idx: 0, pts: { r: 0, b: 0 }, won: { r: 0, b: 0 }, ti: { r: -1, b: -1 }, teams, names });
+  // st: لكل لاعب نقاطه p وكم كلمة كمّلها w. shot: أقوى لقطة (كلمة كاملة وباقي أكثر حروف)
+  await kalWord({ n, secs, idx: 0, pts: { r: 0, b: 0 }, won: { r: 0, b: 0 }, ti: { r: -1, b: -1 }, teams, names, first: rem && room.k?.first !== "b" ? "b" : "r", st: {}, shot: null, ser: kSer(teams) });
 }
 async function kalWord(base) {
   const word = fresh("kal", KALIMA), L = [...word];
   const hideN = Math.max(2, Math.min(L.length - 1, Math.round(L.length * 0.6)));
   const hide = new Set(shuffle(L.map((_, i) => i)).slice(0, hideN));
   const mask = L.map((c, i) => hide.has(i) ? "" : c);
-  const idx = base.idx + 1, team = idx % 2 ? "r" : "b";
+  const idx = base.idx + 1, team = (idx % 2 === 1) === (base.first !== "b") ? "r" : "b";
   const ti = { ...base.ti }; const mem = kMembers(base.teams, team);
   ti[team] = (ti[team] + 1) % mem.length;
   const round = (room.round || 0) + 1;
@@ -3232,7 +3240,7 @@ async function kalProcess(u, text, timeout) {
     const word = await kalWordGet(); if (!word) return;
     let k = { ...room.k, mask: [...room.k.mask], pts: { ...room.k.pts }, feed: [...(room.k.feed || [])] };
     const L = [...word], t = cleanMsg(text || "").slice(0, 20), team = k.team;
-    let entry = { u, team };
+    let entry = { u, team }; const was = k.pts[team];
     if (timeout) entry.to = 1;
     else if ([...kn(t)].length === 1) {
       const l = kn(t); let got = 0;
@@ -3242,11 +3250,12 @@ async function kalProcess(u, text, timeout) {
       const w = kn(word), g = kn(t);
       const ok = g === w || "ال" + g === w || g === "ال" + w;
       entry.w = t; entry.ok = ok;
-      if (ok) { const left = k.mask.filter(x => !x).length; k.pts[team] += left + 3; k.mask = L; entry.full = 1; }
+      if (ok) { const left = k.mask.filter(x => !x).length; k.pts[team] += left + 3; k.mask = L; entry.full = 1; if (left > 1 && left > (k.shot?.h || 0)) k.shot = { u, w: word, h: left }; }
     }
     k.feed = [...k.feed, entry].slice(-6); k.miss = entry.ok ? 0 : (k.miss || 0) + 1;
-    if (k.mask.every(Boolean)) {
-      if (!entry.full) k.pts[team] += 3;
+    const done = k.mask.every(Boolean); if (done && !entry.full) k.pts[team] += 3;
+    if (k.pts[team] > was) { const o = k.st?.[u] || { p: 0, w: 0 }; k.st = { ...k.st, [u]: { p: o.p + k.pts[team] - was, w: o.w + (done ? 1 : 0) } }; }
+    if (done) {
       k.won = { ...k.won, [team]: (k.won[team] || 0) + 1 };
       await updateDoc(roomRef(), { phase: "kres", k, result: { word, team, u } });
     } else if (k.miss >= KAL_STUCK && !kalFree(k, L)) {
@@ -3265,7 +3274,8 @@ async function kalNext() {
     const win = k.pts.r === k.pts.b ? "" : k.pts.r > k.pts.b ? "r" : "b";
     const scores = { ...(room.scores || {}) };
     if (win) kMembers(k.teams, win).forEach(u => scores[u] = (scores[u] || 0) + 1);
-    return setRoom({ phase: "kend", result: { win }, scores });
+    const ser = k.ser && win ? { ...k.ser, at: Date.now(), [win]: k.ser[win] + 1 } : k.ser || null;
+    return setRoom({ phase: "kend", result: { win }, scores, k: { ...k, ser } });
   }
   await kalWord(k);
 }
@@ -3290,6 +3300,13 @@ const kScore = k => `<div class="kscore"><div class="kt r ${k.team === "r" && ro
 const kName = (k, u) => k.names?.[u] || pname(u);
 function kFeed(k) {
   return (k.feed || []).slice().reverse().map(f => f.free ? `<div class="kf kfree">💡 محد عرفها، انكشف حرف <span class="kl">${esc(f.free)}</span></div>` : `<div class="kf ${f.team}"><b dir="ltr">${at(kName(k, f.u))}</b> ${f.to ? "خلص وقته ⏰" : f.l ? `حط <span class="kl">${esc(f.l)}</span> ${f.ok ? "✅" : "❌"}` : `قال «${esc(f.w)}» ${f.ok ? "✅" : "❌"}`}</div>`).join("");
+}
+
+const kShot = k => `⚡ أقوى لقطة: «${k.shot.w}» من ${atn(kName(k, k.shot.u))}، وباقي ${k.shot.h === 2 ? "حرفين" : ar(k.shot.h) + " حروف"}`;
+function kShareText() {
+  const k = room.k, win = room.result?.win, s = k.ser || { r: 0, b: 0 }, st = kStars(k), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  const line = t => `${t === "r" ? "🔴" : "🔵"} ${kTeamName(t)}: ${ar(k.pts[t])} (${kMembers(k.teams, t).map(u => kName(k, u)).join("، ")})`;
+  return `🔤 كمّل الكلمة في روق\n\n${win ? `🏆 *فاز الفريق ${kTeamName(win)}*` : "🤝 *تعادل*"}\n${line("r")}\n${line("b")}\n${s.r + s.b > 1 ? `🔥 فوز السهرة: الأحمر ${ar(s.r)}، والأزرق ${ar(s.b)}\n` : ""}${st.length ? `⭐ نجم الجولة: *${st.length > 3 ? ar(st.length) + " لاعبين" : lAnd(st.map(x => kName(k, x.u)))}*\n` : ""}${k.shot ? kShot(k) + "\n" : ""}\nمين يقدر علينا؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
 }
 
 /* ================= شارك النتيجة (صورة) ================= */
@@ -7219,14 +7236,18 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
   },
 
   kend() {
-    const k = room.k, win = room.result?.win || "";
-    const team = t => `<div class="kteam ${t}"><b>الفريق ${kTeamName(t)}</b><span class="kbig">${ar(k.pts[t])}</span><span class="hint">${ar(k.won?.[t] || 0)} كلمات</span>
+    const k = room.k, win = room.result?.win || "", ser = k.ser || { r: 0, b: 0 }, stars = kStars(k), nm = u => `<span dir="ltr">${at(kName(k, u))}</span>`;
+    const team = t => `<div class="kteam ${t}"><b>الفريق ${kTeamName(t)}</b><span class="kbig">${ar(k.pts[t])}</span><span class="hint">${lkWords(k.won?.[t] || 0)}</span>
       <div class="kmem">${kMembers(k.teams, t).map(u => `<span dir="ltr">${at(kName(k, u))}</span>`).join("")}</div></div>`;
     V.innerHTML = `<section>${statusBar()}
-      <div class="card pop ${win}" style="min-height:120px"><span class="eyebrow">النتيجة</span><span class="big">${win ? `فاز ${kTeamName(win)} 🏆` : "تعادل 🤝"}</span></div>
+      <div class="card pop ${win}" style="min-height:120px"><span class="eyebrow">النتيجة</span><span class="big">${win ? `فاز ${kTeamName(win)} 🏆` : "تعادل 🤝"}</span>${ser.r + ser.b > 1 ? `<span class="hint" id="kSer">فوز السهرة: الأحمر ${ar(ser.r)}، والأزرق ${ar(ser.b)} 🔥</span>` : ""}</div>
       <div class="kteams">${team("r")}${team("b")}</div>
-      <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="kAgain">جولة جديدة</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يقرر وش بعدها.</p>`}${leaveBtn()}</div></section>`;
-    on("kAgain", "click", startKal);
+      ${stars.length ? `<div class="card word pop ls-win" id="kStar"><span class="eyebrow">نجم الجولة ⭐</span><span class="mid">${stars.length > 3 ? `${ar(stars.length)} لاعبين` : lAnd(stars.map(x => nm(x.u)))}</span><span class="hint">${lkPts(stars[0].p)}${stars.length > 1 ? " لكل واحد" : stars[0].w ? ` · ${lkWords(stars[0].w)}` : ""}</span>${k.shot ? `<span class="hint">${esc(kShot(k))}</span>` : ""}</div>` : ""}
+      ${stars.length && !room.public ? `<button class="lob-wa d-wa ls-wa" id="kWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>` : ""}
+      <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="kAgain" disabled>${win ? "نبي ثأر! نفس الفرق 🔥" : "جولة تحسمها، نفس الفرق 🔥"}</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يقرر وش بعدها.</p>`}${leaveBtn()}</div></section>`;
+    setTimeout(() => { const b = document.getElementById("kAgain"); if (b) b.disabled = false; }, 600); // الضغطة الزايدة ما تتخطى النتيجة
+    on("kAgain", "click", () => startKal(true));
+    on("kWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(kShareText()), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
 
