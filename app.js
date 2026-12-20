@@ -3102,7 +3102,7 @@ function pushCanvas() {
   if (s.length > 250000) { toast("اللوحة امتلت، امسح شوي"); return; }
   DRAWS.dirty = false;
   setDoc(doc(db, "rooms", roomCode, "canvas", "live"), { round: room.round, s }).catch(e => console.error(e));
-  DRAWS.pushT = setTimeout(() => { DRAWS.pushT = null; if (DRAWS.dirty) pushCanvas(); }, 1000);
+  DRAWS.pushT = setTimeout(() => { DRAWS.pushT = null; if (DRAWS.dirty) pushCanvas(); }, 300); // كل ٣٠٠ms عشان الرسمة توصل ناعمة
 }
 function watchCanvas() {
   sub("dcanvas", onSnapshot(doc(db, "rooms", roomCode, "canvas", "live"), d => {
@@ -3110,10 +3110,26 @@ function watchCanvas() {
     if (!v || !room || v.round !== room.round) return;
     const amDrawer = room.drawer === me.uid && room.phase === "dq";
     if (amDrawer && DRAWS.sRound === room.round) return; // الرسام عنده النسخة الأحدث
-    DRAWS.strokes = decStrokes(v.s); DRAWS.sRound = room.round;
-    paintCanvas();
+    const prev = DRAWS.strokes, next = decStrokes(v.s); DRAWS.strokes = next; DRAWS.sRound = room.round;
+    animCanvas(prev, next);
     if (room.phase === "dres" && dgoKeep() === "new") render(false); // آخر الخطوط وصلت بعد ما خلصت الجولة
   }, err));
+}
+// اللي يتفرج: الخطوط الجديدة تنرسم قدامه بالتدريج بدل ما تطلع دفعة وحدة
+const ptsOf = st => st.reduce((n, k) => n + k.p.length / 2, 0);
+function animCanvas(prev, next) {
+  const cv = document.getElementById("dCanvas"); if (!cv) return;
+  cancelAnimationFrame(DRAWS.anim || 0);
+  const same = prev.length <= next.length && prev.every((k, i) => i < prev.length - 1 ? k.p.length === next[i].p.length : k.p.length <= next[i].p.length);
+  const from = same ? Math.min(DRAWS.shownPts ?? ptsOf(prev), ptsOf(prev)) : 0, to = ptsOf(next);
+  if (!same || to - from < 2 || document.visibilityState !== "visible") { DRAWS.shownPts = to; return paintCanvas(cv, next); }
+  if (!cv.width || cv.width !== Math.max(1, Math.round(cv.clientWidth * (window.devicePixelRatio || 1)))) paintCanvas(cv, []);
+  const W = cv.width, k = W / 1000, g = cv.getContext("2d"); let t0 = 0;
+  const step = ts => { if (!cv.isConnected || DRAWS.strokes !== next) return; if (!t0) t0 = ts;
+    const t = Math.min(1, (ts - t0) / 280), n = from + (to - from) * t; DRAWS.shownPts = n;
+    g.fillStyle = "#fffaf0"; g.fillRect(0, 0, W, W); paintPartial(g, next, k, n / to);
+    if (t < 1) DRAWS.anim = requestAnimationFrame(step); };
+  DRAWS.anim = requestAnimationFrame(step);
 }
 function bindDrawPad() {
   const cv = document.getElementById("dCanvas"); if (!cv) return;
