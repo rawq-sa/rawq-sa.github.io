@@ -1364,6 +1364,47 @@ function moHtml(rows) {
 }
 // ---- إنسان حيوان نبات جماد أونلاين ----
 const HHNJ_SECS = 90;
+// «بطل الحروف» أونلاين: كل جوال يحفظ نتيجة كل حرف شافه في هالغرفة (hhO)، وما ينكتب شي بالسيرفر.
+// r رقم الجولة، L الحرف، p نقاط كل لاعب، t كم جواب ما كتبه غيره (١٠)، w فايزين الحرف، nm الأسماء وقتها، n رقم الحرف من أول السهرة
+// لو المضيف ألغى أو قبل جواب بعد النتيجة، نفس الحرف يتحدّث
+const hhoAll = () => { const t = store.get("hhO", null); return Array.isArray(t?.l) && t.room === roomCode && Date.now() - t.at < LT_MS ? t.l : []; };
+function hhoKeep(rows) {
+  const l = hhoAll(), ids = Object.keys(rows || {}); if (!ids.length || !room.letter) return l;
+  const e = { r: room.round, L: room.letter, p: {}, t: {}, w: ids.filter(u => rows[u].win), nm: {} };
+  ids.forEach(u => { e.p[u] = rows[u].total || 0; e.t[u] = (rows[u].p || []).filter(x => x === 10).length; e.nm[u] = pname(u); });
+  const o = l.find(x => x.r === room.round);
+  if (o) { if (JSON.stringify([o.p, o.t, o.w]) === JSON.stringify([e.p, e.t, e.w])) return l; Object.assign(o, { p: e.p, t: e.t, w: e.w }); }
+  else { e.n = (l.at(-1)?.n || 0) + 1; l.push(e); }
+  const k = l.slice(-40); store.set("hhO", { room: roomCode, at: Date.now(), l: k }); return k;
+}
+// s المجموع، w كم حرف فاز فيه، t أجوبة ما كتبها غيره، c كم حرف لعب
+function hhoRows(l) {
+  const p = {};
+  l.forEach(x => Object.keys(x.p).forEach(u => {
+    const o = p[u] = p[u] || { i: u, s: 0, w: 0, t: 0, c: 0 }; o.nm = room.players?.[u] ? pname(u) : x.nm[u] || pname(u);
+    o.s += x.p[u]; o.t += x.t[u] || 0; o.c++; if (x.w.includes(u)) o.w++;
+  }));
+  return Object.values(p).sort((a, b) => b.s - a.s || b.w - a.w);
+}
+function hhoTop(rows) {
+  const best = (k, of) => { const m = Math.max(0, ...rows.map(x => x[k])), a = m ? rows.filter(x => x[k] === m) : [], n = of ? Math.max(...a.map(x => x[of])) : 0; return { m, n, a: of ? a.filter(x => x[of] === n) : a }; };
+  return { champ: best("s", "w"), rare: best("t") };
+}
+const hhoL = n => n === 1 ? "حرف واحد" : n === 2 ? "حرفين" : n <= 10 ? ar(n) + " حروف" : ar(n) + " حرف";
+const hhoA = n => n === 1 ? "جواب واحد" : n === 2 ? "جوابين" : n <= 10 ? ar(n) + " أجوبة" : ar(n) + " جواب";
+const hhoLine = x => `${ar(x.s)} نقطة${x.w ? ` · فاز بـ${hhoL(x.w)}` : ""}${x.t ? ` · ${hhoA(x.t)} ما كتبها غيره` : ""}`;
+function hhoShareText(l, rows) {
+  const k = hhoTop(rows), nm = x => x.nm, url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🔤 سهرة إنسان حيوان نبات جماد في روق\nلعبنا ${hhoL(l.length)}: ${l.slice(-12).map(x => x.L).join(" ")}\n\n${k.champ.m ? `🏆 بطل الحروف: *${imoNames(k.champ.a, nm)}*\n     ${ar(k.champ.m)} نقطة\n` : ""}${k.rare.m ? `💎 أندر الأجوبة: *${imoNames(k.rare.a, nm)}*\n     ${hhoA(k.rare.m)} ما كتبها غيره\n` : ""}\n${rows.map(x => `▫️ ${x.nm}: ${hhoLine(x)}`).join("\n")}\n\nتحدّوا شلتكم، بجوال واحد وبدون حساب:\n${url}`;
+}
+function hhoHtml(l, rows) {
+  const k = hhoTop(rows), nm = x => `<span dir="ltr">${at(x.nm)}</span>`, each = a => a.length > 1 ? " لكل واحد" : "";
+  return `<div class="card word pop ls-win"><span class="eyebrow">بطل الحروف 🏆 · بعد ${hhoL(l.length)}</span><span class="mid">${k.champ.m ? imoNames(k.champ.a, nm) : "محد جاب نقاط للحين 😅"}</span>${k.champ.m ? `<span class="hint">${ar(k.champ.m)} نقطة${each(k.champ.a)}${k.champ.n ? ` · فاز بـ${hhoL(k.champ.n)}` : ""}</span>` : ""}</div>
+    ${k.rare.m ? `<div class="card safe pop ls-win"><span class="eyebrow">أندر الأجوبة 💎</span><span class="mid">${imoNames(k.rare.a, nm)}</span><span class="hint">${hhoA(k.rare.m)} ما كتبها غيره${each(k.rare.a)}</span></div>` : ""}
+    <div class="lt-list">${rows.map(x => `<div class="lt-p"><b>${nm(x)}<small>${ar(x.s)}</small></b><ul><li>${hhoLine(x).split(" · ").slice(1).join("، ") || "ما فاز بحرف للحين"}</li></ul></div>`).join("")}</div>
+    <p class="hint center">الحروف: ${l.map(x => esc(x.L)).join(" · ")}</p>
+    ${room.public ? "" : `<button class="lob-wa d-wa ls-wa" id="hhWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}`;
+}
 // الفئات الزايدة (بلاد، أكلة): اختيار المضيف محفوظ بجواله، وينكتب في room.hx لما تبدأ الجولة بس لو فيه زايدة.
 // رقم الفئة ثابت = مكانها في القاموس (٤ بلاد، ٥ أكلة) حتى لو الثانية مو مختارة
 const HALL = [...HCATS, ...HX];
@@ -6599,9 +6640,13 @@ const ROOM_VIEWS = {
     const r = room.result || {}, rows = r.rows || {}, rej = r.rej || {}, acc = r.acc || {};
     const ids = Object.keys(rows).sort((a, b) => rows[b].total - rows[a].total);
     const winners = ids.filter(u => rows[u].win);
+    // بطل الحروف: يطلع لحاله كل ٥ حروف، وقبلها من الزر (من ثاني حرف)
+    const log = hhoKeep(rows), hRows = hhoRows(log), many = log.length > 1 && hRows.length > 0;
+    const hOpen = many && (log.find(x => x.r === room.round)?.n % 5 === 0 || ui.hhOpen === roomCode + room.round);
     V.innerHTML = `<section>${statusBar()}
       <div class="row-h"><h2>النتيجة · حرف <span class="hl-s">${esc(room.letter)}</span></h2></div>
       ${winners.length ? `<div class="card safe pop hwin"><span class="eyebrow">فايز الجولة 🏆</span><span class="big" dir="ltr">${winners.map(u => at(pname(u))).join(" و ")}</span><span class="hint">بـ ${ar(rows[winners[0]].total)} نقطة</span></div>` : ""}
+      ${hOpen ? hhoHtml(log, hRows) : many ? `<button class="btn ghost" id="hhMore">مين بطل الحروف للحين؟ 🏆</button>` : ""}
       ${isHost() ? `<p class="hint">اضغط على أي جواب: لو صح وتبي تلغيه يصير صفر، ولو الكلمة صح بس القاموس ما يعرفها اضغطها عشان تنقبل.</p>` : ""}
       <div class="htable">${ids.map(u => `<div class="hcard ${rows[u].win ? "win" : ""}">
         <div class="hc-top">${avatar(pname(u), prof(u)?.photo, 32)}<span class="nm" dir="ltr">${at(pname(u))}</span>${rows[u].win ? `<span class="hc-crown" aria-label="فايز">👑</span>` : ""}<span class="hc-tot">+${ar(rows[u].total)}</span></div>
@@ -6613,6 +6658,8 @@ const ROOM_VIEWS = {
       <ul class="hint hlegend"><li><b>١٠ نقاط</b>: صح ومحد كتبه غيرك</li><li><b>٥ نقاط</b>: صح بس فيه أحد كاتب نفسه، حتى لو بكتابة ثانية (جازان وجيزان)</li><li><b>❓</b>: الكلمة مو موجودة بالقاموس (ما تنحسب)</li><li><b>صفر</b>: فاضي أو ما يبدأ بالحرف</li></ul>
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">حرف جديد</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الجولة الجاية.</p>`}${leaveBtn()}</div></section>`;
+    on("hhMore", "click", () => { ui.hhOpen = roomCode + room.round; render(false); V.querySelector(".ls-win")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    on("hhWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(hhoShareText(log, hRows)), w = window.open(u, "_blank"); if (!w) location.href = u; });
     onAll("[data-rej]", b => { const [u, i] = b.dataset.rej.split("|"); toggleReject(u, Number(i)); });
     on("again", "click", startHhnj);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
