@@ -2829,9 +2829,27 @@ async function tfReveal() {
     const scores = { ...(room.scores || {}) };
     right.forEach(u => scores[u] = (scores[u] || 0) + 1);
     if (wrong.length) scores[room.teller] = (scores[room.teller] || 0) + wrong.length;
-    await setRoom({ phase: "tres", result: { truth, right, wrong }, scores });
+    const upd = { phase: "tres", result: { truth, right, wrong }, scores };
+    try { await updateDoc(roomRef(), { ...upd, result: { ...upd.result, log: tfoAdd(tfoAll().p, room.teller, right, wrong) } }); }
+    catch (e) { console.warn("tflog", e); await setRoom(upd); } // لو انرفض العد، النتيجة تطلع عادي وكل جوال يعد لحاله
   } catch (e) { console.error(e); ui.once = null; toast("ما قدرنا نكشف"); }
 }
+// «أقوى ممثل» و«كاشف الكذب» أونلاين: عد الغرفة من أول السهرة [خدع، تكلم، عرف، خمّن] لكل لاعب.
+// المضيف يحطه داخل result.log، وكل جوال يحفظ نسخة (tfO) عشان لو تغيّر المضيف أو انعاد فتح الصفحة يكمّل العد
+const tfoAll = () => { const t = store.get("tfO", null); return t?.p && t.room === roomCode && Date.now() - t.at < LT_MS ? t : { room: roomCode, r: 0, at: 0, p: {} }; };
+function tfoAdd(p, teller, right, wrong) {
+  const d = {}, at = u => d[u] = d[u] || [0, 0, 0, 0];
+  Object.entries(p || {}).forEach(([u, v]) => { if (room.players?.[u]) d[u] = [0, 1, 2, 3].map(i => +v?.[i] || 0); });
+  const a = at(teller); a[0] += wrong.length; a[1]++;
+  right.forEach(u => { const b = at(u); b[2]++; b[3]++; }); wrong.forEach(u => at(u)[3]++);
+  return d;
+}
+function tfoKeep() {
+  const r = room.result, t = tfoAll();
+  if (!r || !Array.isArray(r.right) || t.r === room.round) return; // هالجولة محسوبة
+  store.set("tfO", { room: roomCode, r: room.round, at: Date.now(), p: r.log || tfoAdd(t.p, room.teller, r.right, r.wrong || []) });
+}
+const tfoRows = () => { const p = tfoAll().p; return order().filter(u => p[u]).map(u => { const [f, t, h, s] = [0, 1, 2, 3].map(i => +p[u][i] || 0); return { i: u, f, t, h, s }; }).filter(x => x.t || x.s).sort((a, b) => b.f - a.f || b.h - a.h); };
 
 // ---- ارسم وخمّن ----
 const DRAW_SECS = 80;
@@ -7044,14 +7062,24 @@ ${g.auto?.[me.uid] ? `<div class="autobar">🤖 بوت يلعب عنك الحي�
   },
 
   tres() {
-    const r = room.result || {};
+    const r = room.result || {}; tfoKeep();
+    // بعد كل لفة (دور آخر لاعب) تطلع الألقاب لحالها، وقبلها من الزر
+    const rows = tfoRows(), k = tfTop(rows), told = rows.reduce((n, x) => n + x.t, 0), lap = room.tTurn === (room.roundPlayers || []).length - 1;
+    const open = told > 1 && (lap || ui.tfOpen === room.round), nms = a => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(x => atL(x.i)));
     V.innerHTML = `<section>${statusBar()}
       <div class="card ${r.truth ? "safe" : "imposter"} pop tf-card"><span class="eyebrow">${atL(room.teller)} قال:</span>
         <span class="mid">«${esc(censor(room.tText))}»</span><span class="big">${r.truth ? "صح ✅" : "كذب ❌"}</span></div>
       <div class="field"><span class="label">عرفوها (+١)</span><p class="lead">${r.right?.length ? r.right.map(atL).join("، ") : "ولا أحد 😅"}</p></div>
       ${r.wrong?.length ? `<div class="field"><span class="label">انخدعوا (+${ar(r.wrong.length)} لـ ${atL(room.teller)})</span><p class="lead">${r.wrong.map(atL).join("، ")}</p></div>` : ""}
+      ${open ? `<div class="card word pop ls-win"><span class="eyebrow">أقوى ممثل 🎭</span><span class="mid">${k.act.length ? nms(k.act) : "محد قدر يخدعكم 😅"}</span>${k.act.length ? `<span class="hint">+${ar(k.f)} من اللي انخدعوا${k.act.length > 1 ? " لكل واحد" : ""}</span>` : ""}</div>
+      <div class="card safe pop ls-win"><span class="eyebrow">كاشف الكذب 🕵️</span><span class="mid">${k.det.length ? nms(k.det) : "محد كشف شي 😂"}</span>${k.det.length ? `<span class="hint">عرفها ${ar(k.h)} من ${ar(k.s)}</span>` : ""}</div>
+      <div class="lt-list">${rows.map(x => `<div class="lt-p"><b>${atL(x.i)}<small>خدع ${ar(x.f)}، وعرف ${ar(x.h)} من ${ar(x.s)}</small></b></div>`).join("")}</div>
+      ${room.public ? "" : `<button class="lob-wa d-wa ls-wa" id="tfWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}`
+      : told > 1 ? `<button class="btn ghost" id="tfMore">مين أقوى ممثل للحين؟ 🎭</button>` : ""}
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${shareBtn()}${isHost() ? `<button class="btn" id="again">دور اللي بعده</button><button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">المضيف يبدأ الدور الجاي.</p>`}${leaveBtn()}</div></section>`;
+    on("tfMore", "click", () => { ui.tfOpen = room.round; render(false); });
+    on("tfWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(tfShareText(rows, pname)), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("again", "click", startTf);
     on("lobby", "click", () => setRoom({ phase: "lobby" }));
   },
@@ -7854,9 +7882,9 @@ const tfTop = rows => {
   return { f, h, s, act: f ? rows.filter(x => x.f === f) : [], det: h ? rows.filter(x => x.h === h && x.s === s) : [] };
 };
 const tfNames = a => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(x => lname(x.i)));
-function tfShareText() {
-  const rows = tfRows(), k = tfTop(rows), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
-  return `🎭 صح ولا خطأ في روق\n\n${k.act.length ? `🎭 أقوى ممثل: *${tfNames(k.act)}*\n     +${ar(k.f)} من اللي انخدعوا\n` : ""}${k.det.length ? `🕵️ كاشف الكذب: *${tfNames(k.det)}*\n     عرفها ${ar(k.h)} من ${ar(k.s)}\n` : ""}\n${rows.map(x => `▫️ ${lname(x.i)}: خدع ${ar(x.f)}، وعرف ${ar(x.h)} من ${ar(x.s)}`).join("\n")}\n\nمين يكشف كذبكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+function tfShareText(rows = tfRows(), nm = lname) {
+  const k = tfTop(rows), tfNames = a => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(x => nm(x.i))), url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🎭 صح ولا خطأ في روق\n\n${k.act.length ? `🎭 أقوى ممثل: *${tfNames(k.act)}*\n     +${ar(k.f)} من اللي انخدعوا\n` : ""}${k.det.length ? `🕵️ كاشف الكذب: *${tfNames(k.det)}*\n     عرفها ${ar(k.h)} من ${ar(k.s)}\n` : ""}\n${rows.map(x => `▫️ ${nm(x.i)}: خدع ${ar(x.f)}، وعرف ${ar(x.h)} من ${ar(x.s)}`).join("\n")}\n\nمين يكشف كذبكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
 }
 VIEWS["l-liars"] = () => {
   const rows = tfRows().sort((a, b) => b.f - a.f || b.h - a.h), k = tfTop(rows), any = rows.length > 0;
