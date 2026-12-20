@@ -24,7 +24,7 @@ import { classicFace, balFace, balBack } from "./cards.js?v=2";
 window.__rawqUp = 1;
 
 /* ================= helpers ================= */
-const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+const ar = n => n == null ? "—" : String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -3732,18 +3732,20 @@ async function loadStats() {
     const start = new Date(); start.setHours(0, 0, 0, 0);
     const since = Timestamp.fromMillis(Date.now() - ONLINE_MS);
     const [total, online, today, rooms, bans, gOnline, gToday] = await Promise.all([
-      getCountFromServer(collection(db, "users")),
-      getCountFromServer(query(collection(db, "users"), where("lastSeen", ">", since))),
-      getCountFromServer(query(collection(db, "users"), where("createdAt", ">=", Timestamp.fromDate(start)))),
+      getCountFromServer(collection(db, "users")).catch(e => (adm.statErr = e, null)),
+      getCountFromServer(query(collection(db, "users"), where("lastSeen", ">", since))).catch(e => (adm.statErr = e, null)),
+      getCountFromServer(query(collection(db, "users"), where("createdAt", ">=", Timestamp.fromDate(start)))).catch(e => (adm.statErr = e, null)),
       getCountFromServer(query(collection(db, "rooms"), where("createdAt", ">=", Timestamp.fromDate(start)))).catch(() => getCountFromServer(collection(db, "rooms"))),
-      getDocs(collection(db, "bans")),
+      getDocs(collection(db, "bans")).catch(e => (adm.statErr = e, null)),
       getCountFromServer(query(collection(db, "guests"), where("lastSeen", ">", since))).catch(() => null),
       getCountFromServer(query(collection(db, "guests"), where("firstSeen", ">=", Timestamp.fromDate(start)))).catch(() => null)
     ]);
     const nowMs = Date.now(), st0 = start.getTime();
-    adm.stats = { total: total.data().count - skip.length, online: online.data().count - sk(x => x.l > nowMs - ONLINE_MS), today: today.data().count - sk(x => x.c >= st0), rooms: rooms.data().count,
+    const cnt = r => r ? r.data().count : null;
+    if (!total && !online && !today) throw adm.statErr || new Error("stats");
+    adm.stats = { total: total ? cnt(total) - skip.length : null, online: online ? cnt(online) - sk(x => x.l > nowMs - ONLINE_MS) : null, today: today ? cnt(today) - sk(x => x.c >= st0) : null, rooms: cnt(rooms),
       gOnline: gOnline ? gOnline.data().count : null, gToday: gToday ? gToday.data().count : null, at: new Date() };
-    adm.banned = bans.docs.map(d => ({ uid: d.id, ...d.data() }));
+    if (bans) adm.banned = bans.docs.map(d => ({ uid: d.id, ...d.data() }));
     // أرقام زيادة: ما توقف الباقي لو فشلت
     const [played, cAll, cUsed, gsum] = await Promise.all([
       getCountFromServer(query(collection(db, "users"), where("lastSeen", ">=", Timestamp.fromDate(start)))).catch(() => null),
@@ -3758,7 +3760,8 @@ async function loadStats() {
       games: gsum ? Object.keys(GAMES).map(g => ({ g, n: gsum.data()[g] || 0 })).sort((a, b) => b.n - a.n) : null
     });
     if (adm.stats.games) await gSnap(Object.fromEntries(adm.stats.games.map(x => [x.g, x.n])));
-  } catch (e) { console.error(e); toast("ما قدرنا نجيب الأرقام"); }
+  } catch (e) { console.error(e); const c = String(e?.code || "");
+    toast(c.includes("resource-exhausted") ? "خلص حد القراءات المجاني لليوم في Firebase، يرجع بعد ١١ الصبح ⏳" : c.includes("permission") ? "Firebase رفض قراءة الأرقام (صلاحيات)" : c.includes("unavailable") ? "النت ضعيف، جرّب مرة ثانية" : `ما قدرنا نجيب الأرقام (${c || "خطأ"})`); }
   adm.loading = false; render(false);
   loadRetention();
 }
