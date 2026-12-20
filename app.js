@@ -1231,6 +1231,48 @@ async function impGuessed() {
   room.result.imps.forEach(u => scores[u] = (scores[u] || 0) + 1);
   await setRoom({ scores, "result.guessed": true, "result.wordShown": true });
 }
+// «أدهى دخيل» و«أقوى محقق» أونلاين: كل جوال يحفظ الجولات اللي شافها في هالغرفة (imO)، وما ينكتب شي بالسيرفر.
+// r رقم الجولة، im الدخلاء، c انمسك، v مين صوّت على مين، nm الأسماء وقتها (لو طلعوا)، n رقم الجولة من أول السهرة
+const imoAll = () => { const t = store.get("imO", null); return Array.isArray(t?.l) && t.room === roomCode && Date.now() - t.at < LT_MS ? t.l : []; };
+function imoKeep() {
+  const l = imoAll(), r = room.result, ps = roundPlayers(); if (!r?.imps?.length) return l;
+  const v = {}; Object.entries(votes).forEach(([u, x]) => { if (x.round === room.round && ps.includes(u) && ps.includes(x.target)) v[u] = x.target; });
+  const o = l.find(x => x.r === room.round);
+  if (o) { if (Object.keys(v).length <= Object.keys(o.v).length) return l; o.v = v; } // الأصوات ممكن توصل بعد النتيجة (لو انعاد فتح الصفحة)
+  else l.push({ r: room.round, im: r.imps, c: !!r.caught, v, nm: Object.fromEntries(ps.map(u => [u, pname(u)])), n: (l.at(-1)?.n || 0) + 1 });
+  const k = l.slice(-60); store.set("imO", { room: roomCode, at: Date.now(), l: k }); return k;
+}
+// t كم مرة كان الدخيل، e كم مرة نجا، s كم مرة صوّت وهو مو الدخيل، h كم مرة صوّت على الدخيل، w أصوات جته وهو بريء
+function imoRows(l) {
+  const p = {};
+  l.forEach(x => {
+    const at = u => { const o = p[u] = p[u] || { i: u, t: 0, e: 0, s: 0, h: 0, w: 0 }; o.nm = room.players?.[u] ? pname(u) : x.nm[u] || pname(u); return o; };
+    Object.keys(x.nm).forEach(at);
+    x.im.forEach(u => { const o = at(u); o.t++; if (!x.c) o.e++; });
+    Object.entries(x.v).forEach(([u, t]) => { const bad = x.im.includes(t); if (!bad) at(t).w++; if (x.im.includes(u)) return; const o = at(u); o.s++; if (bad) o.h++; });
+  });
+  return Object.values(p).sort((a, b) => b.e - a.e || b.h - a.h);
+}
+// لو تساووا فاللي احتاج فرص أقل، واللي بعدها يتشاركون
+function imoTop(rows) {
+  const best = (k, of) => { const m = Math.max(0, ...rows.map(x => x[k])), a = m ? rows.filter(x => x[k] === m) : [], n = of ? Math.min(...a.map(x => x[of])) : 0; return { m, n, a: of ? a.filter(x => x[of] === n) : a }; };
+  return { sly: best("e", "t"), det: best("h", "s"), inn: best("w") };
+}
+const imoV = n => n === 2 ? "صوتين" : n <= 10 ? ar(n) + " أصوات" : ar(n) + " صوت";
+const imoLine = x => [x.t ? `كان الدخيل ${ar(x.t)} ونجا ${ar(x.e)}` : "", x.s ? `صاد ${ar(x.h)} من ${ar(x.s)}` : ""].filter(Boolean).join("، ") || "ما صوّت";
+const imoNames = (a, f) => a.length > 3 ? `${ar(a.length)} لاعبين` : lAnd(a.map(f));
+function imoShareText(rows) {
+  const k = imoTop(rows), nm = x => x.nm, url = appLink() + "?go=local" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
+  return `🕵️ سهرة الدخيل في روق\n\n${k.sly.m ? `😈 أدهى دخيل: *${imoNames(k.sly.a, nm)}*\n     نجا ${ar(k.sly.m)} من ${ar(k.sly.n)}\n` : ""}${k.det.m ? `🕵️ أقوى محقق: *${imoNames(k.det.a, nm)}*\n     صاد الدخيل ${ar(k.det.m)} من ${ar(k.det.n)}\n` : ""}${k.inn.m > 1 ? `😅 المظلوم: *${imoNames(k.inn.a, nm)}*\n     جاه ${imoV(k.inn.m)} وهو بريء\n` : ""}\n${rows.map(x => `▫️ ${x.nm}: ${imoLine(x)}`).join("\n")}\n\nمين الدخيل في شلتكم؟ 😏 العبوها بجوال واحد وبدون حساب:\n${url}`;
+}
+function imoHtml(rows) {
+  const k = imoTop(rows), nm = x => `<span dir="ltr">${at(x.nm)}</span>`, each = a => a.length > 1 ? " (لكل واحد)" : "";
+  return `<div class="card imposter pop ls-win"><span class="eyebrow">أدهى دخيل 😈</span><span class="mid">${k.sly.m ? imoNames(k.sly.a, nm) : "ولا دخيل نجا منكم 😂"}</span>${k.sly.m ? `<span class="hint">نجا ${ar(k.sly.m)} من ${ar(k.sly.n)}${each(k.sly.a)}</span>` : ""}</div>
+    <div class="card safe pop ls-win"><span class="eyebrow">أقوى محقق 🕵️</span><span class="mid">${k.det.m ? imoNames(k.det.a, nm) : "محد صاد الدخيل 😅"}</span>${k.det.m ? `<span class="hint">صاد الدخيل ${ar(k.det.m)} من ${ar(k.det.n)}${each(k.det.a)}</span>` : ""}</div>
+    ${k.inn.m > 1 ? `<p class="hint center">المظلوم 😅 ${imoNames(k.inn.a, nm)}: ${imoV(k.inn.m)} وهو بريء${each(k.inn.a)}</p>` : ""}
+    <div class="lt-list">${rows.map(x => `<div class="lt-p"><b>${nm(x)}<small>${imoLine(x)}</small></b></div>`).join("")}</div>
+    ${room.public ? "" : `<button class="lob-wa d-wa ls-wa" id="imWa"><i>${ICO_WA}</i><span><b>أرسل النتيجة بالواتساب</b><small>${refOk() ? "لقروب الشلة · وكل واحد جديد = VIP أسبوع لك 👑" : "لقروب الشلة، والرابط يفتح اللعب على طول"}</small></span></button>`}`;
+}
 // ---- قضية أونلاين (المضيف) ----
 const qCase = id => QCASES.find(c => c.id === id) || QCASES[0];
 const qFill = (tpl, t) => tpl.replace(/\{(\d)\}/g, (_, i) => t[+i]);
@@ -6428,12 +6470,15 @@ const ROOM_VIEWS = {
 
   result() {
     const r = room.result || {}, ps = roundPlayers(), imps = r.imps || [];
+    // كل ٥ جولات تطلع ألقاب السهرة لحالها (بعد ما يخمّن الدخيل)، وقبلها من الزر
+    const log = imoKeep(), many = r.wordShown && log.length > 1, open = many && (log.find(x => x.r === room.round)?.n % 5 === 0 || ui.imOpen === roomCode + room.round);
     V.innerHTML = `<section>${statusBar()}
       <div class="card ${r.caught ? "safe" : "imposter"} pop">
         <span class="eyebrow">${r.caught ? "مسكتوا الدخيل!" : "الدخيل نجا!"}</span>
         <span class="big" dir="ltr">${imps.map(u => at(pname(u))).join(" و ")}</span>
         <span class="hint">${r.word2 ? `كلمة الدخيل: <b>${esc(r.word2)}</b><br>` : ""}${r.wordShown ? `${r.word2 ? "كلمتكم" : "الكلمة"} كانت: <b>${esc(r.word)}</b>${r.guessed ? " · الدخيل خمّنها ✓" : " · ما خمّنها"}` : `الدخيل يحاول يخمّن ${r.word2 ? "كلمتكم" : "الكلمة"}… 🤔`}</span></div>
       <div class="field"><span class="label">الأصوات</span>${tallyList(r.tally || {}, ps)}</div>
+      ${open ? imoHtml(imoRows(log)) : many ? `<button class="btn ghost" id="imMore">مين أدهى دخيل للحين؟ 😈</button>` : ""}
       <div class="field"><span class="label">النقاط</span>${scoreBoard(order())}</div>
       <div class="foot">${r.wordShown ? shareBtn() : ""}${isHost() ? `
         ${r.wordShown ? "" : `<p class="hint center">خلّوا الدخيل يقول وش يتوقع الكلمة، وبعدها:</p>
@@ -6441,6 +6486,8 @@ const ROOM_VIEWS = {
         <button class="btn" id="again">جولة جديدة</button>
         <button class="btn ghost" id="lobby">رجوع للغرفة</button>` : `<p class="hint center">${r.wordShown ? "المضيف يبدأ الجولة الجاية." : "الدخيل يخمّن الكلمة الحين…"}</p>`}
         ${leaveBtn()}</div></section>`;
+    on("imMore", "click", () => { ui.imOpen = roomCode + room.round; render(false); V.querySelector(".ls-win")?.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    on("imWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(imoShareText(imoRows(log))), w = window.open(u, "_blank"); if (!w) location.href = u; });
     on("guessed", "click", impGuessed);
     on("notGuessed", "click", () => setRoom({ "result.wordShown": true }));
     on("again", "click", startImp);
