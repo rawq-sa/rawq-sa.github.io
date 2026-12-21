@@ -1192,7 +1192,7 @@ function enterRoom(code, keep = false) {
     impGone();
   }, e => { console.error(e); exitRoomLocal("انقطع الاتصال بالغرفة"); }));
   clearInterval(ui.pingTimer);
-  ui.pingTimer = setInterval(() => { if (roomCode && isHost() && room?.public) updateDoc(roomRef(), { ping: Date.now() }).catch(() => {}); }, 45000);
+  ui.pingTimer = setInterval(pingTick, 15000);
   go("room");
 }
 function exitRoomLocal(msg) {
@@ -1215,7 +1215,20 @@ async function leaveRoom(silent) {
     else await updateDoc(doc(db, "rooms", code), { [`players.${me.uid}`]: deleteField() });
   } catch (e) { console.error(e); }
 }
-const setRoom = data => updateDoc(roomRef(), data).catch(e => { console.error(e); toast("ما زبط، جرّب مرة ثانية"); });
+// نبضة الغرفة العامة (ping): الغرف العامة تنعرف حية منها. كل كتابة = قراءة لكل لاعب ولكل اللي يتفرجون على الغرف العامة،
+// فتركب مع كتابات المضيف (setRoom ونبض البلوت/الجكارو/الضومنة)، وما تنكتب لحالها إلا لو آخر ping قبل أكثر من PING_GAP.
+// لو كتابة المضيف مع ping انرفضت، تنكتب بدونه (والنبضة تنكتب لحالها بعدين).
+const PING_GAP = 60000; // أقصى فرق ~٧٥ ثانية (فحص كل ١٥)، أقل من PUB_ALIVE ودقيقتين «يلعبون الحين»
+const pingDue = () => { const p = room?.ping || 0, now = Date.now(); return now - p > PING_GAP || p > now + PING_GAP; };
+const withPing = data => (roomCode && room?.public && isHost() && !("ping" in data) ? { ...data, ping: Date.now() } : null);
+const roomUpd = data => { const d2 = withPing(data); return d2 ? updateDoc(roomRef(), d2).catch(e => { console.warn("ping+", e); return updateDoc(roomRef(), data); }) : updateDoc(roomRef(), data); };
+function pingTick() {
+  if (!roomCode || !room?.public || !isHost() || !pingDue()) return;
+  const data = { ping: Date.now() }, g = ["bal", "jak", "dom"].includes(room.phase) && room[room.phase];
+  if (g && g.winner == null) { data.hb = serverTimestamp(); ui.hbAt = Date.now(); } // نبض المضيف معها بنفس الكتابة
+  updateDoc(roomRef(), data).catch(() => { if (data.hb) updateDoc(roomRef(), { ping: data.ping }).catch(() => {}); });
+}
+const setRoom = data => roomUpd(data).catch(e => { console.error(e); toast("ما زبط، جرّب مرة ثانية"); });
 
 // ---- الدخيل أونلاين (المضيف) ----
 async function startImp() {
@@ -1973,7 +1986,7 @@ function autoMark(g, u, mv, wasTurn) {
 setInterval(() => {
   if (!room || !roomCode || !me?.uid || !["bal", "jak", "dom"].includes(room.phase)) return;
   const g = room[room.phase]; if (!g || g.winner != null) return;
-  if (isHost()) { if (Date.now() - (ui.hbAt || 0) > 30000) { ui.hbAt = Date.now(); updateDoc(roomRef(), { hb: serverTimestamp() }).catch(() => {}); } return; }
+  if (isHost()) { if (Date.now() - (ui.hbAt || 0) > 30000) { ui.hbAt = Date.now(); roomUpd({ hb: serverTimestamp() }).catch(() => {}); } return; }
   const hb = room.hb?.toMillis?.(); if (!hb || Date.now() - hb < 80000) return;
   const next = (g.order || []).find(u => u !== room.host && room.players?.[u] && !room.players[u].g && !g.auto?.[u]);
   if (next !== me.uid || Date.now() - (ui.claimAt || 0) < 30000) return;
@@ -8496,4 +8509,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { setRoom: d => setRoom(d), kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
