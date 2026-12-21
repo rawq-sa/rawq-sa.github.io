@@ -922,7 +922,7 @@ function bgResume() {
   bgPaused = false;
   if (!me?.uid) return;
   for (const uid of friends.keys()) fSub(uid);
-  if (screen === "pub") watchPub();
+  if (screen === "pub") { watchPub(); pollPub(true); }
 }
 let lastVisPing = 0;
 function onVisible() {
@@ -5073,8 +5073,10 @@ function openReport(uid, name) {
 
 /* ================= الغرف العامة ================= */
 const PUB_ALIVE = 150000;
+// المستمع القديم (listed + limit 40) صار احتياط بس لو السيرفر رفض استعلام pubAlive: كان يقرا لين ٤٠ غرفة أغلبها ميتة كل فتحة،
+// والغرف الميتة ممكن تغطي على الحية فتطلع «ما فيه غرف تنتظر» وفيه. الحين الشاشة تاخذ الغرف من pollPub (الحية بس)
 function watchPub() {
-  if (subs.has("pub") || bgPaused) return;
+  if (!pubAliveOld || subs.has("pub") || bgPaused) return;
   sub("pub", onSnapshot(query(collection(db, "rooms"), where("listed", "==", true), limit(40)), q => {
     pubRooms = q.docs.map(d => ({ code: d.id, ...d.data() }));
     if (screen === "pub") render(false);
@@ -5082,8 +5084,17 @@ function watchPub() {
 }
 // توفير قراءات: الغرف الحية بس (ping آخر دقايق) بدل كل الغرف المعروضة/العامة، لأن الغرف اللي صاحبها سكّر التطبيق تبقى listed/public للأبد
 // وكانت كل مرة تنقرا ٤٠ غرفة أغلبها ميتة (وممكن تغطي على الحية). لو السيرفر رفض الاستعلام نرجع للقديم بنفس الجلسة.
-let pubAliveOld = false;
-async function pubAlive(ms, f = "listed") {
+let pubAliveOld = false, pubAliveC = null;
+// نفس الاستعلام من أكثر من مكان (سطر الرئيسية، شاشة الغرف العامة، بطاقة اللعبة، الاقتراح) خلال ١٠ ثواني = قراءة وحدة
+// (fresh: ضغطة من اللاعب أو فتح الشاشة، ياخذ آخر شي بس يحدّث المخزّن)
+function pubAlive(ms, f = "listed", fresh) {
+  const c = pubAliveC, now = Date.now(), k = ms + (pubAliveOld ? f : "");
+  if (!fresh && c && c.k === k && now - c.at < 10000) return c.p;
+  const p = pubAliveQ(ms, f); pubAliveC = { k, at: now, p };
+  p.catch(() => { if (pubAliveC?.p === p) pubAliveC = null; });
+  return p;
+}
+async function pubAliveQ(ms, f) {
   if (!pubAliveOld) try {
     const q = await getDocs(query(collection(db, "rooms"), where("ping", ">", Date.now() - ms), orderBy("ping", "desc"), limit(40)));
     return q.docs.map(d => ({ code: d.id, ...d.data() }));
@@ -5091,12 +5102,27 @@ async function pubAlive(ms, f = "listed") {
   const q = await getDocs(query(collection(db, "rooms"), where(f, "==", true), limit(40)));
   return q.docs.map(d => ({ code: d.id, ...d.data() }));
 }
-let pubPlay = null, pubPlayAt = 0;
-async function pollPubPlay(force) {
-  if (!force && Date.now() - pubPlayAt < 30000) return; pubPlayAt = Date.now();
-  try { pubPlay = (await pubAlive(120000, "public")).filter(r => r.public); }
-  catch (e) { console.error(e); pubPlay = []; }
+// شاشة الغرف العامة: استعلام واحد كل PUB_POLL (الغرف اللي ping حقها آخر دقيقتين ونص) يعبّي «تنتظر لاعبين» و«يلعبون الحين» مع بعض.
+// التقدير: كل مرة = عدد الغرف الحية (غالباً ١–٥ قراءات، وأقلها ١) بدل ~٤٠ قراءة أول ما تنفتح الشاشة + كل تحديث بأي غرفة معروضة.
+// يوقف لو طلع من الشاشة أو التطبيق بالخلفية.
+const PUB_POLL = 20000;
+let pubPlay = null, pubPlayAt = 0, pubBusy = false, pubPollT = null;
+async function pollPub(force) {
+  if (pubBusy || (!force && Date.now() - pubPlayAt < PUB_POLL - 500)) return; pubPlayAt = Date.now(); pubBusy = true;
+  try { const R = await pubAlive(PUB_ALIVE, "public", force);
+    pubPlay = R.filter(r => r.public);
+    if (pubAliveOld) watchPub(); else if (screen === "pub") pubRooms = R.filter(r => r.listed); }
+  catch (e) { console.error(e); pubPlay = []; if (pubRooms === null && screen === "pub") pubRooms = []; }
+  pubBusy = false;
   if (screen === "pub") render(false);
+}
+function pubPollOn() {
+  pollPub(pubRooms === null && !pubAliveOld);
+  if (pubPollT) return;
+  pubPollT = setInterval(() => {
+    if (screen !== "pub") { clearInterval(pubPollT); pubPollT = null; return; }
+    if (document.visibilityState !== "hidden" && !bgPaused) pollPub();
+  }, 5000);
 }
 const PUB_GAMES = ["bal", "jak", "dom", "uno", "imp", "draw", "qad", "kal", "most", "who", "tf", "hhnj"].filter(g => GAMES[g] && CATALOG.find(c => c.id === g)?.online);
 const pubWaiting = () => { const now = Date.now(); return (pubRooms || []).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && Object.keys(r.players || {}).length < maxPlayers(r.game)); };
@@ -5122,7 +5148,7 @@ async function pubNudge() {
 }
 // غرف عامة تنتظر في لعبة معيّنة (لزر «مع ناس جدد» في بطاقة اللعبة): اللي ناقصهم واحد أول، وبدون غرف اللي حظرتهم أو طردوك
 async function pubFind(game) {
-  const L = await pubAlive(PUB_ALIVE), now = Date.now();
+  const L = await pubAlive(PUB_ALIVE, "listed", true), now = Date.now();
   return L.filter(r => r.listed && r.game === game && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE
       && !r.kicked?.[me.uid] && !isBlocked(r.host) && Object.keys(r.players || {}).length < maxPlayers(game))
     .sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players || {}).length - Object.keys(a.players || {}).length));
@@ -5134,7 +5160,7 @@ function pubQuick() {
   ui.pubPick = f !== "all" ? f : (ui.pubPick || "bal"); ui.pubNew = true; render(false); toast("ما فيه غرفة تنتظر، سوّ وحدة والناس يدخلون عندك 👇");
 }
 VIEWS.pub = () => {
-  watchPub(); pollPubPlay();
+  watchPub(); pubPollOn();
   const now = Date.now(), f = ui.pubF || "all";
   const icon = g => ICONS[CATALOG.find(c => c.id === g)?.icon || "imp"];
   const wait = pubWaiting().filter(r => f === "all" || r.game === f)

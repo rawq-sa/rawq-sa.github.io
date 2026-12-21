@@ -175,7 +175,7 @@ function runQuery(q) {
 }
 export async function getDoc(r) { await delay(); return snapOf(r); }
 export const getDocFromServer = getDoc;
-export async function getDocs(q) { await delay(); return runQuery(q); }
+export async function getDocs(q) { await delay(); const r = runQuery(q); S.gq = (S.gq || 0) + 1; S.gr = (S.gr || 0) + Math.max(1, r.docs?.length || r.size || 0); return r; } // gq/gr: عدد الاستعلامات والقراءات التقريبية
 export async function getCountFromServer(q) { await delay(); const n = runQuery(q).size; return { data: () => ({ count: n }) }; }
 export async function getAggregateFromServer(q, spec) { await delay(); const r = runQuery(q), out = {}; for (const k in spec) out[k] = r.docs.reduce((s, d) => s + (+getF(d.data(), spec[k].sum) || 0), 0); return { data: () => out }; }
 export function onSnapshot(ref, a, b, c) {
