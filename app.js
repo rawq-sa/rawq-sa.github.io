@@ -381,11 +381,19 @@ async function bumpStreaks() {
 /* ---- يلعب الحين: أصحابك يشوفون وش تلعب ويدخلون معك ---- */
 const playData = () => { if (ui.playRoom !== roomCode) { ui.playRoom = roomCode; ui.playT0 = Date.now(); }
   return { g: String(room.game).slice(0, 8), c: roomCode, at: serverTimestamp(), n: Object.keys(room.players || {}).length, s: room.phase === "lobby" ? "w" : "p", t0: ui.playT0 }; };
+// كل كتابة على حسابي = قراءة لكل صديق فاتح روق (ولحسابي الحي)، فالنبضة تركب مع أي كتابة ثانية (presence) وما تنكتب لحالها لو فيه كتابة قريبة
+const playKeyOf = pd => [roomCode, pd.g, pd.s].join(":"); // عدد اللاعبين مو بالمفتاح: يتحدث مع النبضة، عشان كل دخول وطلعة في الغرفة ما تكتب حساب كل لاعب
+function presence() {
+  ui.seenAt = Date.now(); ui.playAt = 0;
+  if (!roomCode || !room?.game) return { lastSeen: serverTimestamp() };
+  const pd = playData(); ui.playKey = playKeyOf(pd); ui.playAt = Date.now();
+  return { lastSeen: serverTimestamp(), playing: pd };
+}
+const SEEN_GAP = 150000;
 function setPlaying() {
   if (!me?.uid || me.guest || !roomCode || !room?.game) return;
-  const pd = playData(), k = [roomCode, pd.g, pd.n, pd.s].join(":"); if (ui.playKey === k && Date.now() - (ui.playAt || 0) < 150000) return;
-  ui.playKey = k; ui.playAt = Date.now();
-  updateDoc(doc(db, "users", me.uid), { playing: pd }).catch(() => {});
+  const k = playKeyOf(playData()); if (ui.playKey === k && Date.now() - (ui.playAt || 0) < SEEN_GAP) return;
+  updateDoc(doc(db, "users", me.uid), presence()).catch(() => {});
 }
 // كرت «يلعب الحين» مثل ديسكورد
 const since = t0 => { const s = Math.max(0, Math.floor((Date.now() - t0) / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60, z = v => String(v).padStart(2, "0"); return h ? `${h}:${z(m)}:${z(x)}` : `${z(m)}:${z(x)}`; };
@@ -849,9 +857,10 @@ function startGlobal() {
   setTimeout(tPrizeCheck, 9000);
   if (pushState() === "granted") setTimeout(() => pushSaveToken(true), 3000);
   if (NPUSH()) setTimeout(nPushAuto, 2500);
-  const ping = () => { if (document.visibilityState === "visible") { ui.playAt = 0; if (roomCode && room?.game) { const pd = playData(); ui.playKey = [roomCode, pd.g, pd.n, pd.s].join(":"); ui.playAt = Date.now(); updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp(), playing: pd }).catch(() => {}); } else updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {}); } };
-  ping();
-  presenceTimer = setInterval(ping, 180000);
+  // النبضة: تنكتب بس لو ما فيه كتابة فيها lastSeen آخر دقيقتين ونص (خبرة الجولة أو «يلعب الحين»)، فالفرق بين نبضتين يبقى ٣ دقايق تقريباً وأقل من ONLINE_MS
+  const ping = force => { if (document.visibilityState === "visible" && (force === true || Date.now() - (ui.seenAt || 0) >= SEEN_GAP)) updateDoc(doc(db, "users", me.uid), presence()).catch(() => {}); };
+  ui.seenAt = 0; ping(true);
+  presenceTimer = setInterval(ping, 60000);
   document.addEventListener("visibilitychange", onVisible);
   // حسابي الحي: لو جاته هدية أو اشترى أو تغير شي من الإدارة، يتحدث على طول
   sub("me", onSnapshot(doc(db, "users", me.uid), snap => {
@@ -921,9 +930,9 @@ function onVisible() {
   else bgResume();
   if (document.visibilityState === "visible" && roomCode && Date.now() - (ui.hiddenAt || Date.now()) > 3000) resyncRoom("visible");
   if (document.visibilityState === "hidden") { ui.hiddenAt = Date.now(); return; }
-  if (document.visibilityState !== "visible" || !me?.username || me.guest || Date.now() - lastVisPing < 60000) return;
+  if (document.visibilityState !== "visible" || !me?.username || me.guest || Date.now() - Math.max(lastVisPing, ui.seenAt || 0) < 60000) return;
   lastVisPing = Date.now();
-  updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
+  updateDoc(doc(db, "users", me.uid), presence()).catch(() => {});
 }
 function stopGlobal() {
   offAll(); ui.wait = null; clearInterval(presenceTimer); presenceTimer = null; clearTimeout(bgTimer); bgTimer = null; bgPaused = false;
@@ -2776,7 +2785,10 @@ async function awardXp() {
   const before = achGot(me.stats, me.xp, me.username).map(x => x.id), oldL = myLvl();
   const mu = monUpdate(game, won);
   try {
-    await updateDoc(doc(db, "users", me.uid), { xp: (me.xp || 0) + add, xpAt: serverTimestamp(), stats: s, ...mu });
+    const xpUpd = { xp: (me.xp || 0) + add, xpAt: serverTimestamp(), stats: s, ...mu };
+    // النبضة تركب مع الخبرة (كتابة وحدة بدل ثنتين)، ولو انرفضت لأي سبب نكتب الخبرة لحالها والنبضة ترجع لوقتها
+    if (me.guest) await updateDoc(doc(db, "users", me.uid), xpUpd);
+    else await updateDoc(doc(db, "users", me.uid), { ...xpUpd, ...presence() }).catch(e => { ui.seenAt = 0; ui.playKey = null; return updateDoc(doc(db, "users", me.uid), xpUpd); });
     me.xp = (me.xp || 0) + add; me.stats = s; Object.assign(me, mu);
     maybeAskRating(won);
     setTimeout(maybeWelcomeOffer, 3500);
