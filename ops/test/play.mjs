@@ -799,6 +799,8 @@ if (SC === "imp") {
   // غرف وهمية: بلوت (وحدة ناقصها واحد، وحدة فيها واحد، وحدة ميتة، وحدة مليانة، وحدة طاردتك) وما فيه ولا غرفة أونو
   await page.evaluate(uid => { const D = globalThis.__FBM.docs, P = n => Object.fromEntries(Array.from({ length: n }, (_, i) => ["p" + n + i, { name: "لاعب" + i, at: 1 }]));
     const add = (c, n, o = {}) => D.set("rooms/" + c, { host: "p" + n + "0", hostName: "host", phase: "lobby", game: "bal", cat: "عشوائي", imps: 1, round: 0, players: P(n), scores: {}, public: true, listed: true, ping: Date.now(), ...o });
+    // ٤٥ غرفة ميتة (صاحبها سكّر التطبيق وهي listed) قبل الحية بالترتيب: الاستعلام القديم (listed + limit 40) كان يقراها كلها ويغطي الحية
+    for (let i = 0; i < 45; i++) add("0" + String(i).padStart(4, "0"), 3, { ping: Date.now() - 864e5 });
     add("AAAAA", 1); add("BBBBB", 3); add("CCCCC", 3, { ping: Date.now() - 9e5 }); add("DDDDD", 4); add("EEEEE", 3, { kicked: { [uid]: true } }); add("FFFFF", 1, { game: "jak", phase: "jak" }); }, UID);
   const open = async g => { await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); await unsheet(); await page.locator(`[data-game-card="${g}"]`).first().click(); await sleep(500); };
   const line = () => page.$eval("#gsPubS", e => e.textContent), mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([k, v]) => ({ c: k.slice(6), g: v.game, pub: v.public, listed: v.listed, n: Object.keys(v.players).length })), UID);

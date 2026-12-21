@@ -5033,10 +5033,21 @@ function watchPub() {
     if (screen === "pub") render(false);
   }, e => { console.error(e); pubRooms = []; if (screen === "pub") render(false); }));
 }
+// توفير قراءات: الغرف الحية بس (ping آخر دقايق) بدل كل الغرف المعروضة/العامة، لأن الغرف اللي صاحبها سكّر التطبيق تبقى listed/public للأبد
+// وكانت كل مرة تنقرا ٤٠ غرفة أغلبها ميتة (وممكن تغطي على الحية). لو السيرفر رفض الاستعلام نرجع للقديم بنفس الجلسة.
+let pubAliveOld = false;
+async function pubAlive(ms, f = "listed") {
+  if (!pubAliveOld) try {
+    const q = await getDocs(query(collection(db, "rooms"), where("ping", ">", Date.now() - ms), orderBy("ping", "desc"), limit(40)));
+    return q.docs.map(d => ({ code: d.id, ...d.data() }));
+  } catch (e) { if (!/permission|precondition|index/i.test((e?.code || "") + " " + (e?.message || ""))) throw e; pubAliveOld = true; console.warn("pubAlive fallback", e?.code); }
+  const q = await getDocs(query(collection(db, "rooms"), where(f, "==", true), limit(40)));
+  return q.docs.map(d => ({ code: d.id, ...d.data() }));
+}
 let pubPlay = null, pubPlayAt = 0;
 async function pollPubPlay(force) {
   if (!force && Date.now() - pubPlayAt < 30000) return; pubPlayAt = Date.now();
-  try { const q = await getDocs(query(collection(db, "rooms"), where("public", "==", true), limit(40))); pubPlay = q.docs.map(d => ({ code: d.id, ...d.data() })); }
+  try { pubPlay = (await pubAlive(120000, "public")).filter(r => r.public); }
   catch (e) { console.error(e); pubPlay = []; }
   if (screen === "pub") render(false);
 }
@@ -5048,8 +5059,8 @@ async function pubNudge() {
   if (!room || !roomCode || room.public || isHost() || screen !== "room" || me?.guest) return;
   if (Date.now() - store.get("pubNudgeAt", 0) < 6 * 3600e3 || document.getElementById("gSheet") || document.getElementById("pubNudge")) return;
   let L;
-  try { const q = await getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))); const now = Date.now();
-    L = q.docs.map(d => ({ code: d.id, ...d.data() })).filter(r => r.code !== roomCode && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && !r.kicked?.[me.uid] && Object.keys(r.players || {}).length < maxPlayers(r.game)); }
+  try { const now = Date.now();
+    L = (await pubAlive(PUB_ALIVE)).filter(r => r.listed && r.code !== roomCode && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game] && !r.kicked?.[me.uid] && Object.keys(r.players || {}).length < maxPlayers(r.game)); }
   catch (e) { return; }
   if (!L.length || !room || room.public || screen !== "room" || !END_PHASES[room.phase] && room.phase !== "lobby") return;
   L.sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players).length - Object.keys(a.players).length));
@@ -5064,8 +5075,8 @@ async function pubNudge() {
 }
 // غرف عامة تنتظر في لعبة معيّنة (لزر «مع ناس جدد» في بطاقة اللعبة): اللي ناقصهم واحد أول، وبدون غرف اللي حظرتهم أو طردوك
 async function pubFind(game) {
-  const q = await getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))), now = Date.now();
-  return q.docs.map(d => ({ code: d.id, ...d.data() })).filter(r => r.game === game && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE
+  const L = await pubAlive(PUB_ALIVE), now = Date.now();
+  return L.filter(r => r.listed && r.game === game && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE
       && !r.kicked?.[me.uid] && !isBlocked(r.host) && Object.keys(r.players || {}).length < maxPlayers(game))
     .sort((a, b) => (pubOneLeft(b) - pubOneLeft(a)) || (Object.keys(b.players || {}).length - Object.keys(a.players || {}).length));
 }
@@ -5716,7 +5727,7 @@ const featGame = () => { const on = CATALOG.filter(g => g.online); return on[Mat
 let pubHome = null, pubHomeAt = 0;
 function pubHomeLine() {
   if (Date.now() - pubHomeAt > 60000) { pubHomeAt = Date.now();
-    getDocs(query(collection(db, "rooms"), where("listed", "==", true), limit(40))).then(q => { const now = Date.now(); const L = q.docs.map(d => d.data()).filter(r => r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game]);
+    pubAlive(PUB_ALIVE).then(R => { const now = Date.now(); const L = R.filter(r => r.listed && r.phase === "lobby" && r.public && now - (r.ping || 0) < PUB_ALIVE && GAMES[r.game]);
       const one = L.find(r => { const n = Object.keys(r.players || {}).length; return n === minPlayers(r.game) - 1 || (maxPlayers(r.game) <= 4 && n === maxPlayers(r.game) - 1); });
       pubHome = { rooms: L.length, ppl: L.reduce((a, r) => a + Object.keys(r.players || {}).length, 0), one: one ? GAMES[one.game] : "" };
       const el = document.querySelector("#pubBtn span:last-child"); if (el) el.innerHTML = pubHomeLine(); }).catch(() => {}); }
