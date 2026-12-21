@@ -866,13 +866,8 @@ function startGlobal() {
     const ids = new Set();
     snap.forEach(d => { const x = d.data(), m = x.members, o = m[0] === me.uid ? m[1] : m[0]; ids.add(o); fStreak.set(o, { n: x.streak || 0, day: x.sDay || "" }); });
     for (const uid of [...friends.keys()]) if (!ids.has(uid)) { friends.delete(uid); off("f:" + uid); }
-    for (const uid of ids) if (!subs.has("f:" + uid)) {
-      friends.set(uid, { username: "…", lastSeen: null });
-      sub("f:" + uid, onSnapshot(doc(db, "users", uid), s => {
-        if (s.exists()) { const d = s.data(); friends.set(uid, { ...d, username: d.username, lastSeen: d.lastSeen, photo: d.photo || "", bio: d.bio || "" }); }
-        refresh();
-      }));
-    }
+    for (const uid of ids) if (!friends.has(uid)) friends.set(uid, { username: "…", lastSeen: null });
+    if (!bgPaused) for (const uid of ids) fSub(uid);
     refresh();
   }, err));
   sub("reqIn", onSnapshot(query(collection(db, "friendRequests"), where("to", "==", me.uid)), snap => {
@@ -895,8 +890,35 @@ function startGlobal() {
     invites = snap.docs.map(d => ({ id: d.id, ...d.data() })); renderBanner();
   }, err));
 }
+// توفير قراءات: حساب كل صديق مستمع حي (كل نبضة أو خبرة أو لعبة = قراءة لكل صديقه فاتح التطبيق)، وكمان قائمة الغرف العامة.
+// لو التطبيق بالخلفية أكثر من دقيقة نوقفهم (محد يشوفهم)، ونرجعهم أول ما يرجع، فاللاعب ما يحس بشي.
+function fSub(uid) {
+  if (subs.has("f:" + uid)) return;
+  sub("f:" + uid, onSnapshot(doc(db, "users", uid), s => {
+    if (s.exists()) { const d = s.data(); friends.set(uid, { ...d, username: d.username, lastSeen: d.lastSeen, photo: d.photo || "", bio: d.bio || "" }); }
+    refresh();
+  }));
+}
+const BG_PAUSE_MS = 60000;
+let bgPaused = false, bgTimer = null;
+function bgPause() {
+  bgTimer = null;
+  if (document.visibilityState !== "hidden" || !me?.uid || bgPaused) return;
+  bgPaused = true;
+  [...subs.keys()].forEach(k => { if (k.startsWith("f:") || k === "pub") off(k); });
+}
+function bgResume() {
+  clearTimeout(bgTimer); bgTimer = null;
+  if (!bgPaused) return;
+  bgPaused = false;
+  if (!me?.uid) return;
+  for (const uid of friends.keys()) fSub(uid);
+  if (screen === "pub") watchPub();
+}
 let lastVisPing = 0;
 function onVisible() {
+  if (document.visibilityState === "hidden") { clearTimeout(bgTimer); bgTimer = setTimeout(bgPause, BG_PAUSE_MS); }
+  else bgResume();
   if (document.visibilityState === "visible" && roomCode && Date.now() - (ui.hiddenAt || Date.now()) > 3000) resyncRoom("visible");
   if (document.visibilityState === "hidden") { ui.hiddenAt = Date.now(); return; }
   if (document.visibilityState !== "visible" || !me?.username || me.guest || Date.now() - lastVisPing < 60000) return;
@@ -904,7 +926,7 @@ function onVisible() {
   updateDoc(doc(db, "users", me.uid), { lastSeen: serverTimestamp() }).catch(() => {});
 }
 function stopGlobal() {
-  offAll(); ui.wait = null; clearInterval(presenceTimer); presenceTimer = null;
+  offAll(); ui.wait = null; clearInterval(presenceTimer); presenceTimer = null; clearTimeout(bgTimer); bgTimer = null; bgPaused = false;
   document.removeEventListener("visibilitychange", onVisible);
   friends.clear(); reqIn = []; reqOut = []; invites = []; banned = false; inbox = [];
   room = null; roomCode = null; votes = {}; secret = null;
@@ -5027,7 +5049,7 @@ function openReport(uid, name) {
 /* ================= الغرف العامة ================= */
 const PUB_ALIVE = 150000;
 function watchPub() {
-  if (subs.has("pub")) return;
+  if (subs.has("pub") || bgPaused) return;
   sub("pub", onSnapshot(query(collection(db, "rooms"), where("listed", "==", true), limit(40)), q => {
     pubRooms = q.docs.map(d => ({ code: d.id, ...d.data() }));
     if (screen === "pub") render(false);

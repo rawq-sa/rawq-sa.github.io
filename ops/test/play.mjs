@@ -854,6 +854,27 @@ if (SC === "imp") {
   await page.evaluate(() => window.__rawqTest.go("room")); await upd({ phase: "mresult", round: 2 }); await sleep(3000); await page.evaluate(() => document.querySelectorAll(".wincard-bg,.sheet-bg").forEach(e => e.remove())); await sleep(7500);
   if (await page.$("#palNudge")) errors.push("البطاقة تكررت");
   errors.splice(0, errors.length, ...errors.filter(e => !e.includes("mock: النت فصل")));
+} else if (SC === "bgpause") {
+  // توفير قراءات: التطبيق بالخلفية أكثر من دقيقة = نوقف مستمعات حسابات الأصحاب وقائمة الغرف العامة، وترجع أول ما يرجع
+  await page.evaluate(async uid => { const D = globalThis.__FBM.docs, M = await import("https://www.gstatic.com/__fbmock.js");
+    for (const u of ["sadiq", "noura"]) { D.set("users/" + u, { username: u, xp: 300, stats: {}, owned: [] }); await M.setDoc(M.doc({}, "friendships", u + "_" + uid), { members: [u, uid], at: M.serverTimestamp() }); } }, UID);
+  await sleep(800);
+  const L = () => page.evaluate(() => { const n = p => [...globalThis.__FBM.listeners].filter(l => l.match(p)).length; return { f: n("users/sadiq") + n("users/noura"), pub: n("rooms/ZZZZZ") }; });
+  await page.evaluate(() => window.__rawqTest.go("pub")); await sleep(600); await unsheet();
+  let l = await L(); console.log("قبل:", JSON.stringify(l)); if (l.f !== 2 || l.pub < 1) errors.push("المستمعات ما اشتغلت: " + JSON.stringify(l));
+  const vis = v => page.evaluate(v => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v }); document.dispatchEvent(new Event("visibilitychange")); }, v);
+  await vis("hidden"); await sleep(5000); l = await L(); if (l.f !== 2) errors.push("وقفت قبل الدقيقة");
+  await vis("visible"); await sleep(300); await vis("hidden"); await sleep(30000); l = await L(); if (l.f !== 2) errors.push("المؤقت ما انلغى لما رجع");
+  await sleep(32000); l = await L(); console.log("بالخلفية:", JSON.stringify(l)); if (l.f || l.pub) errors.push("ما وقفت بالخلفية: " + JSON.stringify(l));
+  // صديق جديد وهو بالخلفية: ما يشترك لين يرجع
+  await page.evaluate(async uid => { const D = globalThis.__FBM.docs, M = await import("https://www.gstatic.com/__fbmock.js"); D.set("users/fahad", { username: "fahad", xp: 1, stats: {}, owned: [] }); await M.setDoc(M.doc({}, "friendships", "fahad_" + uid), { members: ["fahad", uid], at: M.serverTimestamp() }); }, UID);
+  await sleep(400); if (await page.evaluate(() => [...globalThis.__FBM.listeners].some(l => l.match("users/fahad")))) errors.push("اشترك وهو بالخلفية");
+  await page.evaluate(() => globalThis.__FBM.docs.set("users/sadiq", { username: "sadiq_new", xp: 300, stats: {}, owned: [] }));
+  await vis("visible"); await sleep(800); l = await L(); console.log("بعد ما رجع:", JSON.stringify(l));
+  if (l.f !== 2 || l.pub < 1) errors.push("ما رجعت: " + JSON.stringify(l));
+  if (!(await page.evaluate(() => [...globalThis.__FBM.listeners].some(l => l.match("users/fahad"))))) errors.push("الصديق الجديد ما اشترك بعد ما رجع");
+  await page.evaluate(() => window.__rawqTest.go("friends")); await sleep(500); await unsheet(); await shot("02-friends");
+  if (!(await page.evaluate(() => document.body.innerText.includes("sadiq_new")))) errors.push("اسم الصديق ما تحدّث بعد ما رجع");
 } else if (SC === "solo") {
   // «العب لحالك ضد البوتات»: ضغطة وحدة تبدأ اللعبة، غرفة خاصة، والبوتات تلعب. ويعيدها مرتين (بوت ما يوقف باللعبة الثانية)
   const mine = () => page.evaluate(uid => [...globalThis.__FBM.docs.entries()].filter(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid]).map(([, v]) => ({ ph: v.phase, pub: v.public, n: Object.keys(v.players).length, v: v[v.phase]?.v, turn: v[v.phase]?.turn, r: v.round })), UID);
