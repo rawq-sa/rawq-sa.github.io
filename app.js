@@ -265,7 +265,7 @@ function avatar(name, photo, size = 40, label) {
   return `<span class="av" style="${st};background:${avColor(name)}" aria-hidden="true">${esc(ch)}</span>`;
 }
 const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const ONLINE_MS = 420000; // ٧ دقايق (النبضة كل ٣ دقايق عشان نوفر في Firebase)
+const ONLINE_MS = 420000; // ٧ دقايق (النبضة كل ٤–٥ دقايق عشان نوفر في Firebase)
 const INVITE_MS = 15 * 60 * 1000;
 const GAMES = { kal: "كمّل الكلمة", draw: "ارسم وخمّن", who: "مين قالها؟", tf: "صح ولا خطأ", uno: "أونو", imp: "الدخيل", most: "مين أكثر واحد", hhnj: "إنسان حيوان نبات جماد", jak: "جكارو", bal: "بلوت", qad: "قضية", dom: "ضومنة" };
 // كل ألعاب روق: وين تنلعب (أونلاين، بجوال واحد)
@@ -389,7 +389,7 @@ function presence() {
   const pd = playData(); ui.playKey = playKeyOf(pd); ui.playAt = Date.now();
   return { lastSeen: serverTimestamp(), playing: pd };
 }
-const SEEN_GAP = 150000;
+const SEEN_GAP = 240000; // ٤ دقايق: النبضة تنفحص كل دقيقة، فأقصى فرق ~٥ دقايق وأقل من ONLINE_MS ٧ (كانت ٢٫٥ = ثلث كتابات أكثر وكل كتابة قراءة لكل صديق فاتح)
 function setPlaying() {
   if (!me?.uid || me.guest || !roomCode || !room?.game) return;
   const k = playKeyOf(playData()); if (ui.playKey === k && Date.now() - (ui.playAt || 0) < SEEN_GAP) return;
@@ -857,7 +857,7 @@ function startGlobal() {
   setTimeout(tPrizeCheck, 9000);
   if (pushState() === "granted") setTimeout(() => pushSaveToken(true), 3000);
   if (NPUSH()) setTimeout(nPushAuto, 2500);
-  // النبضة: تنكتب بس لو ما فيه كتابة فيها lastSeen آخر دقيقتين ونص (خبرة الجولة أو «يلعب الحين»)، فالفرق بين نبضتين يبقى ٣ دقايق تقريباً وأقل من ONLINE_MS
+  // النبضة: تنكتب بس لو ما فيه كتابة فيها lastSeen آخر ٤ دقايق (خبرة الجولة أو «يلعب الحين»)، فالفرق بين نبضتين ٤–٥ دقايق وأقل من ONLINE_MS
   const ping = force => { if (document.visibilityState === "visible" && (force === true || Date.now() - (ui.seenAt || 0) >= SEEN_GAP)) updateDoc(doc(db, "users", me.uid), presence()).catch(() => {}); };
   ui.seenAt = 0; ping(true);
   presenceTimer = setInterval(ping, 60000);

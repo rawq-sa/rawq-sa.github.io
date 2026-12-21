@@ -885,8 +885,8 @@ if (SC === "imp") {
   const gaps = L => L.slice(1).map((x, i) => Math.round((x.t - L[i].t) / 1000));
   await sleep(500); const w0 = (await W()).length;
   await ff(10); let L = await W(); console.log("بالرئيسية ١٠ دقايق: كتابات", L.length - w0, "الفروق", gaps(L).join(","));
-  if (L.length - w0 < 3 || L.length - w0 > 4) errors.push("عدد النبضات بالرئيسية غلط: " + (L.length - w0));
-  if (gaps(L).some(g => g > 240 || g < 140)) errors.push("فرق نبضة برا ٢٫٥–٤ دقايق: " + gaps(L).join(","));
+  if (L.length - w0 < 2 || L.length - w0 > 3) errors.push("عدد النبضات بالرئيسية غلط: " + (L.length - w0));
+  if (gaps(L).some(g => g > 310 || g < 235)) errors.push("فرق نبضة برا ٤–٥ دقايق: " + gaps(L).join(","));
   // غرفة: «يلعب الحين» ينكتب مرة، ودخول ٣ لاعبين ما يكتب شي
   await page.evaluate(() => window.__rawqTest.createRoom("imp")); await sleep(1500); await unsheet();
   const code = await page.evaluate(uid => [...globalThis.__FBM.docs.entries()].find(([k, v]) => /^rooms\/[A-Z0-9]{5}$/.test(k) && v.players?.[uid])?.[0], UID);
@@ -894,7 +894,7 @@ if (SC === "imp") {
   if (a - L.length !== 1) errors.push("«يلعب الحين» ما انكتب مرة وحدة: " + (a - L.length));
   for (const u of ["p1", "p2", "p3"]) { await page.evaluate(async ([c, u]) => { const M = await import("https://www.gstatic.com/__fbmock.js"); await M.updateDoc(M.doc({}, ...c.split("/")), { ["players." + u]: { name: u, at: Date.now() } }); }, [code, u]); await sleep(500); }
   let b = await W(); console.log("بعد دخول ٣:", b.length - a); if (b.length !== a) errors.push("دخول لاعبين كتب على حسابي " + (b.length - a));
-  await ff(4); b = await W(); console.log("بعد ٤ دقايق بالغرفة: n =", b[b.length - 1].n, "الفروق", gaps(b.slice(L.length - 1)).join(","));
+  await ff(5); b = await W(); console.log("بعد ٥ دقايق بالغرفة: n =", b[b.length - 1].n, "الفروق", gaps(b.slice(L.length - 1)).join(","));
   if (b[b.length - 1].n !== 4) errors.push("عدد اللاعبين ما تحدّث مع النبضة");
   // الرجعة من الخلفية بعد نبضة قريبة ما تكتب
   const vis = v => page.evaluate(v => { Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v }); document.dispatchEvent(new Event("visibilitychange")); }, v);
