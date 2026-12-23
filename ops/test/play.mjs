@@ -727,9 +727,9 @@ if (SC === "imp") {
     await unsheet(); await shot("03-tf-local");
   }
 } else if (SC === "most") {
-  // مين الأكثر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٢٦٣) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // مين الأكثر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٣١٩) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { MOST } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 263, NEW = MOST.slice(OLD);
+  const OLD = 319, NEW = MOST.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:most", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, MOST.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-most")); await sleep(600); await unsheet(); await shot("02-most");
   const got = [];
