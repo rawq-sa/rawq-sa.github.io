@@ -748,9 +748,9 @@ if (SC === "imp") {
   console.log("الجديدة:", NEW.length, "· طلع:", new Set(got).size, "مختلف · مثال:", got.slice(0, 3).join(" | "));
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("ارسم وخمّن: الجديدة ما طلعت صح");
 } else if (SC === "five") {
-  // خمسة بعشر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٢٦٢) ونضغط «فئة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // خمسة بعشر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٣٣٠) ونضغط «فئة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { FIVE } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 262, NEW = FIVE.slice(OLD);
+  const OLD = 330, NEW = FIVE.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:five", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, FIVE.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-five")); await sleep(600); await unsheet(); await shot("02-five");
   const got = [];
