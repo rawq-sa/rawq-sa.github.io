@@ -795,9 +795,9 @@ if (SC === "imp") {
   ok(await page.$$eval("#lMask i", e => e.length) === ln && !(await ls()), "بجوال واحد: الخانات"); await shot("04-local");
   await page.evaluate(() => { const d = Date.now; Date.now = () => d() + 61500; }); await sleep(600); ok(await ls() === (ln < 3 ? 0 : ln < 5 ? 1 : 2), "بجوال واحد: الحروف"); await shot("05-local-hints");
 } else if (SC === "who") {
-  // مين قالها بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ١٣٢) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // مين قالها بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٢٣٠) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { WHO } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 132, NEW = WHO.slice(OLD);
+  const OLD = 230, NEW = WHO.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:who", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, WHO.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-who")); await sleep(600); await unsheet(); await shot("02-who");
   for (let k = 0; k < NEW.length - 1; k++) { await page.click("#nq"); await sleep(30); }
