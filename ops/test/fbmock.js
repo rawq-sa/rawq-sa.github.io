@@ -137,7 +137,9 @@ export function writeBatch() {
 }
 export async function runTransaction(db, fn) {
   if (globalThis.__failTx) throw new Error("mock: النت فصل");
-  const tx = { get: async r => snapOf(r), set: (r, d, o) => (opSet(r, d, o), tx), update: (r, d, ...x) => (opUpdate(r, d, ...x), tx), delete: r => (opDelete(r), tx) };
+  // __denyTx: مفتاح لو انكتب في transaction يرفضه «السيرفر» كأنها قواعد Firestore (permission-denied) وما ينكتب شي
+  const deny = d => globalThis.__denyTx && typeof d === "object" && Object.keys(d).some(k => k.startsWith(globalThis.__denyTx)) && (() => { const e = new Error("mock: القواعد رفضت"); e.code = "permission-denied"; throw e; })();
+  const tx = { get: async r => snapOf(r), set: (r, d, o) => (deny(d), opSet(r, d, o), tx), update: (r, d, ...x) => (deny(d), opUpdate(r, d, ...x), tx), delete: r => (opDelete(r), tx) };
   await delay(); return fn(tx);
 }
 

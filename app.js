@@ -5426,16 +5426,18 @@ async function tkClaim() {
   ui.tkBusy = true; const b = document.getElementById("tkGet"); if (b) b.disabled = true;
   try {
     const mine = tkNow(), ids = tkList(mine).filter(x => x.done).map(x => x.id);
-    const res = await runTransaction(db, async tx => {
+    // لو السيرفر رفض رجعة السلسلة (قواعد Firestore)، نعيد الاستلام بدونها عشان ما تضيع جائزة المهام
+    const run = noFix => runTransaction(db, async tx => {
       const r = doc(db, "users", me.uid), s = await tx.get(r), d = s.data() || {}, srv = tkNow(d.stats);
       const had = srv.got || [], add0 = ids.filter(i => !had.includes(i)), got = [...had, ...add0];
       const tk = { ...mine, got }, add = add0.length ? add0.length * TK_XP + (got.length >= 3 ? TK_XP : 0) : 0, xp = Math.max(me.xp || 0, d.xp || 0) + add;
       // رجّع السلسلة: خلّص الثلاث بنفس اليوم اللي انقطعت فيه
       const lost = got.length >= 3 && add ? skrOn(d.stats) : 0, sAt = d.streakAt?.toMillis?.() || 0;
-      const fix = lost && sAt && dayKey(sAt) === srv.d ? { streak: lost + (d.streak || 1), skr: { ...d.stats.skr, ok: 1 } } : null;
+      const fix = !noFix && lost && sAt && dayKey(sAt) === srv.d ? { streak: lost + (d.streak || 1), skr: { ...d.stats.skr, ok: 1 } } : null;
       if (add) tx.update(r, { xp, xpAt: serverTimestamp(), "stats.tk": tk, ...(fix ? { streak: fix.streak, "stats.skr": fix.skr } : {}) });
       return { tk, add, xp, fix };
     });
+    let res; try { res = await run(false); } catch (e) { if (e?.code !== "permission-denied") throw e; console.warn("skr denied", e); res = await run(true); if (me.stats?.skr) me.stats.skr = { ...me.stats.skr, ok: 1 }; }
     const oldL = myLvl(); me.stats = { ...(me.stats || {}), tk: res.tk, ...(res.fix ? { skr: res.fix.skr } : {}) }; me.xp = Math.max(me.xp || 0, res.xp);
     if (res.fix) { me.streak = res.fix.streak; setTimeout(() => toast(`🔥 رجعت سلسلتك: ${ar(res.fix.streak)} ${res.fix.streak <= 10 ? "أيام" : "يوم"}!`), 700); }
     if (screen === "home") render(false);
