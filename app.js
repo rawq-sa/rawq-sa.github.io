@@ -5354,24 +5354,30 @@ async function claimStreak() {
   const add = 10 + Math.min(streak, 7) * 5 + (streak % 7 === 0 ? 50 : 0);
   // فاته يوم واحد بس وسلسلته ٣ أيام أو أكثر: يقدر يرجّعها اليوم لو خلّص مهام اليوم الثلاث
   const skr = gap === 2 && (me.streak || 0) >= 3 ? { d: dayKey(now), n: me.streak } : null;
+  // غاب ٣ أيام أو أكثر ورجع: هدية رجعة مرة وحدة مع أول دخول (تنحسب بنفس كتابة السلسلة)
+  let back = last && gap >= 4 ? BACK_XP : 0;
   ui.streakBusy = true;
   try {
-    await updateDoc(doc(db, "users", me.uid), { streak, streakAt: serverTimestamp(), xp: (me.xp || 0) + add, xpAt: serverTimestamp(), ...(skr ? { "stats.skr": skr } : {}) });
-    me.streak = streak; me.streakAt = { toMillis: () => Date.now() }; me.xp = (me.xp || 0) + add;
+    const put = b => updateDoc(doc(db, "users", me.uid), { streak, streakAt: serverTimestamp(), xp: (me.xp || 0) + add + b, xpAt: serverTimestamp(), ...(skr ? { "stats.skr": skr } : {}) });
+    // لو السيرفر رفض الزيادة: نرجع للسلسلة العادية بدون الهدية بدل ما تطيح كلها
+    try { await put(back); } catch (e) { if (!back || e?.code !== "permission-denied") throw e; back = 0; await put(0); }
+    me.streak = streak; me.streakAt = { toMillis: () => Date.now() }; me.xp = (me.xp || 0) + add + back;
     if (skr) me.stats = { ...(me.stats || {}), skr };
-    showStreak(streak, add, gap > 1 && last);
+    showStreak(streak, add, gap > 1 && last, back);
     if (screen === "home" || screen === "profile") render(false);
   } catch (e) { console.warn("streak", e); }
   ui.streakBusy = false;
 }
-function showStreak(streak, add, broke) {
+const BACK_XP = 100;
+function showStreak(streak, add, broke, back = 0) {
   const pos = ((streak - 1) % 7) + 1;
   const dots = Array.from({ length: 7 }, (_, i) => `<span class="sk-d ${i < pos ? "on" : ""} ${i === pos - 1 ? "now" : ""}">${i === 6 ? "🎁" : ar(i + 1)}</span>`).join("");
   const el = sheet(`<div class="streak-s">
     <div class="sk-fire" aria-hidden="true">🔥</div>
-    <h3>${streak === 1 ? (broke ? "بدأت سلسلة جديدة" : "أول يوم في سلسلتك") : `سلسلة ${ar(streak)} ${streak <= 10 ? "أيام" : "يوم"}!`}</h3>
+    <h3>${back ? "أهلاً برجعتك 👋 وحشتنا!" : streak === 1 ? (broke ? "بدأت سلسلة جديدة" : "أول يوم في سلسلتك") : `سلسلة ${ar(streak)} ${streak <= 10 ? "أيام" : "يوم"}!`}</h3>
+    ${back ? `<div class="sk-back"><b>🎁 هدية رجعتك +${ar(back)} خبرة</b><span class="hint">وبدأت سلسلة جديدة، افتح بكرة عشان تكبر</span></div>` : ""}
     <div class="sk-row">${dots}</div>
-    <p class="sk-xp">+${ar(add)} خبرة ⭐${streak % 7 === 0 ? " · هدية الأسبوع 🎁" : ""}</p>
+    <p class="sk-xp">+${ar(add + back)} خبرة ⭐${streak % 7 === 0 ? " · هدية الأسبوع 🎁" : ""}</p>
     ${skrOn() ? `<div class="skr-box"><b>🛟 رجّع سلسلتك (${ar(skrOn())} ${skrOn() <= 10 ? "أيام" : "يوم"})</b><span class="hint">فاتك يوم واحد بس. خلّص مهام اليوم الثلاث اليوم وترجع لك سلسلتك كاملة.</span></div>
     <button class="btn" id="skrGo">شوف مهام اليوم 🎯</button><button class="btn ghost small" data-close>بعدين</button>` : `<p class="hint">افتح روق كل يوم عشان ما تنقطع السلسلة. اليوم السابع هديته أكبر.</p>
     <button class="btn" data-close>يلا نلعب</button>`}</div>`);
