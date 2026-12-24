@@ -5352,10 +5352,13 @@ async function claimStreak() {
   const gap = last ? (Date.parse(dayKey(now)) - Date.parse(dayKey(last))) / 864e5 : 99;
   const streak = gap === 1 ? (me.streak || 0) + 1 : 1;
   const add = 10 + Math.min(streak, 7) * 5 + (streak % 7 === 0 ? 50 : 0);
+  // فاته يوم واحد بس وسلسلته ٣ أيام أو أكثر: يقدر يرجّعها اليوم لو خلّص مهام اليوم الثلاث
+  const skr = gap === 2 && (me.streak || 0) >= 3 ? { d: dayKey(now), n: me.streak } : null;
   ui.streakBusy = true;
   try {
-    await updateDoc(doc(db, "users", me.uid), { streak, streakAt: serverTimestamp(), xp: (me.xp || 0) + add, xpAt: serverTimestamp() });
+    await updateDoc(doc(db, "users", me.uid), { streak, streakAt: serverTimestamp(), xp: (me.xp || 0) + add, xpAt: serverTimestamp(), ...(skr ? { "stats.skr": skr } : {}) });
     me.streak = streak; me.streakAt = { toMillis: () => Date.now() }; me.xp = (me.xp || 0) + add;
+    if (skr) me.stats = { ...(me.stats || {}), skr };
     showStreak(streak, add, gap > 1 && last);
     if (screen === "home" || screen === "profile") render(false);
   } catch (e) { console.warn("streak", e); }
@@ -5364,14 +5367,18 @@ async function claimStreak() {
 function showStreak(streak, add, broke) {
   const pos = ((streak - 1) % 7) + 1;
   const dots = Array.from({ length: 7 }, (_, i) => `<span class="sk-d ${i < pos ? "on" : ""} ${i === pos - 1 ? "now" : ""}">${i === 6 ? "🎁" : ar(i + 1)}</span>`).join("");
-  sheet(`<div class="streak-s">
+  const el = sheet(`<div class="streak-s">
     <div class="sk-fire" aria-hidden="true">🔥</div>
     <h3>${streak === 1 ? (broke ? "بدأت سلسلة جديدة" : "أول يوم في سلسلتك") : `سلسلة ${ar(streak)} ${streak <= 10 ? "أيام" : "يوم"}!`}</h3>
     <div class="sk-row">${dots}</div>
     <p class="sk-xp">+${ar(add)} خبرة ⭐${streak % 7 === 0 ? " · هدية الأسبوع 🎁" : ""}</p>
-    <p class="hint">افتح روق كل يوم عشان ما تنقطع السلسلة. اليوم السابع هديته أكبر.</p>
-    <button class="btn" data-close>يلا نلعب</button></div>`);
+    ${skrOn() ? `<div class="skr-box"><b>🛟 رجّع سلسلتك (${ar(skrOn())} ${skrOn() <= 10 ? "أيام" : "يوم"})</b><span class="hint">فاتك يوم واحد بس. خلّص مهام اليوم الثلاث اليوم وترجع لك سلسلتك كاملة.</span></div>
+    <button class="btn" id="skrGo">شوف مهام اليوم 🎯</button><button class="btn ghost small" data-close>بعدين</button>` : `<p class="hint">افتح روق كل يوم عشان ما تنقطع السلسلة. اليوم السابع هديته أكبر.</p>
+    <button class="btn" data-close>يلا نلعب</button>`}</div>`);
+  el.querySelector("#skrGo")?.addEventListener("click", () => { el.remove(); openTasks(); });
 }
+// السلسلة اللي تقدر ترجّعها اليوم (صفر لو ما فيه)
+const skrOn = (st = me?.stats) => st?.skr?.d === dayKey(Date.now()) && !st.skr.ok ? st.skr.n || 0 : 0;
 
 /* ================= مهام اليوم =================
    ٣ مهام تتغير كل يوم (بتوقيت السعودية) ونفسها للكل: كلمة اليوم + وحدة سهلة + وحدة مع ناس. كل مهمة +١٥ خبرة، ولو خلصت الثلاث +١٥ زيادة.
@@ -5393,13 +5400,14 @@ function tkRound(st, game, won) {
 }
 function tkCard() {
   const L = tkList(), prize = tkPrize(L), left = L.find(x => !x.done);
-  return `<button class="h-task ${prize ? "got" : ""}" id="tkBtn"><span class="hr-ic" aria-hidden="true">🎯</span><span class="tk-t"><b>مهام اليوم</b><span class="hint">${prize ? `جائزتك جاهزة: +${ar(prize)} خبرة ⭐` : left ? `باقي: ${left.title}` : "خلصتها كلها 👏 بكرة مهام جديدة"}</span></span>
+  return `<button class="h-task ${prize ? "got" : ""}" id="tkBtn"><span class="hr-ic" aria-hidden="true">🎯</span><span class="tk-t"><b>مهام اليوم</b><span class="hint">${prize ? `جائزتك جاهزة: +${ar(prize)} خبرة ⭐` : left ? (skrOn() ? `🛟 خلّصها وترجع سلسلتك (${ar(skrOn())})` : `باقي: ${left.title}`) : "خلصتها كلها 👏 بكرة مهام جديدة"}</span></span>
     <span class="tk-dots" role="img" aria-label="خلصت ${ar(L.filter(x => x.done).length)} من ${ar(L.length)}">${L.map(x => `<i class="${x.done ? "on" : ""}"></i>`).join("")}</span><span class="hr-go" aria-hidden="true">‹</span></button>`;
 }
 function openTasks(won = 0) {
   const L = tkList(), prize = tkPrize(L), all = L.every(x => x.taken);
   const el = sheet(`<div class="streak-s tk-s"><h3>${won ? `+${ar(won)} خبرة ⭐` : "مهام اليوم 🎯"}</h3>
     <p class="hint">${all ? "خلصت مهام اليوم كلها 👏 بكرة مهام جديدة" : `كل مهمة +${ar(TK_XP)} خبرة، ولو خلصت الثلاث +${ar(TK_XP)} زيادة`}</p>
+    ${skrOn() && !all ? `<div class="skr-box"><b>🛟 خلّص الثلاث اليوم وترجع سلسلتك (${ar(skrOn())} ${skrOn() <= 10 ? "أيام" : "يوم"})</b></div>` : ""}
     ${L.map(x => `<div class="tk-row ${x.done ? "on" : ""}"><span class="tk-ic" aria-hidden="true">${x.ic}</span><span class="tk-t"><b>${x.title}</b><span class="hint">${x.taken ? "استلمت جائزتها" : x.done ? "خلصتها 🎉" : x.max > 1 ? `${ar(x.v)} من ${ar(x.max)}` : "باقي ما خلصتها"}</span></span>${x.done ? `<span class="tk-ok" aria-hidden="true">✓</span>` : `<button class="btn small ghost" data-tk="${x.to}">يلا</button>`}</div>`).join("")}
     ${prize ? `<button class="btn" id="tkGet">خذ جائزتك +${ar(prize)} ⭐</button>` : `<button class="btn ghost" data-close>${all ? "تمام" : "إغلاق"}</button>`}
     ${all ? "" : `<p class="hint">تنحسب الجولات أونلاين اللي تكملها للآخر، والمهام تتجدد كل يوم ١٢ الليل بتوقيت السعودية.</p>`}</div>`);
@@ -5422,10 +5430,14 @@ async function tkClaim() {
       const r = doc(db, "users", me.uid), s = await tx.get(r), d = s.data() || {}, srv = tkNow(d.stats);
       const had = srv.got || [], add0 = ids.filter(i => !had.includes(i)), got = [...had, ...add0];
       const tk = { ...mine, got }, add = add0.length ? add0.length * TK_XP + (got.length >= 3 ? TK_XP : 0) : 0, xp = Math.max(me.xp || 0, d.xp || 0) + add;
-      if (add) tx.update(r, { xp, xpAt: serverTimestamp(), "stats.tk": tk });
-      return { tk, add, xp };
+      // رجّع السلسلة: خلّص الثلاث بنفس اليوم اللي انقطعت فيه
+      const lost = got.length >= 3 && add ? skrOn(d.stats) : 0, sAt = d.streakAt?.toMillis?.() || 0;
+      const fix = lost && sAt && dayKey(sAt) === srv.d ? { streak: lost + (d.streak || 1), skr: { ...d.stats.skr, ok: 1 } } : null;
+      if (add) tx.update(r, { xp, xpAt: serverTimestamp(), "stats.tk": tk, ...(fix ? { streak: fix.streak, "stats.skr": fix.skr } : {}) });
+      return { tk, add, xp, fix };
     });
-    const oldL = myLvl(); me.stats = { ...(me.stats || {}), tk: res.tk }; me.xp = Math.max(me.xp || 0, res.xp);
+    const oldL = myLvl(); me.stats = { ...(me.stats || {}), tk: res.tk, ...(res.fix ? { skr: res.fix.skr } : {}) }; me.xp = Math.max(me.xp || 0, res.xp);
+    if (res.fix) { me.streak = res.fix.streak; setTimeout(() => toast(`🔥 رجعت سلسلتك: ${ar(res.fix.streak)} ${res.fix.streak <= 10 ? "أيام" : "يوم"}!`), 700); }
     if (screen === "home") render(false);
     if (document.querySelector(".tk-s")) openTasks(res.add);
     if (myLvl() > oldL) setTimeout(() => toast(`🎉 وصلت المستوى ${ar(myLvl())}!`), 900);
@@ -8535,4 +8547,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { setRoom: d => setRoom(d), kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { streak: (n, ms) => { me.streak = n; me.streakAt = { toMillis: () => ms }; return claimStreak(); }, stats: o => { me.stats = { ...(me.stats || {}), ...o }; }, setRoom: d => setRoom(d), kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
