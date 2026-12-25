@@ -1854,10 +1854,20 @@ function rankRows(g, k) {
   const all = [[me.uid, me], ...[...friends.entries()].filter(([, f]) => f.username && f.username !== "…")];
   return all.map(([u, p]) => ({ u, p, w: wkWins(p, g, k) })).filter(x => x.w > 0).sort((a, b) => b.w - a.w || String(a.p.username).localeCompare(b.p.username));
 }
+// «السباق»: كم فوز باقي وتتعدّى اللي فوقك، أو كم نقطة سابق اللي وراك (من الأصحاب المحمّلين أصلاً، بدون قراءات زيادة)
+const winsTxt = n => n === 1 ? "تفوز مرة" : n === 2 ? "تفوز مرتين" : `تفوز ${ar(n)} ${n <= 10 ? "مرات" : "مرة"}`;
+const pName = x => `<bdi>${esc(x.p.username)}</bdi>`;
+function rankChase(g, rows = rankRows(g)) {
+  const i = rows.findIndex(x => x.u === me.uid); if (i < 0) return "";
+  if (i > 0) { const a = rows[i - 1]; return `${winsTxt(Math.ceil((a.w - rows[i].w + 1) / (isWkend() ? 2 : 1)))} وتتعدّى ${pName(a)}`; }
+  const b = rows[1]; if (!b) return "";
+  const d = rows[0].w - b.w;
+  return d ? `${pName(b)} وراك ${d === 1 ? "بنقطة" : d === 2 ? "بنقطتين" : `بـ${ar(d)} نقاط`}` : `متعادل مع ${pName(b)}، فوز واحد ويصير لك`;
+}
 function myRankLine() {
-  const r = T_GAMES.map(g => { const rows = rankRows(g), i = rows.findIndex(x => x.u === me.uid); return i < 0 ? null : [g, i + 1]; }).filter(Boolean).sort((a, b) => a[1] - b[1])[0];
-  if (isWkend()) return r ? `🔥 الويكند الفوز بنقطتين · أنت #${ar(r[1])} في ${tgName(r[0])}` : "🔥 الويكند الفوز بنقطتين · العب وتصدّر";
-  return r ? `أنت #${ar(r[1])} في ${tgName(r[0])} بين أصحابك` : "العب بلوت أو جكارو أو ضومنة مع أصحابك وتصدّر";
+  const r = T_GAMES.map(g => { const rows = rankRows(g), i = rows.findIndex(x => x.u === me.uid); return i < 0 ? null : [g, i + 1, rankChase(g, rows)]; }).filter(Boolean).sort((a, b) => a[1] - b[1])[0];
+  if (isWkend()) return r ? `🔥 الفوز بنقطتين · #${ar(r[1])} في ${tgName(r[0])}${r[2] ? ` · ${r[2]}` : ""}` : "🔥 الويكند الفوز بنقطتين · العب وتصدّر";
+  return r ? `أنت #${ar(r[1])} في ${tgName(r[0])}${r[2] ? ` · ${r[2]}` : " بين أصحابك"}` : "العب بلوت أو جكارو أو ضومنة مع أصحابك وتصدّر";
 }
 // جائزة البطولة: مرة وحدة لكل أسبوع، أحسن مركز بين البلوت والجكارو والضومنة
 function tPrizeCheck(tries = 0) {
@@ -1887,6 +1897,7 @@ function viewRank() {
     <div class="rk-h"><h2>🏆 بطولة الأسبوع</h2><span class="hint">${d <= 1 ? "تخلص الليلة" : `تخلص بعد ${ar(d)} أيام`}</span></div>
     <div class="rk-wk ${isWkend() ? "on" : ""}"><div>${isWkend() ? "🔥 <b>بطولة الويكند شغالة:</b> كل فوز اليوم بنقطتين!" : "🔥 الجمعة والسبت <b>بطولة الويكند</b>: كل فوز بنقطتين"}</div><span>الجوائز: 🥇 ${ar(T_PRIZE[0])} · 🥈 ${ar(T_PRIZE[1])} · 🥉 ${ar(T_PRIZE[2])} خبرة ⭐</span></div>
     <div class="rk-tabs"><button class="${g === "bal" ? "on" : ""}" data-rg="bal">🃏 بلوت</button><button class="${g === "jak" ? "on" : ""}" data-rg="jak">🔴 جكارو</button><button class="${g === "dom" ? "on" : ""}" data-rg="dom">🁫 ضومنة</button></div>
+    ${(() => { const c = rankChase(g, rows); return c ? `<div class="rk-chase">🎯 ${c}</div>` : ""; })()}
     ${champ ? `<div class="rk-champ">👑 بطل الأسبوع الماضي: <b>${champ.u === me.uid ? "أنت" : esc(champ.p.username)}</b> (${ar(champ.w)} نقطة)</div>` : ""}
     ${rows.length ? `<div class="rk-pod">${pod(top[1], 1)}${pod(top[0], 0)}${pod(top[2], 2)}</div>
       ${rest.length ? `<div class="rk-list">${rest.map((x, i) => `<button class="rk-row ${x.u === me.uid ? "me" : ""}" data-pf="${esc(x.u)}"><b class="rk-n">${ar(i + 4)}</b>${avF(x.p, 36)}<span dir="auto">${x.u === me.uid ? "أنت" : esc(x.p.username)}</span><span class="rk-w">${ar(x.w)} نقطة</span></button>`).join("")}</div>` : ""}`
