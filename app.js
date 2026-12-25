@@ -8406,7 +8406,7 @@ function dSubmit(n, won, tries) {
 function dShareText(n, st) {
   const ans = dailyWord(n), rows = st.g.map(g => "‎" + dScore(g, ans).map(r => r === "g" ? "🟩" : r === "y" ? "🟨" : "⬛").reverse().join(""));
   const url = appLink() + "?go=daily" + (refOk() ? "&ref=" + encodeURIComponent(me.username.toLowerCase()) : "");
-  return `روق · كلمة اليوم #${ar(n)}  ${st.won ? ar(st.g.length) : "✗"}/٦\n${rows.join("\n")}\n${st.won ? `حليتها بـ ${ar(st.g.length)} من ٦، تقدر علي؟ 😏` : "ما قدرت عليها، تقدر أنت؟ 😅"}\nالعبها على طول بدون حساب:\n${url}`;
+  return `روق · كلمة اليوم #${ar(n)}  ${st.won ? ar(st.g.length) : "✗"}/٦${st.h != null ? " 💡" : ""}\n${rows.join("\n")}\n${st.won ? `حليتها بـ ${ar(st.g.length)} من ٦، تقدر علي؟ 😏` : "ما قدرت عليها، تقدر أنت؟ 😅"}\nالعبها على طول بدون حساب:\n${url}`;
 }
 // ترتيب كلمة اليوم: الأقل محاولات أول، واللي حلها أبدر
 async function dLoadBoard(n) {
@@ -8453,7 +8453,11 @@ VIEWS.daily = old => {
     const g = st.g[r], cur = !g && r === st.g.length && !st.done ? [...ui.dCur] : null, sc = g ? dScore(g, ans) : null;
     return `<div class="drow ${cur ? "cur" : ""}">${Array.from({ length: 5 }, (_, i) => { const c = g ? g[i] : cur?.[i] || "";
       const anim = sc && ui.dAnim === r, pop = cur && i === cur.length - 1 && ui.dPop;
-      return `<span class="dt ${sc ? "d" + sc[i] + (anim ? " flip" : "") : c ? "full" + (pop ? " pop1" : "") : ""}" style="${anim ? `animation-delay:${i * 110}ms` : ""}">${esc(c)}</span>`; }).join("")}</div>`; }).join("");
+      const hc = cur && !c && st.h === i ? [...A][i] : "";
+      return `<span class="dt ${sc ? "d" + sc[i] + (anim ? " flip" : "") : c ? "full" + (pop ? " pop1" : "") : hc ? "dhc" : ""}" style="${anim ? `animation-delay:${i * 110}ms` : ""}">${esc(c || hc)}</span>`; }).join("")}</div>`; }).join("");
+  // 💡 تلميح: بعد ٣ محاولات بدون حل يقدر يكشف حرف واحد (مرة وحدة باليوم) عشان ما يطيح ويزعل ويترك
+  const hintHtml = st.done ? "" : st.h != null ? `<p class="d-hint-t">💡 الحرف ${["الأول", "الثاني", "الثالث", "الرابع", "الخامس"][st.h]} من اليمين هو «<b>${esc([...A][st.h])}</b>»</p>`
+    : st.g.length >= 3 ? `<button class="d-hint" id="dHint">💡 علقت؟ اكشف حرف واحد</button>` : "";
   ui.dAnim = -1; ui.dPop = false;
   const S = dStats(), next = Date.parse(dayKey(Date.now())) + 864e5 - 3 * 3600e3 - Date.now();
   V.innerHTML = `<section class="daily">
@@ -8467,7 +8471,7 @@ VIEWS.daily = old => {
         <button class="btn ghost" id="dShare">شارك نتيجتك 📤</button><span class="hint" id="dNext">الكلمة الجاية بعد ${ar(Math.floor(next / 3600e3))} ساعة و${ar(Math.floor(next / 60000) % 60)} دقيقة</span></div>
         ${dOldDays().length ? `<button class="dold-c" id="dOldList"><span aria-hidden="true">🗓️</span><span><b>${miss.length ? "ما شبعت؟ العب كلمات فاتتك" : "كلمات الأيام اللي فاتت"}</b><small>${miss.length ? `فاتتك ${dCnt(miss.length)}، العبها للتسلية` : "خلصتها كلها 👏"}</small></span><i aria-hidden="true">‹</i></button>` : ""}
         ${dBoardHtml(n)}`}`
-      : `<div class="dkeys">${D_KEYS.map(r => `<div class="dkr">${r.map(k => `<button class="dk ${k.length > 1 || k === "⏎" || k === "⌫" ? "wide" : ""} ${known[k] ? "k" + known[k] : ""}" data-dk="${k}" aria-label="${k === "⏎" ? "أدخل" : k === "⌫" ? "امسح" : k}">${k === "⏎" ? "أدخل" : k}</button>`).join("")}</div>`).join("")}</div>
+      : `${hintHtml}<div class="dkeys">${D_KEYS.map(r => `<div class="dkr">${r.map(k => `<button class="dk ${k.length > 1 || k === "⏎" || k === "⌫" ? "wide" : ""} ${known[k] ? "k" + known[k] : ""}" data-dk="${k}" aria-label="${k === "⏎" ? "أدخل" : k === "⌫" ? "امسح" : k}">${k === "⏎" ? "أدخل" : k}</button>`).join("")}</div>`).join("")}</div>
         <p class="hint center">🟩 الحرف صح ومكانه صح · 🟨 الحرف موجود بمكان ثاني · ⬛ مو موجود. (ة = ه)</p>`}
   </section>`;
   const press = k => {
@@ -8484,6 +8488,9 @@ VIEWS.daily = old => {
     render(true);
   };
   onAll("[data-dk]", b => press(b.dataset.dk));
+  on("dHint", "click", () => { const s2 = dState(n); if (s2.done || s2.h != null) return;
+    const free = [0, 1, 2, 3, 4].filter(i => !s2.g.some(g => g[i] === [...A][i])); if (!free.length) return;
+    s2.h = free[Math.floor(Math.random() * free.length)]; store.set("daily:" + n, s2); render(true); });
   on("dWa", "click", () => { const u = "https://wa.me/?text=" + encodeURIComponent(dShareText(n, dState(n))), w = window.open(u, "_blank"); if (!w) location.href = u; });
   on("dAcc", "click", () => go("auth"));
   on("dOldList", "click", dOldSheet);
