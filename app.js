@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig, authUrl, appCheckKey } from "./firebase-config.js?v=29";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, HSAME, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=74";
+import { WORDS, MOST, FIVE, LETTERS, HCATS, HX, WHO, DRAW, KALIMA, DAILY, HDICT, HSAME, TFIDEA, IMPQ, IMPSIM } from "./content.js?v=75";
 import { ICONS } from "./icons.js?v=36";
 import { QCASES } from "./qadiya.js?v=6";
 import { DECO, fxLayer } from "./deco.js?v=1";
