@@ -5886,6 +5886,7 @@ VIEWS.home = () => {
     <div class="h-sec games-h"><b>الألعاب</b><div class="h-tabs" role="tablist">${[["all", "الكل"], ["on", "أونلاين"], ["lo", "بجوال واحد"], ["new", "جديد 🔥"]].map(([k, t]) => `<button class="h-tab ${tab === k ? "on" : ""}" data-gtab="${k}" role="tab" aria-selected="${tab === k}">${t}</button>`).join("")}</div></div>
     ${showFeat ? `<button class="h-feat" data-game-card="${feat.id}"><span class="hf-ic">${ICONS[feat.icon]}</span><span class="hf-t"><span class="hf-tag">🔥 لعبة اليوم</span><b>${feat.title}</b><span>${esc(feat.desc.split(/[.،]/)[0])}</span><span class="hint">👥 ${ar(feat.min)}-${ar(gMax(feat.id))}</span></span></button>` : ""}
     <div class="h-grid">${rest.map((g, i) => `<button class="h-g ${rem && i >= rest.length - rem ? (rem === 2 ? "half" : "full") : ""}" data-game-card="${g.id}">${NEW_GAMES.includes(g.id) ? `<span class="hg-new">جديد</span>` : ""}<span class="hg-ic">${ICONS[g.icon]}</span><span class="hg-t"><b>${g.title}</b><span class="hint">👥 ${ar(g.min)}-${ar(gMax(g.id))}${!g.online ? " · 📱" : ""}</span></span></button>`).join("")}</div>
+    <button class="h-local h-pick" id="pickBtn"><span class="hl-ic hp-ic" aria-hidden="true">🎲</span><span><b>محتارين وش تلعبون؟</b><span class="hint">قول كم عددكم وروق يختار لكم</span></span><span class="pb-go">←</span></button>
     ${tab === "lo" || tab === "all" ? `<button class="h-local" id="local"><span class="hl-ic">${ICONS.local}</span><span><b>بجوال واحد</b><span class="hint">كل الألعاب على جوال واحد يتمرر بينكم</span></span><span class="pb-go">←</span></button>` : ""}
     ${promoBlock()}
   </section>`;
@@ -5913,7 +5914,31 @@ VIEWS.home = () => {
   onAll("[data-pf]", b => showProfile(b.dataset.pf));
   onAll("[data-jn]", b => joinRoom(b.dataset.jn));
   on("local", "click", () => go("local"));
+  on("pickBtn", "click", () => openPick());
 };
+
+// «محتارين وش تلعبون؟»: كم عددكم، وروق يختار لعبة تناسبكم (عشوائي، وما يعيد آخر وحدة طلعت)
+const PICK_N = [[2, "٢"], [3, "٣"], [4, "٤"], [6, "٥-٨"], [9, "+٨"]];
+function openPick(n = store.get("pickN", 0), last = "") {
+  const fit = n ? CATALOG.filter(g => g.min <= n && n <= gMax(g.id)) : [];
+  const pool = fit.length > 1 ? fit.filter(g => g.id !== last) : fit;
+  const g = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+  const el = sheet(`<div class="streak-s pick-s"><h3>🎲 وش نلعب؟</h3>
+    <p class="hint">كم عددكم؟</p>
+    <div class="chips pick-n">${PICK_N.map(([v, t]) => `<button class="chip" data-pn="${v}" aria-pressed="${v === n}">${t}</button>`).join("")}</div>
+    ${g ? `<div class="pick-r" aria-live="polite"><span class="pick-ic">${ICONS[g.icon]}</span><b id="pickT">${g.title}</b><span class="hint">${esc(g.desc.split(/[.،]/)[0])}</span><span class="hint">👥 ${ar(g.min)}-${ar(gMax(g.id))}${!g.online ? " · 📱 بجوال واحد" : ""}</span></div>
+    <button class="btn" id="pickGo">يلا نلعبها</button><button class="btn ghost" id="pickRe">غيرها 🎲 (${ar(fit.length)} تناسبكم)</button>` : `<p class="hint">اختاروا عددكم ونختار لكم لعبة 👆</p>`}</div>`);
+  el.querySelectorAll("[data-pn]").forEach(b => b.addEventListener("click", () => { const v = +b.dataset.pn; store.set("pickN", v); openPick(v); }));
+  el.querySelector("#pickRe")?.addEventListener("click", () => openPick(n, g.id));
+  el.querySelector("#pickGo")?.addEventListener("click", () => { el.remove(); gameSheet(g.id); });
+  // لفّة قصيرة على أسماء الألعاب قبل ما تثبت على اللي طلعت
+  const t = el.querySelector("#pickT");
+  if (t && fit.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const box = t.parentElement; box.classList.add("spin"); let i = 0;
+    const iv = setInterval(() => { if (!el.isConnected) return clearInterval(iv); t.textContent = fit[i++ % fit.length].title;
+      if (i >= 9) { clearInterval(iv); t.textContent = g.title; box.classList.remove("spin"); } }, 70);
+  }
+}
 
 // بطاقة بروفايل لاعب ثاني
 function gameSheet(id) {
