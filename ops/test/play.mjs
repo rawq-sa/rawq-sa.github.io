@@ -1263,9 +1263,9 @@ if (SC === "imp") {
   await start(); await draw(1); await page.click("#got"); await page.click('[data-gw="0"]'); ok((await G()).l.length === 1, "سهرة جديدة تبدأ من جديد");
   await page.click("#nx"); await page.clock.runFor(300); await page.click("#gal"); await page.clock.runFor(800); await page.click("#reset"); await page.click("#reset"); await page.clock.runFor(300); ok(!(await page.$("#dgWa")) && !(await G()), "المسح"); await shot("06-empty");
 } else if (SC === "kalnew") {
-  // كمّل الكلمة بجوال واحد: نعلّم القديمة «انلعبت» (أول ٣٤٦) ونلعب جولات ورا بعض لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // كمّل الكلمة بجوال واحد: نعلّم القديمة «انلعبت» (أول ٤١١) ونلعب جولات ورا بعض لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { KALIMA } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 346, NEW = KALIMA.slice(OLD);
+  const OLD = 411, NEW = KALIMA.slice(OLD);
   await page.evaluate(ids => localStorage.setItem("jalsa:seen:kal", JSON.stringify(ids)), KALIMA.slice(0, OLD));
   const kal = () => page.evaluate(() => window.__rawqTest.kg()), say = async v => { await page.click("#rd"); await page.fill("#kIn", v); await page.click("#kF .btn"); await sleep(40); };
   await unsheet(); await page.click("#roster"); for (const [i, n] of ["سعد", "نورة", "فهد"].entries()) await page.fill("#ln" + i, n);
