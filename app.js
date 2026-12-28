@@ -1841,10 +1841,11 @@ function sahraCard() {
   if (!live && !ramadanOn()) return "";
   return `<div class="h-sahra ${live ? "on" : ""}"><span class="hs-ic" aria-hidden="true">🌙</span><span class="hs-t"><b>سهرة بعد الفطور</b><span class="hint">${live ? `شغالة الحين! كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐ وباقة كلمات رمضان في الدخيل` : `تبدأ ٧ المغرب بعد الفطور: كل جيم مع ربعك +${ar(SAHRA_XP)} خبرة ⭐`}</span></span><button class="btn small" id="sahraGo">${live ? "ابدأ السهرة" : "جهّز الغرفة"}</button></div>`;
 }
-// كأس آسيا ٢٠٢٧ بالسعودية (٧ يناير - ٥ فبراير): بطاقة عد تنازلي تفتح غرفة الدخيل على فئة البطولة، وتختفي لحالها بعد النهائي
-const ASIA_CAT = "كأس آسيا ٢٠٢٧ 🏆", ASIA_0 = "2027-01-07", ASIA_1 = "2027-02-05";
+// كأس آسيا ٢٠٢٧ بالسعودية: الاتحاد الآسيوي أجّلها (٣ نوفمبر ٢٠٢٦) من ٧ يناير - ٥ فبراير ٢٠٢٧ إلى ٢٣ ديسمبر ٢٠٢٧ - ٢١ يناير ٢٠٢٨.
+// بطاقة عد تنازلي تطلع قبلها بـ٣٠ يوم، تفتح غرفة الدخيل على فئة البطولة، وتختفي لحالها بعد النهائي. الفئة نفسها تبقى بالدخيل طول السنة
+const ASIA_CAT = "كأس آسيا ٢٠٢٧ 🏆", ASIA_0 = "2027-12-23", ASIA_1 = "2028-01-21", ASIA_FROM = "2027-11-23", ASIA_HIDE = "asiaHide27";
 function asiaCard() {
-  const d = dayKey(Date.now()); if (d < "2026-12-17" || d > ASIA_1 || store.get("asiaHide", 0)) return "";
+  const d = dayKey(Date.now()); if (d < ASIA_FROM || d > ASIA_1 || store.get(ASIA_HIDE, 0)) return "";
   const n = Math.round((Date.parse(ASIA_0) - Date.parse(d)) / 864e5);
   const t = n > 10 ? `باقي ${ar(n)} يوم` : n > 2 ? `باقي ${ar(n)} أيام` : n === 2 ? "باقي يومين" : n === 1 ? "تبدأ بكرة 🔥" : "شغالة الحين 🔥";
   return `<div class="h-sahra h-asia"><span class="hs-ic" aria-hidden="true">🏆</span><span class="hs-t"><b>كأس آسيا · ${t}</b><span class="hint">كلماتها وصلت الدخيل ⚽</span></span><button class="btn small" id="asiaGo">العبها</button><button class="inst-x" id="asiaHide" aria-label="إخفاء">×</button></div>`;
@@ -5899,7 +5900,7 @@ VIEWS.home = () => {
   on("tkBtn", "click", () => openTasks());
   on("yearBtn", "click", openYear);
   on("asiaGo", "click", () => roomCode ? go("room") : createRoom("imp", ASIA_CAT));
-  on("asiaHide", "click", () => { store.set("asiaHide", 1); render(false); });
+  on("asiaHide", "click", () => { store.set(ASIA_HIDE, 1); render(false); });
   on("sahraGo", "click", () => roomCode ? go("room") : createRoom("imp"));
   on("invBtn", "click", openInvite);
   on("wakeBtn", "click", openInvite);

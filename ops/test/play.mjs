@@ -649,14 +649,14 @@ if (SC === "imp") {
   await page.$eval(".hlegend", e => e.scrollIntoView({ block: "center" })); await shot("03-hsame-legend"); must(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, "بدون سكرول جانبي");
   await page.click('[data-rej="fake0|4"]'); await sleep(400); must((await doc()).result.rows[UID].p[4] === 10, "ألغينا جيزان: جازان ترجع ١٠");
 } else if (SC === "asia") {
-  // كأس آسيا: بطاقة العد التنازلي تمشي مع التاريخ وتختفي بعد النهائي، وزرها يفتح غرفة الدخيل على الفئة، وتلعب كلمة منها
+  // كأس آسيا (انأجلت لـ٢٣ ديسمبر ٢٠٢٧): بطاقة العد التنازلي ما تطلع قبل البطولة بأكثر من ٣٠ يوم، تمشي مع التاريخ وتختفي بعد النهائي، وزرها يفتح غرفة الدخيل على الفئة، وتلعب كلمة منها
   const { WORDS } = await import(path.join(HERE, "../../content.js"));
   const CAT = "كأس آسيا ٢٠٢٧ 🏆", must = (ok, t) => { console.log(ok ? "✓" : "✗", t); if (!ok) errors.push(t); };
   const doc = re => page.evaluate(re => { const k = [...globalThis.__FBM.docs.keys()].find(k => new RegExp(re).test(k)); return k && globalThis.__FBM.docs.get(k); }, re);
   const at = async d => { await page.evaluate(t => { const R = window.__RD ||= Date; const off = t - R.now(); window.Date = class extends R { constructor(...a) { a.length ? super(...a) : super(R.now() + off); } static now() { return R.now() + off; } }; window.__rawqTest.go("home"); }, Date.parse(d + "T09:00:00Z")); await sleep(250); await unsheet(); return page.$eval(".h-asia b", e => e.textContent).catch(() => null); };
   const keep = Date.now();
-  for (const [d, t] of [["2026-12-18", "٢٠ يوم"], ["2027-01-04", "٣ أيام"], ["2027-01-05", "يومين"], ["2027-01-06", "بكرة"], ["2027-01-07", "شغالة"], ["2027-02-05", "شغالة"], ["2027-02-06", null]]) { const g = await at(d); must(t ? g?.includes(t) : g === null, d + ": " + g); }
-  await at(new Date(keep).toISOString().slice(0, 10) < "2027-02-05" ? new Date(keep).toISOString().slice(0, 10) : "2027-01-01");
+  for (const [d, t] of [["2026-12-28", null], ["2027-01-07", null], ["2027-11-22", null], ["2027-11-23", "٣٠ يوم"], ["2027-12-20", "٣ أيام"], ["2027-12-21", "يومين"], ["2027-12-22", "بكرة"], ["2027-12-23", "شغالة"], ["2028-01-21", "شغالة"], ["2028-01-22", null]]) { const g = await at(d); must(t ? g?.includes(t) : g === null, d + ": " + g); }
+  await at("2027-12-01"); // التأجيل: البطاقة ما تطلع الحين، نجرّبها بتاريخ قبل البطولة الجديدة
   must(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, "بدون سكرول جانبي");
   await page.$eval(".h-asia", e => e.scrollIntoView({ block: "center" })); await shot("02-asia-home");
   await page.click("#asiaGo"); await sleep(1200); await unsheet();
