@@ -99,3 +99,7 @@
 - **Virlo** (محدّث ٢٣ ديسمبر ٢٠٢٦): أحدث ترند في العشرة الأولى من ٨ نوفمبر. الباقي بدون تاريخ. ما لقينا شي جديد بعد ٢٠ ديسمبر. تحديات جماعية لسا موجودة: «First to React Loses» و«Rock Paper Scissors Food Challenge». https://virlo.ai/trends/2026-12
 - **SocialPilot** (منشور ١٥ ديسمبر، يغطي ١٥ إلى ٢٥): نفس قائمة أمس (In My Hood، Boss vs New Guy، Losing Our Baby Faces Together، Vlogmas). https://www.socialpilot.co/blog/tiktok-trends
   - **لروق:** ما فيه شي سعودي ولا رمضان ولا رأس السنة. ما نركب على شي اليوم.
+
+## ٢٠٢٦-١٢-٢٨ (تركي — بحث النت بس، Apify مو مربوط)
+- **تصحيح: كأس آسيا ٢٠٢٧ متأجلة.** الاتحاد الآسيوي أجّلها (أُعلن ٣ نوفمبر ٢٠٢٦) من ٧ يناير - ٥ فبراير ٢٠٢٧ إلى ٢٣ ديسمبر ٢٠٢٧ - ٢١ يناير ٢٠٢٨. المصدر: https://saudigazette.com.sa/article/665950 و https://www.khaleejtimes.com/football/asian-cup-postponed-until-december-2027-over-safety-concerns . اللي كتبته ٢٦ و٢٧ ديسمبر («٧ يناير») كان غلط. **لروق:** ما نبني فيديو على كأس آسيا هالشهر. فئتها في الدخيل تبقى، وبطاقتها بالرئيسية ترجع ٢٣ نوفمبر ٢٠٢٧ (app v370).
+- ما فيه ترند سعودي جديد. الشتاء والكشتات ورمضان (فبراير) هي المواسم الجاية.
