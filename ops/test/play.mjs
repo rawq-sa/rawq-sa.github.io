@@ -1363,7 +1363,7 @@ if (SC === "imp") {
   // نخلّص الثلاث (بيانات السيرفر) ونستلم
   await page.evaluate(async uid => { const k = window.__rawqTest.dailyNo(); localStorage.setItem("jalsa:daily:" + k, JSON.stringify({ g: ["سلامة"], done: true, won: true }));
     const m = await import("https://www.gstatic.com/__fbmock.js"); const d = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
-    const tk = { d, n: 5, w: 3, r: 2, p: 2, g: ["most", "imp", "kal", "draw", "tf", "who"], got: [] }; window.__rawqTest.stats({ tk });
+    const tk = { d, n: 5, w: 3, r: 2, p: 2, g: ["most", "imp", "kal", "draw", "tf", "who", "bal", "jak", "dom", "uno", "five", "hhnj", "qad"], got: [] }; /* كل الألعاب عشان «العب لعبة اليوم» تنحسب أي يوم */ window.__rawqTest.stats({ tk });
     await m.updateDoc({ path: "users/" + uid, type: "doc", id: uid }, { "stats.tk": tk }); }, UID);
   if (SC === "skrno") {
     // السيرفر يرفض كتابة السلسلة: جائزة المهام لازم توصل، والسلسلة تبقى ١
