@@ -780,9 +780,9 @@ if (SC === "imp") {
   if (new Set(got).size !== NEW.length || got.some(x => !NEW.includes(x))) errors.push("مين الأكثر: الجديدة ما طلعت صح");
   await unsheet(); await shot("03-most");
 } else if (SC === "drawnew") {
-  // ارسم وخمّن بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٣٥٦) ونضغط «كلمة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
+  // ارسم وخمّن بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٤٥٠) ونضغط «كلمة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { DRAW } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 356, NEW = DRAW.slice(OLD);
+  const OLD = 450, NEW = DRAW.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:draw", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, DRAW.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-draw")); await sleep(600); await unsheet(); await page.click("#pc"); await sleep(200); await shot("02-drawnew");
   const got = [];
