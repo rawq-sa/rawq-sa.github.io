@@ -103,3 +103,8 @@
 ## ٢٠٢٦-١٢-٢٩
 - **مراجعة بدون تغيير كود:** v374 إلى v379. خمس نسخ محتوى بالآخر بس، وقضية ١١ (qadiya v8)، وإصلاح اختبار skr (يحسب كل الألعاب في «العب لعبة اليوم»، الفحص باقي).
 - أمل: ٢١ تشغيلة على v379 (smoke، qad، five ٤٠=٤٠، limp، drawnew، impq ٢٢٠، hid، hx، hscore، hsame، skr، daily، mine، asia، year، pick، most، who، tf، perf، hdict): كلها بدون أخطاء، على المحاكي.
+
+## ٢٠٢٦-١٢-٣٠
+- **مراجعة v380 إلى v385:** محتوى بالآخر وأرقام نسخ بس، ما فيه تغيير كود.
+- **تعديل صغير على main:** شلنا «مراية» و«روب» من KALIMA (مكررة بالمعنى). content v104، app v386.
+- أمل: ٢٥ تشغيلة على v386 (smoke، hid، limp، kalnew، lkal، most، titles، who، lwho، tf، impq، mine، imp، daily، five، drawnew، asia، pick، qad، hx، skr، imtop، perf ٦٩٢ms، hdict) + limp وhid وtf على ٣٢٠×٥٦٨. كلها بدون أخطاء (محاكي).

@@ -107,3 +107,7 @@
 ## ٢٠٢٦-١٢-٢٩ (تركي — بحث النت بس، Apify مو مربوط)
 - رمضان ١٤٤٨ متوقع يبدأ حوالي ٨ فبراير ٢٠٢٧ حسب الحساب الفلكي، ويتأكد بالرؤية. المصدر: https://gulfnews.com/uae/ramadan/when-does-ramadan-2027-begin-everything-you-need-to-know-1.500630523 و https://www.legit.ng/world/asia/1724913-ramadan-2027-expected-february-8-uae-eid-al-fitr-forecast-march-10/ . باقي حوالي ٦ أسابيع.
 - ما فيه ترند سعودي جديد.
+
+## ٢٠٢٦-١٢-٣٠ (تركي — بحث النت بس، Apify مو مربوط)
+- إجازة منتصف العام ١٤٤٨: من الجمعة ٨ يناير لين السبت ١٦ يناير ٢٠٢٧ (تقديري، يتأكد من وزارة التعليم). المصادر: https://miqatona.com/tools/education/saudi-school-calendar و https://sabq.org/mawaeed/school-calendar-1448
+- يطابق فئة «السفر والمطار» اللي انضافت اليوم. رمضان متوقع ٨ فبراير.
