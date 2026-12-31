@@ -839,7 +839,7 @@ if (SC === "imp") {
 } else if (SC === "who") {
   // مين قالها بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٣١١) ونضغط «سؤال ثاني» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { WHO } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 351, NEW = WHO.slice(OLD);
+  const OLD = 391, NEW = WHO.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:who", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, WHO.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-who")); await sleep(600); await unsheet(); await shot("02-who");
   for (let k = 0; k < NEW.length - 1; k++) { await page.click("#nq"); await sleep(30); }
