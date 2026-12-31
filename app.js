@@ -2753,18 +2753,27 @@ function wrapCheck(tries = 0) { const p = me?.monPrev; if (!p?.r || p.m === monK
     el.querySelector("#wrapGo").addEventListener("click", () => { el.remove(); openWrap(true); }); }, 300); }
 /* ================= سنتك في روق ٢٠٢٦ =================
    من stats (المجموع من أول ما بدأ روق في نوفمبر ٢٠٢٦، فكله ٢٠٢٦) ومن mon و monPrev. ما فيه حقول جديدة.
-   تطلع من ١٥ ديسمبر لين ٧ يناير بتوقيت السعودية، وفي يناير ننقص جولات يناير (me.mon). سنة ٢٠٢٧ تحتاج نحفظ مجموع أول السنة قبل */
+   تطلع من ١٥ ديسمبر لين ٧ يناير بتوقيت السعودية، وفي يناير ننقص جولات يناير (me.mon). من ٢٠٢٧ ySnap يحفظ مجموع أول السنة في stats.y0، فلسنة ٢٠٢٧ يكفي نغيّر YW إلى "2027" */
 const YW = "2026", YW_MIN = 3;
-const ywOn = () => { const d = dayKey(Date.now()); return d >= YW + "-12-15" && d <= "2027-01-07"; };
+const ywOn = () => { const d = dayKey(Date.now()); return d >= YW + "-12-15" && d <= (+YW + 1) + "-01-07"; };
 const ywSeenKey = () => "ywSeen:" + me?.uid + ":" + (dayKey(Date.now()) >= YW + "-12-29" ? "b" : "a"); // ترجع البطاقة مرة ثانية آخر السنة
 const rndN = n => n === 1 ? "جولة وحدة" : n === 2 ? "جولتين" : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? "جولات" : "جولة"}`;
 function yearStats() {
   if (!me?.uid || me.guest) return null;
-  const s = me.stats || {}, after = me.mon?.m > YW + "-12" ? me.mon : null;
-  const games = Object.keys(GAMES).map(g => [g, (s["g_" + g] || 0) - (after?.g?.[g] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const s = me.stats || {}, after = me.mon?.m > YW + "-12" ? me.mon : null, b0 = [s.y0, s.yp].find(b => b?.y === YW); // b0: مجموع أول السنة (من ySnap)
+  const games = Object.keys(GAMES).map(g => [g, (s["g_" + g] || 0) - (after?.g?.[g] || 0) - (b0?.g?.[g] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const r = games.reduce((n, x) => n + x[1], 0); if (r < YW_MIN) return null;
   const pals = {}; [me.monPrev, me.mon].forEach(m => { if (String(m?.m || "").startsWith(YW)) Object.entries(m.p || {}).forEach(([u, o]) => { pals[u] = { n: o.n, c: (pals[u]?.c || 0) + (o.c || 0) }; }); });
-  return { r, w: Math.min(r, Math.max(0, (s.wins || 0) - (after?.w || 0))), games, pal: Object.values(pals).sort((a, b) => b.c - a.c)[0], night: after ? 0 : s.night || 0, daily: after ? 0 : s.g_daily || 0 };
+  return { r, w: Math.min(r, Math.max(0, (s.wins || 0) - (after?.w || 0) - (b0?.w || 0))), games, pal: Object.values(pals).sort((a, b) => b.c - a.c)[0], night: after ? 0 : (s.night || 0) - (b0?.n || 0), daily: after ? 0 : (s.g_daily || 0) - (b0?.g?.daily || 0) };
+}
+// أول جولة بالسنة الجديدة (من ٢٠٢٧): نحفظ مجموع اللي قبلها في stats.y0 (والقديم يروح yp) عشان «سنتك في روق» الجاية تنحسب من أول السنة.
+// يركب مع نفس كتابة الجولة (ما فيه كتابة زيادة)، وننقص جولات السنة الجديدة اللي انلعبت قبل (mon/monPrev) لو كان التطبيق قديم عنده
+function ySnap(s) {
+  const y = dayKey(Date.now()).slice(0, 4); if (y <= "2026" || s.y0?.y === y) return;
+  const sub = [me?.mon, me?.monPrev].filter(m => String(m?.m || "").startsWith(y)), g = {};
+  Object.keys(s).forEach(k => { if (!k.startsWith("g_")) return; const n = (s[k] || 0) - sub.reduce((a, m) => a + (m.g?.[k.slice(2)] || 0), 0); if (n > 0) g[k.slice(2)] = n; });
+  if (s.y0) s.yp = s.y0;
+  s.y0 = { y, g, w: Math.max(0, (s.wins || 0) - sub.reduce((a, m) => a + (m.w || 0), 0)), n: s.night || 0 };
 }
 function yearData() {
   const y = yearStats(); if (!y) return null;
@@ -2797,7 +2806,7 @@ async function awardXp() {
   const boost = vipOn(me) && !STAFF(me.username);
   const sahra = sahraOn() && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot);
   const add = (boost ? Math.min(68, Math.round(base * 1.5)) : base) + (sahra ? SAHRA_XP : 0);
-  const s = { ...(me.stats || {}) };
+  const s = { ...(me.stats || {}) }; ySnap(s);
   s.games = (s.games || 0) + 1; s["g_" + game] = (s["g_" + game] || 0) + 1; if (room.public) s.pub = (s.pub || 0) + 1;
   if (won) { s.wins = (s.wins || 0) + 1; s["w_" + game] = (s["w_" + game] || 0) + 1; }
   if (won && T_GAMES.includes(game) && (room.roundPlayers || []).some(u => u !== me.uid && !room.players?.[u]?.bot)) {
@@ -8425,7 +8434,7 @@ async function dClaimGuest() {
 function dSubmit(n, won, tries) {
   if (me?.uid && me.username && !me.guest) setDoc(doc(db, "daily", String(n), "res", me.uid), { t: won ? tries : 7, name: me.username, at: serverTimestamp() }).then(() => { ui.dBoard = null; if (screen === "daily") dLoadBoard(n); }).catch(e => console.error(e));
   if (won && me?.uid && me.username && !me.guest) {
-    const s = { ...(me.stats || {}) }; s.games = (s.games || 0) + 1; s.g_daily = (s.g_daily || 0) + 1; const add = Math.max(10, 40 - tries * 5);
+    const s = { ...(me.stats || {}) }; ySnap(s); s.games = (s.games || 0) + 1; s.g_daily = (s.g_daily || 0) + 1; const add = Math.max(10, 40 - tries * 5);
     updateDoc(doc(db, "users", me.uid), { xp: (me.xp || 0) + add, xpAt: serverTimestamp(), stats: s }).then(() => { me.xp = (me.xp || 0) + add; me.stats = s; setTimeout(() => toast(`+${ar(add)} خبرة ⭐`), 1600); }).catch(e => console.error(e));
   }
 }
@@ -8599,4 +8608,4 @@ if (configured) {
   go("setup");
 }
 // للتجربة المحلية بس (ops/test/play.mjs مع محاكي Firebase)، ما يشتغل في الموقع الحقيقي
-if (window.__MOCK_SEED) window.__rawqTest = { streak: (n, ms) => { me.streak = n; me.streakAt = { toMillis: () => ms }; return claimStreak(); }, stats: o => { me.stats = { ...(me.stats || {}), ...o }; }, setRoom: d => setRoom(d), kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };
+if (window.__MOCK_SEED) window.__rawqTest = { streak: (n, ms) => { me.streak = n; me.streakAt = { toMillis: () => ms }; return claimStreak(); }, stats: o => { me.stats = { ...(me.stats || {}), ...o }; }, setRoom: d => setRoom(d), kg: () => JSON.parse(JSON.stringify(L.kg)), dailyNo: () => dailyNo(), year: () => yearData(), ysnap: o => { const s = { ...o }; ySnap(s); return s; }, createRoom: g => createRoom(g), join: c => joinRoom(c), go: v => go(v), leave: () => leaveRoom(true), phase: () => room?.phase, near: (t, w) => drawNear(t, w), uno: () => { const u = room?.uno; return u && { v: u.v, turn: u.order[u.turn], winner: u.winner, counts: u.counts, last: u.last, deck: u.deck }; }, dom: () => { const g = domState(); return g && { hand: g.hand, phase: g.phase, sc: g.sc, winner: g.winner, L: g.L.length, R: g.R.length }; } };

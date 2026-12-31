@@ -1480,6 +1480,12 @@ if (SC === "imp") {
   await page.evaluate(() => { window.__rawqTest.go("profile"); }); await sleep(500); await page.click('[data-ps="wrap"]').catch(() => {}); await sleep(200); ok(!!(await page.$("#yearPf")), "الزر باقي في ملخصي"); await shot("05-profile");
   await open("2027-01-03T18:00:00Z", { stats: { ...S, wins: 36, g_bal: 35, g_daily: 12 }, mon: { m: "2027-01", r: 5, w: 3, g: { bal: 5 }, p: { u_z: { n: "janonly", c: 50 } }, d: [2] }, monPrev: { m: "2026-12", r: 61, w: 33, g: { bal: 30 }, p: P, d: [1] } });
   ok(!!(await card()), "أول يناير: ترجع مرة ثانية"); d = await Y(); console.log(JSON.stringify(d)); ok(d.sub.includes("٦١ جولة") && d.sub.includes("فزت ٣٣") && !d.sub.includes("janonly"), "جولات يناير ما انحسبت");
+  // ySnap: أول جولة بالسنة الجديدة تحفظ مجموع اللي قبلها (وننقص جولات يناير اللي انلعبت قبل)
+  const SN = o => page.evaluate(o => window.__rawqTest.ysnap(o), o), S2 = { ...S, wins: 36, g_bal: 35, g_daily: 12 };
+  let y0 = (await SN(S2)).y0; console.log(JSON.stringify(y0)); ok(y0?.y === "2027" && y0.g.bal === 30 && y0.g.imp === 18 && y0.g.daily === 12 && y0.w === 33 && y0.n === 12, "يناير: مجموع ٢٠٢٦ انحفظ بدون جولات يناير");
+  ok((await SN({ ...S2, y0: { y: "2027", g: { bal: 1 }, w: 1, n: 0 } })).y0.g.bal === 1, "مرة وحدة بالسنة: ما ينكتب فوقه");
+  await page.clock.setSystemTime(new Date("2026-12-31T12:00:00Z")); ok(!(await SN(S2)).y0, "قبل ٢٠٢٧ ما ينحفظ شي");
+  await page.clock.setSystemTime(new Date("2028-01-02T12:00:00Z")); const s28 = await SN({ ...S2, y0: { y: "2027", g: { bal: 30 }, w: 33, n: 12 } }); ok(s28.y0.y === "2028" && s28.yp?.y === "2027", "٢٠٢٨: القديم يروح yp عشان بطاقة ٢٠٢٧ تكمل لين ٧ يناير");
   await page.clock.setSystemTime(new Date("2027-01-08T09:00:00Z")); await page.evaluate(() => window.__rawqTest.go("home")); await sleep(400); ok(!(await card()), "بعد ٧ يناير تختفي");
 } else if (SC === "pubfail") {
   // غرفة عامة تفشل (النت فصل) وبعدها غرفة خاصة: لازم تطلع خاصة، مو عامة
