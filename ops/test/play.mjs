@@ -1480,6 +1480,9 @@ if (SC === "imp") {
   await page.evaluate(() => { window.__rawqTest.go("profile"); }); await sleep(500); await page.click('[data-ps="wrap"]').catch(() => {}); await sleep(200); ok(!!(await page.$("#yearPf")), "الزر باقي في ملخصي"); await shot("05-profile");
   await open("2027-01-03T18:00:00Z", { stats: { ...S, wins: 36, g_bal: 35, g_daily: 12 }, mon: { m: "2027-01", r: 5, w: 3, g: { bal: 5 }, p: { u_z: { n: "janonly", c: 50 } }, d: [2] }, monPrev: { m: "2026-12", r: 61, w: 33, g: { bal: 30 }, p: P, d: [1] } });
   ok(!!(await card()), "أول يناير: ترجع مرة ثانية"); d = await Y(); console.log(JSON.stringify(d)); ok(d.sub.includes("٦١ جولة") && d.sub.includes("فزت ٣٣") && !d.sub.includes("janonly"), "جولات يناير ما انحسبت");
+  // بعد ما ينحفظ y0 (أول جولة في ٢٠٢٧) البطاقة تنحسب منه: السهر وكلمة اليوم يرجعون، وجولات يناير برا
+  await open("2027-01-03T18:00:00Z", { stats: { ...S, wins: 36, g_bal: 35, g_daily: 12, night: 13, y0: { y: "2027", g: { bal: 30, imp: 18, jak: 9, dom: 4, daily: 12 }, w: 33, n: 12 } }, mon: { m: "2027-01", r: 5, w: 3, g: { bal: 5 }, p: { u_z: { n: "janonly", c: 50 } }, d: [2] }, monPrev: { m: "2026-12", r: 61, w: 33, g: { bal: 30 }, p: P, d: [1] } });
+  d = await Y(); console.log(JSON.stringify(d)); ok(d && d.sub.includes("٦١ جولة") && d.sub.includes("فزت ٣٣") && d.sub.includes("١٢ جولة بعد الساعة ٢") && d.sub.includes("كلمة اليوم ١٢") && !d.sub.includes("janonly"), "يناير مع y0: السهر وكلمة اليوم رجعوا وجولات يناير برا");
   // ySnap: أول جولة بالسنة الجديدة تحفظ مجموع اللي قبلها (وننقص جولات يناير اللي انلعبت قبل)
   const SN = o => page.evaluate(o => window.__rawqTest.ysnap(o), o), S2 = { ...S, wins: 36, g_bal: 35, g_daily: 12 };
   let y0 = (await SN(S2)).y0; console.log(JSON.stringify(y0)); ok(y0?.y === "2027" && y0.g.bal === 30 && y0.g.imp === 18 && y0.g.daily === 12 && y0.w === 33 && y0.n === 12, "يناير: مجموع ٢٠٢٦ انحفظ بدون جولات يناير");

@@ -2760,7 +2760,10 @@ const ywSeenKey = () => "ywSeen:" + me?.uid + ":" + (dayKey(Date.now()) >= YW + 
 const rndN = n => n === 1 ? "جولة وحدة" : n === 2 ? "جولتين" : `${ar(n)} ${n % 100 >= 3 && n % 100 <= 10 ? "جولات" : "جولة"}`;
 function yearStats() {
   if (!me?.uid || me.guest) return null;
-  const s = me.stats || {}, after = me.mon?.m > YW + "-12" ? me.mon : null, b0 = [s.y0, s.yp].find(b => b?.y === YW); // b0: مجموع أول السنة (من ySnap)
+  const s0 = me.stats || {}, b0 = [s0.y0, s0.yp].find(b => b?.y === YW); // b0: مجموع أول السنة (من ySnap)
+  // b1: مجموع آخر السنة (ySnap أول جولة بالسنة الجاية). لو موجود نحسب منه كل شي، فالسهر وكلمة اليوم ما يروحون من البطاقة في يناير
+  const b1 = [s0.y0, s0.yp].find(b => b?.y === String(+YW + 1)), s = b1 ? { ...Object.fromEntries(Object.entries(b1.g || {}).map(([k, v]) => ["g_" + k, v])), wins: b1.w || 0, night: b1.n || 0 } : s0;
+  const after = !b1 && me.mon?.m > YW + "-12" ? me.mon : null;
   const games = Object.keys(GAMES).map(g => [g, (s["g_" + g] || 0) - (after?.g?.[g] || 0) - (b0?.g?.[g] || 0)]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   const r = games.reduce((n, x) => n + x[1], 0); if (r < YW_MIN) return null;
   const pals = {}; [me.monPrev, me.mon].forEach(m => { if (String(m?.m || "").startsWith(YW)) Object.entries(m.p || {}).forEach(([u, o]) => { pals[u] = { n: o.n, c: (pals[u]?.c || 0) + (o.c || 0) }; }); });
