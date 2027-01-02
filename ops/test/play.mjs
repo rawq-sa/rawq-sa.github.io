@@ -792,7 +792,7 @@ if (SC === "imp") {
 } else if (SC === "five") {
   // خمسة بعشر بالجوال الواحد: نعلّم القديمة «انلعبت» (أول ٤٥٠) ونضغط «فئة ثانية» لين تخلص الجديدة، لازم تطلع كلها بدون تكرار
   const { FIVE } = await import(path.join(HERE, "../../content.js"));
-  const OLD = 450, NEW = FIVE.slice(OLD);
+  const OLD = 489, NEW = FIVE.slice(OLD);
   await page.evaluate(ids => { localStorage.setItem("jalsa:seen:five", JSON.stringify(ids)); localStorage.setItem("jalsa:lplayers", JSON.stringify(["باسل", "سعود", "نورة"])); }, FIVE.slice(0, OLD));
   await page.evaluate(() => window.__rawqTest.go("l-five")); await sleep(600); await unsheet(); await shot("02-five");
   const got = [];
